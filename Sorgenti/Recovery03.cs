@@ -55,6 +55,13 @@ public partial class Dashboard {
    string id=File.ReadAllText(PM.Active);
    if(laterId==id)return;
    Plan j=PM.Read<Plan>(PM.Record(id));
+   if(PM.ClosingState(j)){
+    RunJob(()=>PM.Recover(id),()=>{
+     Write("Chiusura completata per "+id+". Consulta la cronologia per i risultati.");
+     RefreshHistory();
+    });
+    return;
+   }
    if(!PM.CanClose(j,PM.Now))return;
    using(PM.Lock())PM.CheckInterrupted(id);
    laterId=id;

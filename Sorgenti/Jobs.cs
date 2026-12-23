@@ -62,7 +62,14 @@ public static partial class PM {
   try{dynamic s=Scheduler();dynamic f=s.GetFolder(@"\");f.DeleteTask(TaskName(j,action),0);}
   catch(COMException ex){if(ex.ErrorCode!=unchecked((int)0x80070002))throw;}
  }
- static void TryDrop(Plan j,string action,Log l){try{Drop(j,action);}catch(Exception ex){l.Warn("Sessione","Controllare attività "+action+": "+Err(ex));}}
+ static void TryDrop(Plan j,string action,Log l){
+  try{Drop(j,action);}
+  catch(Exception ex){
+   string warning="Controllare attività "+action+": "+Err(ex);
+   try{l.Warn("Sessione",warning);}
+   catch(Exception failure){ClosureNotice(j,l,warning+" • "+Err(failure));}
+  }
+ }
  static string Binary(Plan j){Check(RegexSafe(j.Hash),"Hash programma non valido");return Path.Combine(Root,"RPM-"+j.Hash+".exe");}
  static bool RegexSafe(string hash){return hash!=null&&System.Text.RegularExpressions.Regex.IsMatch(hash,@"\A[0-9A-F]{64}\z");}
  public static string StateFile(Plan j,string name){return Path.Combine(Folder(j.Id),name);}
@@ -79,31 +86,40 @@ public static partial class PM {
     if(j.Reboot>0)Register(j,"boot",binary);
     Register(j,"show",binary);Register(j,"run",binary);
     l.Info("Sessione","Attività creata. Tolleranza di avvio "+j.Grace+" min • Avvio "+Local(j.Start)+(j.Latest05>0?" • riavvio a fine lavori entro ":" • riavvio ")+(j.Reboot==0?"escluso":Local(j.Reboot).ToString())+" • fine "+Local(j.End));
-    l.Report(j);
    }catch(Exception e){
-    j.State="Pianificazione fallita";Save(j);File.Delete(Active);l.Error("Sessione",e);
-    foreach(var a in new[]{"run","show","boot"})TryDrop(j,a,l);l.Report(j);throw;
+    try{Put(StateFile(j,"annullato"),"Pianificazione fallita");l.Error("Sessione",e);}
+    catch(Exception failure){ClosureNotice(j,l,Err(e)+" • "+Err(failure));}
+    foreach(var a in new[]{"run","show","boot"})TryDrop(j,a,l);
+    FinishLocked(j,l,"Pianificazione fallita");throw;
    }
+   TryReport(j,l);
   }
  }
  public static void Cancel(string expected,string state){
+  // In attesa del riavvio il motore detiene manager.lock. Per il solo segnale
+  // di annullamento si mantiene decision.lock senza attendere il motore.
+  using(state=="Pianificata"?Lock():null)CancelUnderGuard(expected,state);
+ }
+ static void CancelUnderGuard(string expected,string state){
   Check(File.Exists(Active),"Nessuna pianificazione attiva");
   string id=File.ReadAllText(Active);var j=Read<Plan>(Record(id));
-  Check(j.State=="Pianificata"||j.State=="Attesa riavvio","Attività avviata o interrotta. Non terminare l’installer.");
+  Check(id==j.Id&&(j.State=="Pianificata"||j.State=="Attesa riavvio"),"Attività avviata o interrotta. Non terminare l’installer.");
   using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
    j=Read<Plan>(Record(id));
-   Check(id==expected&&j.State==state&&File.ReadAllText(Active)==id&&(j.State=="Pianificata"||j.State=="Attesa riavvio"),"Operazione cambiata. Aggiorna i dati e controlla di nuovo.");
+   Check(id==j.Id&&id==expected&&j.State==state&&File.ReadAllText(Active)==id&&(j.State=="Pianificata"||j.State=="Attesa riavvio"),"Operazione cambiata. Aggiorna i dati e controlla di nuovo.");
    Put(StateFile(j,"annullato"),"Annullamento "+DateTime.Now);
    if(j.State=="Attesa riavvio")return;
-   var l=new Log(Folder(id));j.State="Annullata";l.Warn("Sessione",j.State);Save(j);
+   var l=new Log(Folder(id));
    foreach(var a in new[]{"run","show","boot"})TryDrop(j,a,l);
-   l.Report(j);if(File.Exists(Active)&&File.ReadAllText(Active)==id)File.Delete(Active);
+   FinishLocked(j,l,"Annullata");
   }
  }
  public static void Recover(string expected){
   using(Lock()){
    string id=File.ReadAllText(Active);Check(id==expected,"Intervento cambiato. Aggiorna i dati.");
    var j=Read<Plan>(Record(id));
+   Check(j.Id==id&&j.Host==Environment.MachineName,"Il piano non appartiene a questo server.");
+   if(ClosingState(j)){FinishLocked(j,new Log(Folder(id)),j.State);return;}
    using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
    CheckInterrupted(expected);
    j=Read<Plan>(Record(id));
@@ -116,7 +132,7 @@ public static partial class PM {
    string live=StateFile(j,"Avanzamento.json");
    if(File.Exists(live))try{j.Live=Read<Pulse05>(live);}catch(Exception e){l.Warn("Sessione",Err(e));}
    if(j.Coordinate05)l.Warn("Riavvio","Verificare il blocco sul PDC e lo stato del DC. "+Owner05(j));
-   Finish(j,l,"Da verificare");
+   FinishLocked(j,l,"Da verificare");
    }
   }
  }
@@ -141,7 +157,7 @@ public static partial class PM {
   Check(Now<j.Reboot,"Orario di riavvio già superato al termine delle installazioni.");
   j.State="Attesa riavvio";j.Live.Waiting=true;
   Reason05(j,l,"Riavvio previsto alle "+Local(j.Reboot).ToString("g")+" • esci dall’account per non bloccarlo.",false);
-  Step05(j,j.State,"Aggiornamenti terminati. Rimangono i controlli prima e dopo il riavvio.");Save(j);l.Report(j);
+  Step05(j,j.State,"Aggiornamenti terminati. Rimangono i controlli prima e dopo il riavvio.");Save(j);TryReport(j,l);
   while(Now<j.Reboot){
    if(File.Exists(StateFile(j,"annullato"))){j.Live.Waiting=false;Reason05(j,l,"Riavvio annullato dall’operatore. Procedi manualmente.",true);return false;}
    Thread.Sleep(1000);
@@ -163,7 +179,7 @@ public static partial class PM {
      }
     }
     j.State="Riavvio richiesto";j.Live.Waiting=true;Reason05(j,l,"Invio richiesta di riavvio non forzato. Nuovo avvio da confermare.",false);
-    Step05(j,j.State,"Le verifiche riprenderanno al nuovo avvio.");Save(j);l.Report(j);
+    Step05(j,j.State,"Le verifiche riprenderanno al nuovo avvio.");Save(j);TryReport(j,l);
     Ready05(j,Inspect(),l);
     using(var proc=Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"shutdown.exe"),"/r /t 0 /d p:2:17"){UseShellExecute=false,CreateNoWindow=true})){
      submitted=true;
@@ -176,24 +192,26 @@ public static partial class PM {
    }
   }
  }
- public static void Finish(Plan j,Log l,string state){
-  var rows=File.ReadAllText(StateFile(j,"Sessione.txt"));
-  if(state=="Completata")state=rows.Contains("[ERRORE]")?"Con errori":rows.Contains("[AVVISO]")||j.Need?"Con avvisi":"Completata";
-  j.State=state;Stop05(j,l,state);Save(j);l.Info("Sessione",state);l.Report(j);
-  Put(StateFile(j,"finita"),state);
-  if(File.Exists(Active)&&File.ReadAllText(Active)==j.Id)File.Delete(Active);
- }
  public static void Run(Plan j,Log l){
   using(Lock()){
+   if(j.Deferred){
+    if(!File.Exists(Active)||File.ReadAllText(Active)!=j.Id)return;
+    j=WorkerPlan(j.Id);
+    if(ClosingState(j)){FinishLocked(j,l,j.State);return;}
+    if(j.State!="Pianificata"||File.Exists(StateFile(j,"finita")))return;
+   }else{
+    Free();
+    Check(!File.Exists(Record(j.Id))&&!File.Exists(StateFile(j,"finita")),"Identificativo già utilizzato.");
+    Check(j.Reboot==0,"Riavvio immediato vietato");
+    j.State="In esecuzione";Save(j);Put(Active,j.Id);
+   }
    try{
     if(j.Deferred){
      using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
-      if(!File.Exists(Active)||File.ReadAllText(Active)!=j.Id||File.Exists(StateFile(j,"annullato"))||Read<Plan>(Record(j.Id)).State!="Pianificata")return;
+      if(File.Exists(StateFile(j,"annullato")))return;
       Check(MayStart(j,Now),"Orario di avvio mancato. Nessuna installazione.");
       j.State="In esecuzione";Save(j);
      }
-    }else{
-     Free();Check(j.Reboot==0,"Riavvio immediato vietato");j.State="In esecuzione";Save(j);Put(Active,j.Id);
     }
     Start05(j);l.Info("Sessione","Avvio verifiche su "+j.Host);
     if(j.Latest05>0)l.Info("Riavvio","Anticipo autorizzato • limite "+Local(j.Latest05));
@@ -226,12 +244,16 @@ public static partial class PM {
     try{if(j.Running.Count>0){bool requested=j.Need;Verify(j,l,Inspect());j.Need|=requested;}}catch(Exception x){l.Error("Controlli",x);}
    }
    if(j.Deferred&&j.Reboot!=0)TryDrop(j,"boot",l);
-   Finish(j,l,"Completata");
+   FinishLocked(j,l,"Completata");
   }
  }
- public static void Worker(string mode,string id){
-  Init(mode=="/run");var j=Read<Plan>(Record(id));
+ static Plan WorkerPlan(string id){
+  var j=Read<Plan>(Record(id));
   Check(id==j.Id&&j.Host==Environment.MachineName&&j.Deferred&&Exe.Equals(Binary(j),StringComparison.OrdinalIgnoreCase)&&Hash(Exe)==j.Hash,"Motore o piano diverso da quello approvato.");
+  return j;
+ }
+ public static void Worker(string mode,string id){
+  Init(mode=="/run");var j=WorkerPlan(id);
   var l=new Log(Folder(id));
   if(mode=="/show"){
    Check(j.User==Sid,"Operatore diverso");
@@ -248,10 +270,14 @@ public static partial class PM {
   Check(Sid=="S-1-5-18","Avvio riservato all’attività di sistema");
   if(!File.Exists(Active)||File.ReadAllText(Active)!=id)return;
   if(mode=="/run"){Run(j,l);return;}
-  if(mode!="/boot"||j.State!="Riavvio richiesto")return;
-  Thread.Sleep(120000);
+  if(mode!="/boot")return;
+  if(j.State=="Riavvio richiesto")Thread.Sleep(120000);
+  else if(!ClosingState(j))return;
   using(Lock()){
    if(!File.Exists(Active)||File.ReadAllText(Active)!=id)return;
+   j=WorkerPlan(id);
+   if(ClosingState(j)){FinishLocked(j,l,j.State);return;}
+   if(j.State!="Riavvio richiesto"||File.Exists(StateFile(j,"finita")))return;
    try{
     j.Live.Waiting=false;
     Step05(j,"Dopo il riavvio","Controllo dell’avvio, degli installer e dei servizi");
@@ -279,7 +305,7 @@ public static partial class PM {
     Reason05(j,l,"Verifica dopo il riavvio incompleta. "+Err(ex),true);
     if(j.Coordinate05)l.Warn("Riavvio","Controlla il blocco sul PDC prima di altri riavvii. "+Owner05(j));
    }
-   Finish(j,l,"Completata");
+   FinishLocked(j,l,"Completata");
   }
  }
 }}

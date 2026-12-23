@@ -20,10 +20,15 @@ namespace Ramdac {
  public sealed class Notify05:INotify05 {public void Invoke(object job,object args){}}
  public static partial class PM {
   public static void Step05(Plan j,string phase,string detail="",int percent=-1){
+   SetStep05(j,phase,detail,percent);WritePulse05(j);
+  }
+  static void SetStep05(Plan j,string phase,string detail,int percent){
    var p=j.Live;
    p.Phase=phase;p.Detail=detail;p.At=Now;p.Percent=percent>=0&&percent<=100?percent:-1;
    p.Total=j.Updates.Count+j.Apps.Count;
-   try{Put(StateFile(j,"Avanzamento.json"),Json(p));}
+  }
+  static void WritePulse05(Plan j){
+   try{Put(StateFile(j,"Avanzamento.json"),Json(j.Live));}
    catch(IOException){}catch(UnauthorizedAccessException){}
   }
   public static string Status05(Plan j){
@@ -46,8 +51,7 @@ namespace Ramdac {
    p.End=Now;p.Waiting=false;
    if(p.App){p.App=false;}
    if(state=="Da verificare"){p.Checked=false;p.Restart="Chiusura manuale. Controllare lo stato effettivo del server.";}
-   Step05(j,state,p.Checked?"Controlli finali eseguiti":"Verifiche incomplete. Leggi il registro.");
-   l.Info("Sessione",p.Counts()+" • "+p.Restart);
+   SetStep05(j,state,p.Checked?"Controlli finali eseguiti":"Verifiche incomplete. Leggi il registro.",-1);
   }
   public static void Reason05(Plan j,Log l,string reason,bool warn){
    j.Live.Restart=reason;

@@ -181,12 +181,18 @@ public partial class Dashboard {
  }
  void Link(){
   Require();PM.Check(unknown.Checked,"Attiva Software da identificare e seleziona un programma.");var a=CatSelection();
-  using(var f=new Form{Size=new Size(780,480),Text="Solo verifica versioni • "+a.Name+" • "+a.Vendor,Font=Font,StartPosition=FormStartPosition.CenterParent}){
-   var field=new TextBox{Dock=DockStyle.Top};var results=new ListBox{Dock=DockStyle.Fill};
-   field.TextChanged+=(s,e)=>{results.Items.Clear();results.Items.AddRange(ids.Where(x=>x.IndexOf(field.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0).Take(350).Cast<object>().ToArray());};
+  using(var f=new Layout06{Size=new Size(780,480),Text="Solo verifica versioni • "+a.Name+" • "+a.Vendor,Font=Font,StartPosition=FormStartPosition.CenterParent}){
+   var field=new TextBox{Dock=DockStyle.Top,AccessibleName="Cerca o scrivi un identificativo"};
+   var results=new ListBox{Dock=DockStyle.Fill,AccessibleName="Identificativi trovati"};
+   var selected=new TextBox{Dock=DockStyle.Bottom,AccessibleName="Identificativo selezionato",ReadOnly=true,
+    Multiline=true,WordWrap=true,ScrollBars=ScrollBars.Vertical,Height=Font.Height*2+8};
+   results.SelectedIndexChanged+=(s,e)=>selected.Text=results.SelectedItem as string??"";
+   field.TextChanged+=(s,e)=>{selected.Clear();results.Items.Clear();results.Items.AddRange(ids.Where(x=>x.IndexOf(field.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0).Take(350).Cast<object>().ToArray());};
    field.Text=cat.SelectedItems[0].SubItems[2].Text;
    if(field.Text=="")field.Text=a.Name.Split(' ')[0];
-   results.DoubleClick+=(s,e)=>{if(results.SelectedItem!=null)field.Text=(string)results.SelectedItem;};
+   Action choose=()=>{if(results.SelectedItem!=null)field.Text=(string)results.SelectedItem;};
+   results.DoubleClick+=(s,e)=>choose();
+   results.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;choose();}};
    var bar=Bar();bar.Dock=DockStyle.Bottom;
    ButtonFor(bar,"Conferma ID scritto o selezionato",()=>{
     string id=results.SelectedItem==null?field.Text.Trim():(string)results.SelectedItem;
@@ -194,7 +200,7 @@ public partial class Dashboard {
     if(!Ask("Associare "+a.Name+" a "+id+" per le ricerche di sola lettura?"))return;
     using(PM.Lock()){PM.Free();var links=PM.Links();links[PM.MapId(a)]=id;PM.Put(PM.MapFile,PM.Json(links));if(Ask("Conservare questa associazione anche nel catalogo portatile? Saranno condivisi l’ID pubblico e l’impronta di nome, editore e architettura.")){PM.SafeFolder(PM.CatalogDir,true);var shared=PM.SharedLinks();shared[PM.MapId(a)]=id;PM.Put(PM.SharedFile,PM.Json(shared));}}f.Close();
    });
-   f.Controls.Add(results);f.Controls.Add(field);f.Controls.Add(bar);f.ShowDialog(this);RenderCatalog();
+   f.Controls.Add(results);f.Controls.Add(field);f.Controls.Add(selected);f.Controls.Add(bar);f.ShowDialog(this);RenderCatalog();
   }
  }
  void SearchLinked(bool discover){

@@ -131,8 +131,8 @@ public static partial class PM {
 public partial class Dashboard {
  void Volume(){
   if(!ready){PM.Init(false);}
-  using(var f=new Form{Text="Archivio locale • Sposta destinazione",Width=660,Height=335,StartPosition=FormStartPosition.CenterParent,Font=Font}){
-   var list=new ListBox{Dock=DockStyle.Fill};
+  using(var f=new Layout06{Text="Archivio locale • Sposta destinazione",Width=660,Height=335,StartPosition=FormStartPosition.CenterParent,Font=Font}){
+   var list=new ListBox{Dock=DockStyle.Fill,AccessibleName="Disco di destinazione"};
    var keys=new List<string>{""};
    list.Items.Add("Predefinito • ProgramData");
    foreach(var d in DriveInfo.GetDrives().Where(x=>x.DriveType==DriveType.Fixed&&x.IsReady&&x.DriveFormat=="NTFS")){

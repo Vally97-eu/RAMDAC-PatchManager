@@ -106,7 +106,7 @@ public partial class Dashboard {
   bar.Controls.Add(filter);bar.Controls.Add(FieldCaption("Cerca KB o titolo"));bar.Controls.Add(searchHist);
   ButtonFor(bar,"Ultimo cumulativo",()=>{if(wu!=null)Info(PM.LastCumulative(wu));else Info("Leggi prima la cronologia.");});
   filter.CheckedChanged+=(s,e)=>ShowEvents();searchHist.TextChanged+=(s,e)=>ShowEvents();
-  events.DoubleClick+=(s,e)=>{if(events.SelectedItems.Count>0){var w=(WEvent)events.SelectedItems[0].Tag;string detailText="";RunJob(()=>detailText=PM.WindowsDetail(w,wu),()=>Confirm("Esito Windows Update • "+w.Status,detailText,""));}};
+  events.ItemActivate+=(s,e)=>{if(events.SelectedItems.Count>0){var w=(WEvent)events.SelectedItems[0].Tag;string detailText="";RunJob(()=>detailText=PM.WindowsDetail(w,wu),()=>Confirm("Esito Windows Update • "+w.Status,detailText,""));}};
  }
  void LoadDiag(bool history){
   PM.Check(PM.Admin,"Apri come amministratore per leggere la diagnostica Windows.");RunJob(()=>{diag=PM.Diagnose(true);if(history)wu=PM.HistoryWU();},()=>{

@@ -71,17 +71,17 @@ public partial class Dashboard {
  Backup backupResult;
  void CheckBackup(){
   Require();
-  using(var f=new Form{Text="Acronis • consultazione facoltativa",Width=800,Height=545,Font=Font,StartPosition=FormStartPosition.CenterParent}){
+  using(var f=new Layout06{Text="Acronis • consultazione facoltativa",Width=800,Height=545,Font=Font,StartPosition=FormStartPosition.CenterParent}){
    var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(12)};
    var dc=new TextBox{Width=460};var token=new TextBox{Width=460,UseSystemPasswordChar=true};var tenant=new TextBox{Width=460};
    var hours=new NumericUpDown{Minimum=1,Maximum=168,Value=24};
-   Action<string,Control> field=(s,c)=>{panel.Controls.Add(new Label{Text=s,AutoSize=true});panel.Controls.Add(c);};
+   Action<string,Control> field=(s,c)=>{c.AccessibleName=s;panel.Controls.Add(new Label{Text=s,AutoSize=true});panel.Controls.Add(c);};
    panel.Controls.Add(new Label{Width=730,Height=85,Text="Usa solo credenziali API temporanee di lettura dedicate al cliente. Il token resta in memoria durante la richiesta. In alternativa importa la risposta JSON resource_statuses. Il controllo è puntuale. Verifica nella console le copie locale e cloud e i processi attivi."});
    field("Tenant ID restituito nell’oggetto context",tenant);field("Soglia in ore",hours);field("Host API del cliente (es. eu2-cloud.acronis.com)",dc);field("Bearer token senza prefisso • mai la password",token);
    string file=null;bool query=false;
    var bar=Bar();bar.Dock=DockStyle.Bottom;
    ButtonFor(bar,"Verifica via API",()=>{query=true;f.Close();});
-   ButtonFor(bar,"Importa risposta JSON",()=>{var d=new OpenFileDialog{Filter="Risposta Acronis|*.json"};if(d.ShowDialog()==DialogResult.OK){file=d.FileName;f.Close();}});
+   ButtonFor(bar,"Importa risposta JSON",()=>{using(var d=new OpenFileDialog{Filter="Risposta Acronis|*.json"})if(d.ShowDialog(f)==DialogResult.OK){file=d.FileName;f.Close();}});
    ButtonFor(bar,"Console agenti",()=>Process.Start("https://cloud.acronis.com/"));
    f.Controls.Add(panel);f.Controls.Add(bar);f.ShowDialog(this);
    if(file==null&&!query)return;

@@ -7,26 +7,38 @@ using System.Text;
 using System.Windows.Forms;
 using System.Text.RegularExpressions;
 namespace Ramdac {
- public sealed class Watch05:Form {
+ public sealed class Watch05:Layout06 {
   readonly Plan plan;
   readonly Timer timer=new Timer{Interval=1500};
   readonly ComboBox source=new ComboBox{Width=175,DropDownStyle=ComboBoxStyle.DropDownList};
   readonly CheckBox errors=new CheckBox{AutoSize=true,Text="Avvisi ed errori"},follow=new CheckBox{AutoSize=true,Text="Scorri",Checked=true},pause=new CheckBox{AutoSize=true,Text="Pausa lettura"};
-  readonly TextBox view=new TextBox{ReadOnly=true,Multiline=true,WordWrap=false,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Both,BackColor=Color.White,Font=new Font("Consolas",10)};
-  readonly Label notes=new Label{Dock=DockStyle.Bottom,Height=48,Padding=new Padding(8,3,6,0),BackColor=Color.FromArgb(229,240,244),AutoEllipsis=true};
-  readonly Label header=new Label{Dock=DockStyle.Top,Height=62,Padding=new Padding(12,6,4,0),ForeColor=Color.White,BackColor=Color.FromArgb(19,46,65),AutoEllipsis=true};
-  readonly Label phase=new Label{Dock=DockStyle.Top,Height=57,Padding=new Padding(12,4,4,0),AutoEllipsis=true};
+  readonly TextBox view=new TextBox{AccessibleName="Registro",ReadOnly=true,Multiline=true,WordWrap=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,BackColor=Color.White,Font=new Font("Consolas",10)};
+  // Gli errori e le descrizioni delle fasi possono superare le righe disponibili.
+  static RichTextBox StatusPane(string name,DockStyle dock,Color background,Color foreground){
+   return new RichTextBox{AccessibleName=name,ReadOnly=true,DetectUrls=false,WordWrap=true,
+    ScrollBars=RichTextBoxScrollBars.Vertical,BorderStyle=BorderStyle.None,Dock=dock,BackColor=background,ForeColor=foreground};
+  }
+  readonly RichTextBox notes=StatusPane("Note",DockStyle.Bottom,Color.FromArgb(229,240,244),Color.Black);
+  readonly RichTextBox header=StatusPane("Piano",DockStyle.Top,Color.FromArgb(19,46,65),Color.White);
+  readonly RichTextBox phase=StatusPane("Fase",DockStyle.Top,SystemColors.Control,SystemColors.ControlText);
   readonly ProgressBar total=new ProgressBar{Dock=DockStyle.Top,Height=11},current=new ProgressBar{Dock=DockStyle.Top,Height=11,MarqueeAnimationSpeed=32};
   static readonly string[] files={"Sessione.txt","Windows.log","Software.log","Riavvio.log","Controlli.log","Servizi.log","CBS.log"};
   public Watch05(Plan j){
    plan=j;Text="RAMDAC   /   "+j.Host+"   •   "+j.Id+"   /   Avanzamento e registri";
-   StartPosition=FormStartPosition.CenterParent;Font=new Font("Segoe UI",10);Size=new Size(1020,640);MinimumSize=new Size(800,445);
+   StartPosition=FormStartPosition.CenterParent;Font=new Font("Segoe UI",10);Size=new Size(1020,640);
    var tools=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(7,6,5,4)};
    source.Items.AddRange(new[]{"Sessione completa","Windows Update","Applicazioni","Riavvio","Verifiche","Servizi","CBS di Windows"});source.SelectedIndex=0;
    var copy=new Button{Text="Copia testo",AutoSize=true};var close=new Button{Text="Chiudi",AutoSize=true};
    foreach(var box in new[]{errors,follow,pause})box.Margin=new Padding(8,7,5,3);
    tools.Controls.AddRange(new Control[]{source,errors,follow,pause,copy,close});
    Controls.AddRange(new Control[]{view,notes,tools,current,phase,total,header});
+   source.AccessibleName="Registro da visualizzare";
+   EventHandler resize=(s,e)=>{
+    int available=ClientSize.Height-tools.Height-total.Height-current.Height-view.Font.Height*3;
+    header.Height=phase.Height=notes.Height=Math.Max(Font.Height+3,Math.Min(Font.Height*3+4,available/3));
+   };
+   ClientSizeChanged+=resize;tools.SizeChanged+=resize;resize(this,EventArgs.Empty);
+   CancelButton=close;
    close.Click+=(s,e)=>Close();
    copy.Click+=(s,e)=>{try{if(view.TextLength>0)Clipboard.SetText(view.SelectionLength>0?view.SelectedText:view.Text);}catch(Exception x){notes.Text=PM.Err(x);}};
    source.SelectedIndexChanged+=(s,e)=>{pause.Checked=false;Update05();};

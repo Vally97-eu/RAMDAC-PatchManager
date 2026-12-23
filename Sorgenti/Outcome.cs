@@ -60,7 +60,7 @@ public static partial class PM {
      var entry=Parse<Entry>(line);
      if(entry==null||entry.Message==null||String.IsNullOrWhiteSpace(entry.Area)||String.IsNullOrWhiteSpace(entry.Time))
       throw new FormatException("Evento incompleto.");
-     if(entry.Level!="INFO"&&entry.Level!="ERRORE"&&entry.Level!="AVVISO")
+     if(entry.Level!="OK"&&entry.Level!="INFO"&&entry.Level!="ERRORE"&&entry.Level!="AVVISO")
       throw new FormatException("Livello assente o sconosciuto.");
      events.Add(entry);
     }catch(Exception e){
@@ -90,7 +90,7 @@ public static partial class PM {
  }
 
  static readonly Regex historicalLine=new Regex(
-  @"\A(?<time>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)  \[(?<level>INFO|ERRORE|AVVISO)\]  (?<area>.+?)  (?<message>.*)\z",
+  @"\A(?<time>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)  \[(?<level>OK|INFO|ERRORE|AVVISO)\]  (?<area>.+?)  (?<message>.*)\z",
   RegexOptions.CultureInvariant);
 
  static void ReadText(string directory,bool historical,List<Entry> events,List<string> notes){

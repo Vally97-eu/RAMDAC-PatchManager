@@ -1,10 +1,10 @@
 # RAMDAC Server Patch Manager
 
-Repository privata di test per Windows Server x64. Versione pilota **0.5**.
+Repository di test per Windows Server x64. Versione pilota **0.5**.
 
 ## Prova in laboratorio
 
-Scarica [il pacchetto completo](Releases/RAMDAC-PatchManager-0.5.zip) e confronta la sua impronta con [SHA256.txt](Releases/SHA256.txt). Estrai in una cartella separata. Leggi [LEGGIMI.txt](LEGGIMI.txt) e [COLLAUDO.txt](COLLAUDO.txt) prima di intervenire. Il programma può modificare il sistema e pianificare riavvii.
+Scarica [il pacchetto completo](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/RAMDAC-PatchManager-0.5.zip) e confronta la sua impronta con [SHA256.txt](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/SHA256.txt). Estrai in una cartella separata. Leggi [LEGGIMI.txt](LEGGIMI.txt) e [COLLAUDO.txt](COLLAUDO.txt) prima di intervenire. Il programma può modificare il sistema e pianificare riavvii.
 
 ## Sorgenti e cronologia
 

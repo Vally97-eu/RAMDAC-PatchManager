@@ -5,3 +5,6 @@ Catalogo/
 *.exe
 *.pfx
 .env
+
+/Releases/
+RAMDAC-PatchManager-*.zip

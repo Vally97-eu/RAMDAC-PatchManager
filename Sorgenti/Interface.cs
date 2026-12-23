@@ -21,7 +21,7 @@ public static partial class PM {
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
    if(args.Length==1&&args[0]=="/test"){Tests.RunAll();return 0;}
    if(args.Length==1&&args[0]=="/audit"){Init();Audit();return 0;}
-   if(args.Length==2&&new[]{"/run","/boot","/show"}.Contains(args[0])){Worker(args[0],args[1]);return 0;}
+   if(args.Length==2&&new[]{"/run","/boot","/show"}.Contains(args[0])){if(args[0]=="/run")Task.Run(()=>Worker(args[0],args[1])).GetAwaiter().GetResult();else Worker(args[0],args[1]);return 0;}
    if(args.Length!=0)return 2;
    Application.ThreadException+=(s,e)=>MessageBox.Show(Err(e.Exception),"RAMDAC • Operazione interrotta",MessageBoxButtons.OK,MessageBoxIcon.Error);
    Application.Run(new Dashboard());return 0;
@@ -47,7 +47,7 @@ public static partial class PM {
   bool ack=false;
   using(var f=new Form{Text="RAMDAC | Risultato della manutenzione",StartPosition=FormStartPosition.CenterScreen,Size=new Size(850,580),MinimumSize=new Size(670,400),Font=new Font("Segoe UI",10)}){
    var b=Dashboard.Bar();b.Dock=DockStyle.Bottom;
-   var top=new Label{Dock=DockStyle.Top,Height=88,Padding=new Padding(14,12,0,0),ForeColor=Color.White,BackColor=txt.Contains("[ERRORE]")?Color.Maroon:txt.Contains("[AVVISO]")||j.Need?Color.DarkGoldenrod:Color.Teal,Text=j.Host+"    /    "+j.State+"     •     "+j.Id+"\r\nApplicazioni aggiornate: "+j.Changed.Count+"      |      Patch selezionate: "+j.Updates.Count+"      |      Riavvio richiesto: "+(j.Need?"sì":"non rilevato")};
+   var top=new Label{Dock=DockStyle.Top,Height=j.Live.Start==0?88:158,Padding=new Padding(14,12,0,0),AutoEllipsis=true,ForeColor=Color.White,BackColor=txt.Contains("[ERRORE]")?Color.Maroon:txt.Contains("[AVVISO]")||j.Need?Color.DarkGoldenrod:Color.Teal,Text=j.Host+"    /    "+j.State+"     •     "+j.Id+"\r\nApplicazioni aggiornate: "+j.Changed.Count+"      |      Patch selezionate: "+j.Updates.Count+"      |      Riavvio richiesto: "+(j.Need?"sì":"non rilevato")+"\r\n"+Status05(j)};
    var box=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,Text=txt,BackColor=Color.White};
    Dashboard.ButtonFor(b,"Solo anomalie",()=>box.Text=String.Join("\r\n",File.ReadAllLines(Path.Combine(dir,"Sessione.txt")).Where(x=>x.Contains("[AVVISO]")||x.Contains("[ERRORE]"))));
    Dashboard.ButtonFor(b,"Tutto",()=>box.Text=txt);
@@ -84,7 +84,8 @@ public partial class Dashboard:Form {
  ListView controls=Grid(false,"Verifica:255","Risultato:790");
  TextBox output=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,BackColor=Color.White};
  DateTimePicker start=Picker(0),reboot=Picker(90),end=Picker(180);
- CheckBox restart=new CheckBox{Text="Riavvia solo se necessario, nel minuto scelto",AutoSize=true};
+ CheckBox restart=new CheckBox{Text="Autorizzo un riavvio se necessario, all’ora scelta (solo pianificazione)",AutoSize=true};
+ CheckBox early05=new CheckBox{Text="Anticipa il riavvio al termine degli aggiornamenti. L’ora scelta diventa il limite massimo.",AutoSize=true,Enabled=false};
  CheckBox backup=new CheckBox{Text="Ho verificato backup, finestra autorizzata, dipendenze e assenza di conflitti con GPO, RMM e altri installer.",AutoSize=true};
  CheckBox good=new CheckBox{Text="Confermo funzionanti le versioni installate delle app selezionate. Proteggile se recuperabili.",AutoSize=true};
  HostInfo host;List<App> inventory=new List<App>();Dictionary<string,Package> offers=new Dictionary<string,Package>();
@@ -99,9 +100,9 @@ public partial class Dashboard:Form {
   var pg=new TabPage(name){BackColor=Color.White};var b=Bar();pg.Controls.Add(grid);pg.Controls.Add(b);tabs.TabPages.Add(pg);guides.Add(new Guide(pg,b,tip));return b;
  }
  public Dashboard(){
-  Text="RAMDAC   /   Server Patch Manager     •     0.4 pilota   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
+  Text="RAMDAC   /   Server Patch Manager     •     0.5 pilota   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
   head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
-  Controls.Add(tabs);Controls.Add(status);head.Visible=false;Controls.Add(head);
+  Controls.Add(tabs);Controls.Add(status);status.DoubleClick+=(s,e)=>{if(watching05!=null)Show05(watching05);};head.Visible=false;Controls.Add(head);
   ServerPage();
   FlowLayoutPanel b;
   b=Page("Windows",patches,"Usa la sorgente Windows configurata. Solo aggiornamenti assegnati di sicurezza, critici e definizioni. SQL richiede una selezione esplicita. Scorri a destra per i motivi di esclusione.");
@@ -143,16 +144,27 @@ public partial class Dashboard:Form {
  }
  void Require(){PM.Check(ready,PM.Admin?"Solo consultazione. Vedi Registro per la causa e riprova con Server → Aggiorna dati.":"Apri come amministratore e controlla la cartella dati.");}
  void ClearChecked(ListView list){foreach(ListViewItem i in list.Items)i.Checked=false;}
+ string batch05="";
+ public static string Count05(int done,int n){return n<=0?"":(done*100L/n)+"%  •  "+done+"/"+n+" elementi elaborati   /   ";}
+ IEnumerable<T> Track05<T>(IEnumerable<T> rows,Func<T,string> label){
+  var all=rows.ToList();int index=0;
+  foreach(var item in all){
+   string prefix=Count05(index,all.Count),value=label(item);
+   BeginInvoke(new Action(()=>{batch05=prefix;status.Text=prefix+value;}));
+   yield return item;index++;
+  }
+  if(index>0)BeginInvoke(new Action(()=>{batch05=Count05(index,all.Count);status.Text=batch05+"Verifica degli esiti";}));
+ }
  void Write(string line){
   if(InvokeRequired){BeginInvoke(new Action<string>(Write),line);return;}
-  output.AppendText(line+"\r\n");status.Text=line;
+  output.AppendText(line+"\r\n");status.Text=watching05==null?batch05+line:"Doppio clic per avanzamento   /   "+line;
  }
  Log Live(string dir){return new Log(dir){Echo=Write};}
  async void RunJob(Action work,Action done){
-  if(busy)return;busy=true;tabs.Enabled=false;UseWaitCursor=true;status.Text="Operazione in corso…";
+  if(busy)return;busy=true;tabs.Enabled=false;UseWaitCursor=watching05==null;if(watching05==null)status.Text="Operazione in corso…";
   try{await Task.Run(work);done();}
   catch(Exception e){Write(PM.Err(e));Error(e);}
-  finally{if(ready)quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();tabs.Enabled=true;UseWaitCursor=false;busy=false;if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
+  finally{if(batch05!=""){batch05="";status.Text="Esiti delle operazioni nel Registro.";}if(watching05!=null)Link05(null);if(ready)quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();tabs.Enabled=true;UseWaitCursor=false;busy=false;if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
  }
  void RefreshHost(){
   last="";ResetCancel();offers.Clear();patches.Items.Clear();apps.Items.Clear();controls.Items.Clear();backup.Checked=false;good.Checked=false;
@@ -165,8 +177,8 @@ public partial class Dashboard:Form {
    inventory=PM.Inventory();host=PM.Inspect();
   },()=>{
    head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
-   Text="RAMDAC   /   Server Patch Manager 0.4   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
-   Row(controls,null,"Server",Environment.MachineName+" • "+(ready?"Amministratore":"Solo consultazione")+" • 0.4 pilota");
+   Text="RAMDAC   /   Server Patch Manager 0.5   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
+   Row(controls,null,"Server",Environment.MachineName+" • "+(ready?"Amministratore":"Solo consultazione")+" • 0.5 pilota");
    Row(controls,null,"Stato",host.Summary());
    Row(controls,null,"Sistema",host.Name);
    Row(controls,null,"Archivio portatile",PM.Portable);
@@ -178,11 +190,11 @@ public partial class Dashboard:Form {
    Row(controls,null,"Servizi in esecuzione",host.Running.Count.ToString());Row(controls,null,"Condivisioni dati",String.Join(", ",host.Shares));
    Row(controls,null,"Applicazioni macchina e utente",inventory.Count+" installazioni • "+inventory.Count(a=>a.Id!="")+" con profilo");
    Row(controls,null,"Fuso orario",TimeZoneInfo.Local.DisplayName);
-   Row(controls,null,"Riavvio automatico",!host.Write?"Bloccato per ruolo / sistema":host.Role>=4?"Solo con consenso DC e controlli aggiuntivi":"Solo pianificato • sessioni bloccanti salvo deroga RDP");
+   Row(controls,null,"Riavvio automatico",!host.Eligible?"Bloccato per ruolo / sistema":host.Hyper?"Solo pianificato con consenso e VM spente":host.Role>=4?"Solo con consenso DC e controlli aggiuntivi":"Solo pianificato • sessioni bloccanti salvo deroga RDP");
    Row(controls,null,"Riavvio pendente",host.Reboot?"Sì • apri Verifica riavvio per i dettagli":"No");
    if(ready){Row(controls,null,"Cache protetta",PM.Repo);Row(controls,null,"Report portatili",Path.Combine(Path.GetDirectoryName(PM.Exe),"Report",Environment.MachineName));}
-   dcAllow.Visible=host.Role>=4&&host.Write;hvAllow.Visible=host.Hyper&&host.Eligible;rdp.Visible=host.Role==3&&host.Write;
-   restart.Enabled=host.Write;
+   dcAllow.Visible=host.Role>=4&&host.Eligible;hvAllow.Visible=host.Hyper&&host.Eligible;rdp.Visible=host.Role==3&&host.Write;
+   restart.Enabled=host.Eligible;
    Row(controls,null,"Autorizzazioni",ready?"Cartella operativa • "+PM.Root:"Solo consultazione");
    Row(controls,null,"Operazioni esterne","Verificare manualmente backup, GPO e altri strumenti di gestione.");
    if(ready){
@@ -223,7 +235,7 @@ public partial class Dashboard:Form {
   RunJob(()=>{
    inventory=PM.Inventory();var r=PM.Rules();PM.BeginSearch();
    var sources=PM.LocalPackages();if(local)sources.AddRange(PM.PortableList());
-   foreach(var a in inventory.Where(x=>x.Id!="")){
+   foreach(var a in Track05(inventory.Where(x=>x.Id!=""),x=>"Controllo "+x.Name)){
     try{
      if(preferences.Exclude.Contains(a.Id)){a.Status="Esclusa dal profilo";continue;}var pol=PM.Rule(r,a.Code);
      var pkg=local||PM.LocalVendor(a.Id)?PM.MatchLocal(a,sources,""):PM.Lookup(a.Id,a.Arch,a.Lang,PM.Latest(a.Id),PM.Wanted(a));

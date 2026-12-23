@@ -14,7 +14,7 @@ public class HostInfo {
  public List<string> Running=new List<string>(),Shares=new List<string>();
  public bool Eligible {get{return Server&&(Build==14393||Build==17763||Build==20348||Build==26100)&&!Cluster;}}
  public bool Write {get{return Eligible&&!Hyper;}}
- public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":Eligible?"Solo con VM spente":"Solo analisi");}
+ public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":Eligible?"Verifica VM nel piano":"Solo analisi");}
 }
 public static partial class PM {
  public static dynamic Com(string prog){return Activator.CreateInstance(Type.GetTypeFromProgID(prog,true));}
@@ -74,7 +74,7 @@ public static partial class PM {
   Check(h.Eligible,"Solo analisi su client, sistemi legacy, cluster e build non convalidate.");
   Check(h.Role==j.Role,"Ruolo variato. Ripetere l’analisi.");
   Check(h.Hyper==j.PermitHost,"Controllare ruolo Hyper-V e autorizzazione.");
-  if(h.Hyper)Check(GuestsOff(),"Operazione bloccata. Sono ammesse solo VM spente.");
+  if(h.Hyper)CheckGuests05(j,GuestsNow05(),false);
   Check(j.Cache==Repo,"Disco dell’archivio cambiato, ricreare il piano.");
   Check(InstallSpace(h.GB,j.Reserve),"Disco sistema: "+h.GB+" GB interi liberi. Minimo richiesto "+j.Reserve+" GB. Cambiare disco della cache non elimina il requisito.");
   Check(!h.Reboot&&!Busy(),"Riavvio in sospeso o installazione in corso.");
@@ -182,7 +182,7 @@ public static partial class PM {
  }
  public static void InstallWindows(Plan j,Log log){
   if(j.Updates.Count==0)return;
-  var map=new Dictionary<string,object>();var list=Scan(log,map);
+  Step05(j,"Controllo offerte Windows","Verifica delle patch selezionate");var map=new Dictionary<string,object>();var list=Scan(log,map);
   dynamic session=Com("Microsoft.Update.Session");session.ClientApplicationID="RAMDAC Patch Manager";
   dynamic coll=Com("Microsoft.Update.UpdateColl");
   foreach(var p in j.Updates){
@@ -193,7 +193,7 @@ public static partial class PM {
   }
   Margin(j);dynamic d=session.CreateUpdateDownloader();d.Updates=coll;
   log.Info("Windows","Download degli aggiornamenti approvati.");
-  dynamic downloads=d.Download();
+  dynamic downloads=WindowsJob05(j,(object)d,false);
   for(int n=0;n<j.Updates.Count;n++){
    dynamic z=downloads.GetUpdateResult(n);
    Check((int)z.ResultCode==2&&(bool)coll[n].IsDownloaded,"Download fallito: "+j.Updates[n].Name+" 0x"+((int)z.HResult).ToString("X8"));
@@ -203,12 +203,13 @@ public static partial class PM {
   dynamic inst=session.CreateUpdateInstaller();inst.Updates=coll;inst.ForceQuiet=true;inst.AllowSourcePrompts=false;
   Check(!(bool)inst.RebootRequiredBeforeInstallation&&!((bool)inst.IsBusy),"Windows richiede un riavvio preventivo o è occupato.");
   log.Info("Windows","Inizio installazione di "+j.Updates.Count+" pacchetti.");
-  dynamic results=inst.Install();bool ok=(int)results.ResultCode==2;
+  dynamic results=WindowsJob05(j,(object)inst,true);bool ok=(int)results.ResultCode==2;
   for(int n=0;n<j.Updates.Count;n++){
    dynamic z=results.GetUpdateResult(n);bool pass=(int)z.ResultCode==2;
    log.Add("Windows",pass?"OK":"ERRORE",j.Updates[n].Name+" • codice "+(int)z.ResultCode+" • HRESULT 0x"+((int)z.HResult).ToString("X8")+(pass?"":" • "+Meaning((int)z.HResult)));ok&=pass;
+   if(pass)j.Live.Ok++;else j.Live.Failed++;Step05(j,"Verifica risultati Windows",j.Updates[n].Name);
    if((bool)z.RebootRequired)log.Info("Riavvio","Il risultato WUA richiede un riavvio per "+j.Updates[n].Name);
   }
-  j.Need|=(bool)results.RebootRequired;Save(j);Check(ok,"Installazione Windows incompleta. Verificare i codici nel log.");
+  j.InstallerRestart05|=(bool)results.RebootRequired;j.Need|=j.InstallerRestart05;Save(j);Check(ok,"Installazione Windows incompleta. Verificare i codici nel log.");
  }
 }}

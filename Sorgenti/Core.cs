@@ -15,6 +15,11 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
+[assembly: System.Reflection.AssemblyTitle("RAMDAC Server Patch Manager")]
+[assembly: System.Reflection.AssemblyProduct("RAMDAC Server Patch Manager")]
+[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.5 pilota")]
 namespace Ramdac {
 public class App {
  public string Evidence="",Name="", Version="", Vendor="", Arch="", Id="", Lang="", Status="", Key="", Kind="";
@@ -29,8 +34,13 @@ public class Choice {public App Before; public Package Target; public bool Allow
 public class Patch {public string Name,Key,KB,Group,Reason;public bool Allowed; public string License="";}
 public class Policy {public string Good="",Bad="";public bool Hold;}
 public class Plan {
+ public Pulse05 Live=new Pulse05();
+ public bool PermitHVRestart,SingleDC,Coordinate05,InstallerRestart05;
+ public string GuestText05="";
+ public string Domain05="",Pdc05="",Partner05="";
+ public List<string> Guests05=new List<string>();
  public string Id="",Host="",User="",Boot="",Source="",Zone="",State="Bozza",Hash="",OS="";
- public long Start,Reboot,End;
+ public long Start,Reboot,End,Latest05;
  public bool Need,Deferred,Review,AllowSql;
  public List<Patch> Updates=new List<Patch>();
  public List<Choice> Apps=new List<Choice>();
@@ -73,7 +83,7 @@ public class Log {
   string color=bad>0?"#a72437":warn>0||j.Need?"#8b4e00":"#006758";
   var b=new StringBuilder("<!doctype html><html lang=it><meta charset=utf-8><title>RAMDAC | Manutenzione</title><style>body{background:#edf3f6;color:#173044;font:15px Segoe UI,Arial;margin:4% auto;width:92%;max-width:1080px}header{background:#102c40;color:white;padding:28px;border-top:6px solid #21b7a5}h1{font-size:27px}details,section{background:white;padding:17px;margin-top:12px}summary{font-weight:bold;cursor:pointer}p{padding:10px;border-bottom:1px solid #dde7ea;line-height:1.55;overflow-wrap:anywhere}small{color:#496478}.ERRORE{color:#a72437}.AVVISO{color:#8b4e00}@media print{details>*{display:block}}</style>");
   Func<string,string> h=WebUtility.HtmlEncode;
-  b.Append("<header>RAMDAC &nbsp; / &nbsp; PATCH MANAGER &nbsp; · &nbsp; "+h(j.Id)+"<h1>"+h(j.Host)+" &nbsp; · &nbsp; "+h(j.State)+"</h1>"+h(j.OS)+"</header><section style='border-left:6px solid "+color+"'><b>"+bad+" errori &nbsp; · &nbsp; "+warn+" avvisi &nbsp; · &nbsp; "+j.Changed.Count+" applicazioni aggiornate</b><br>Riavvio richiesto secondo l’ultimo controllo: "+(j.Need?"sì":"non rilevato")+"<br>Periodo registrato: "+h(events.First().Time)+" — "+h(events.Last().Time)+"<br>La verifica dei servizi non certifica la funzionalità delle applicazioni o la risoluzione di ogni CVE.</section>");
+  b.Append("<header>RAMDAC &nbsp; / &nbsp; PATCH MANAGER &nbsp; · &nbsp; "+h(j.Id)+"<h1>"+h(j.Host)+" &nbsp; · &nbsp; "+h(j.State)+"</h1>"+h(j.OS)+"</header><section style='border-left:6px solid "+color+"'><b>"+bad+" errori &nbsp; · &nbsp; "+warn+" avvisi &nbsp; · &nbsp; "+j.Changed.Count+" applicazioni aggiornate</b><br>Riavvio richiesto secondo l’ultimo controllo: "+(j.Need?"sì":"non rilevato")+"<br>"+h(PM.Status05(j)).Replace("\r\n","<br>")+"<br>Periodo registrato: "+h(events.First().Time)+" — "+h(events.Last().Time)+"<br>La verifica dei servizi non certifica la funzionalità delle applicazioni o la risoluzione di ogni CVE.</section>");
   foreach(string a in new[]{"Anomalie","Sessione","Windows","Software","Servizi","Controlli","Riavvio"}){
    var rows=events.Where(x=>a=="Anomalie"?(x.Level=="AVVISO"||x.Level=="ERRORE"):x.Area==a).ToList();
    if(rows.Count==0)continue;

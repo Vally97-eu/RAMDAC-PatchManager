@@ -77,7 +77,7 @@ public partial class Dashboard {
    using(PM.Lock()){
     PM.Free();PM.BeginSearch();var list=PM.PortableList();var cache=PM.LocalPackages();
     var failed=new HashSet<string>();
-    foreach(var a in rows){
+    foreach(var a in Track05(rows,x=>"Archivio • "+x.Code)){
      if(failed.Contains(a.Id))continue;
      try{
       string version;
@@ -97,7 +97,7 @@ public partial class Dashboard {
   Require();int n=0,total=0;string hash="";
   RunJob(()=>{using(PM.Lock()){
    var files=PM.PortableList();total=files.Count;PM.Check(total>0,"Archivio portatile vuoto.");hash=PM.IndexHash();
-   foreach(var p in files)try{Write(p.FileName+" • "+PM.VerifyFile(p,PM.SourcePath(p)));n++;}catch(Exception x){Write(p.FileName+" • "+PM.Err(x));}
+   foreach(var p in Track05(files,x=>"Verifica • "+x.FileName))try{Write(p.FileName+" • "+PM.VerifyFile(p,PM.SourcePath(p)));n++;}catch(Exception x){Write(p.FileName+" • "+PM.Err(x));}
   }},()=>Confirm("Verifica archivio",n+" pacchetti validi su "+total+". Vedi Registro."+(n==total?"\r\n\r\nConserva separatamente l’impronta SHA-256 di Indice.json\r\n"+hash:"\r\nNon trasferire le copie con errori."),""));
  }
  void Export(){
@@ -109,7 +109,7 @@ public partial class Dashboard {
    PM.Free();var list=PM.PortableList();string dir=Path.Combine(dest,"Archivio");PM.SafeFolder(dir,true);
    var local=cache?PM.LocalPackages().Where(x=>!PM.LocalVendor(x.Id)&&!list.Any(y=>y.FileName==x.FileName)).ToList():new List<Package>();
    list.AddRange(local);
-   foreach(var p in list){
+   foreach(var p in Track05(list,x=>"Esportazione • "+x.FileName)){
     string origin=local.Contains(p)?PM.Cached(p):PM.SourcePath(p);
     string target=Path.Combine(dir,p.FileName);PM.Plain(origin);File.Copy(origin,target);PM.VerifyFile(p,target);
    }
@@ -131,9 +131,9 @@ public partial class Dashboard {
    PM.Free();var incoming=PM.Manifest(src,expected);string from=Path.GetDirectoryName(src);
    bool same=String.Equals(src,PM.ListPath,StringComparison.OrdinalIgnoreCase);
    var list=same?incoming:PM.PortableList();
-   foreach(var p in incoming){var file=Path.Combine(from,p.FileName);PM.VerifyFile(p,file);}
+   foreach(var p in Track05(incoming,x=>"Verifica prima dell’importazione • "+x.FileName)){var file=Path.Combine(from,p.FileName);PM.VerifyFile(p,file);}
    if(same){PM.Check(PM.IndexHash()==expected,"Indice cambiato durante la verifica.");PM.Put(Path.Combine(PM.Root,"Indice04.sha256"),expected);}
-   else foreach(var p in incoming)PM.AddCopy(p,list,Path.Combine(from,p.FileName),Live(null));
+   else foreach(var p in Track05(incoming,x=>"Importazione • "+x.FileName))PM.AddCopy(p,list,Path.Combine(from,p.FileName),Live(null));
    count=incoming.Count;
    if(!same&&Path.GetFileName(from).Equals("Archivio",StringComparison.OrdinalIgnoreCase)){
     try{ImportPublic(Path.Combine(Path.GetDirectoryName(from),"Catalogo"));}catch(Exception e){Write("Catalogo pubblico non importato • "+PM.Err(e));}

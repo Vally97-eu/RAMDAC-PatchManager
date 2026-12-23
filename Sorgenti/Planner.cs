@@ -22,28 +22,29 @@ public partial class Dashboard {
    var row=new FlowLayoutPanel{Height=36,Width=415};row.Controls.Add(new Label{Width=175,Text=item.Title,Padding=new Padding(2,5,0,0)});row.Controls.Add(item.Picker);panel.Controls.Add(row);
   }
   reboot.Enabled=false;rdp.Enabled=false;dcAllow.Enabled=false;
-  restart.CheckedChanged+=(s,e)=>{reboot.Enabled=rdp.Enabled=dcAllow.Enabled=restart.Checked;if(!restart.Checked){rdp.Checked=false;dcAllow.Checked=false;}};
+  restart.CheckedChanged+=(s,e)=>{reboot.Enabled=rdp.Enabled=dcAllow.Enabled=early05.Enabled=restart.Checked;if(!restart.Checked){early05.Checked=false;rdp.Checked=false;dcAllow.Checked=false;}};
   panel.Resize+=(s,e)=>{foreach(Control item in panel.Controls)if(item is CheckBox||item is Label){item.MaximumSize=new Size(Math.Max(280,panel.ClientSize.Width-45),0);item.AutoSize=true;}};
-  panel.Controls.Add(restart);panel.Controls.Add(rdp);panel.Controls.Add(dcAllow);panel.Controls.Add(hvAllow);panel.Controls.Add(good);panel.Controls.Add(backup);
-  panel.Controls.Add(new Label{Width=730,Height=112,Padding=new Padding(0,8,0,0),ForeColor=Navy,Text="La modalità immediata non avvia riavvii e usa una finestra di 3 ore. Lascia aperta la finestra.\r\n\r\nRiavvio nel solo minuto richiesto. Sessioni attive e file SMB aperti lo bloccano. Deroga RDP valida solo per sessioni disconnesse su server membro. Nessun recupero fuori orario. I criteri di Windows e gli agenti esterni possono operare autonomamente."});
+  panel.Controls.Add(restart);panel.Controls.Add(early05);panel.Controls.Add(rdp);panel.Controls.Add(dcAllow);panel.Controls.Add(hvAllow);panel.Controls.Add(good);panel.Controls.Add(backup);
+  panel.Controls.Add(new Label{Width=730,Height=112,Padding=new Padding(0,8,0,0),ForeColor=Navy,Text="La modalità immediata non avvia riavvii e usa una finestra di 3 ore. Lascia aperta la finestra.\r\n\r\nCon anticipo autorizzato, il programma attende il primo minuto intero dopo 60 secondi di attesa. Esci dall’account. Sessioni utente e file SMB aperti bloccano il riavvio. Nessun recupero fuori orario. I criteri di Windows e gli agenti esterni possono operare autonomamente."});
  }
  Plan Draft(bool scheduled){
   Require();PM.Check(host!=null,"Scegli Server → Aggiorna dati.");
   var j=new Plan{Id=PM.NewId(),User=PM.Sid,Host=Environment.MachineName,Boot=host.Boot,Source=host.Source,OS=host.Name,Zone=TimeZoneInfo.Local.Id};
   j.Reserve=preferences.ReserveGB;j.Grace=preferences.StartToleranceMinutes;j.Role=host.Role;j.Cache=PM.Repo;
-  j.PermitHost=host.Hyper&&hvAllow.Checked;j.IgnoreDisconnected=scheduled&&restart.Checked&&rdp.Checked&&host.Role==3;
+  j.PermitHost=host.Hyper&&hvAllow.Checked;j.IgnoreDisconnected=scheduled&&restart.Checked&&rdp.Checked&&host.Role==3&&!host.Hyper;
   j.PermitDC=scheduled&&restart.Checked&&host.Role>=4&&dcAllow.Checked;
   if(backupResult!=null)j.BackupNote=backupResult.CheckTime.ToLocalTime()+" • "+backupResult.Note;
   j.Updates=patches.CheckedItems.Cast<ListViewItem>().Select(x=>(Patch)x.Tag).ToList();
   foreach(App a in inventory.Where(x=>picked.Contains(x))){j.Apps.Add(new Choice{Before=a,Target=offers[a.Code]});}
   j.Start=scheduled?PM.Stamp(MinuteTime(start)):PM.Now;j.Reboot=scheduled&&restart.Checked?PM.Stamp(MinuteTime(reboot)):0;
+  if(early05.Checked)j.Latest05=j.Reboot;
   j.End=scheduled?PM.Stamp(MinuteTime(end)):j.Start+180*PM.Minute;
   PM.Check(j.Apps.Count==picked.Count,"La selezione è cambiata. Ripeti la ricerca delle app.");
   PM.Check(j.Apps.Count+j.Updates.Count>0,"Seleziona almeno un aggiornamento.");
   return j;
  }
  string Summary(Plan j){
-  return j.Host+"   |   "+j.OS+"\r\n"+"App selezionate  "+j.Apps.Count+"   •   Patch Windows  "+j.Updates.Count+PickNote()+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.PermitDC?"Riavvio DC autorizzato\r\n":"")+(j.PermitHost?"Host Hyper-V con VM spente\r\n":"")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min • riavvio a minuto fisso\r\nRiavvio: "+(j.Reboot>0?PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name));
+  return j.Host+"   |   "+j.OS+"\r\n"+"App selezionate  "+j.Apps.Count+"   •   Patch Windows  "+j.Updates.Count+PickNote()+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.State=="Anteprima"&&(host.Hyper||host.Role>=4)?"Consensi speciali verificati alla preparazione.\r\n":PM.Permissions05(j))+(j.GuestText05==""?"":j.GuestText05+"\r\n")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min\r\nRiavvio: "+(j.Reboot>0?(j.Latest05>0?"dopo gli aggiornamenti, al più tardi nel minuto delle ":"nel minuto delle ")+PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name));
  }
  bool Confirm(string title,string text,string label){
   using(var f=new Form{Size=new Size(820,525),StartPosition=FormStartPosition.CenterParent,Text=title,Font=Font}){
@@ -54,9 +55,16 @@ public partial class Dashboard {
  }
  void Preview(bool execute,bool scheduled){
   Plan j=Draft(execute?scheduled:true);
-  if(!execute){Confirm("Anteprima pianificazione",Summary(j),"");return;}
+  if(!execute){j.State="Anteprima";if(host.Hyper)j.GuestText05=String.Join("\r\n",PM.GuestsNow05().Select(x=>x.Label));Confirm("Anteprima pianificazione",Summary(j),"");return;}
   PM.Check(backup.Checked,"Verifica il backup e le condizioni del server prima di procedere.");
   PM.Check(scheduled||!restart.Checked,"Deseleziona il riavvio oppure scegli Programma intervento.");
+  if(j.Reboot>0&&host.Role>=4){
+   PM.Check(j.PermitDC,"Seleziona l’autorizzazione per il riavvio del DC.");
+   RunJob(()=>{PM.DirectoryCheck05(j,host,true,null);},()=>BeginInvoke(new Action(()=>Prepare05(j,scheduled))));return;
+  }
+  Prepare05(j,scheduled);
+ }
+ void Prepare05(Plan j,bool scheduled){
   if(!Permissions(j,scheduled))return;
   if(scheduled)PM.Window(j,PM.Now);
   if(j.Updates.Any(x=>x.Group=="SQL")){if(!Ask("Autorizzi gli aggiornamenti SQL selezionati? Possono arrestare istanze e interrompere i gestionali."))return;j.AllowSql=true;}
@@ -70,7 +78,7 @@ public partial class Dashboard {
    try{
     using(PM.Lock()){
      PM.Free();PM.BeginSearch();PM.CheckHost(j,PM.Inspect());log.Info("Sessione","Preparazione per "+j.Host);
-     foreach(var c in j.Apps){
+     foreach(var c in Track05(j.Apps,x=>"Preparazione • "+x.Before.Name)){
       var a=c.Before;var old=PM.FindLocal(a,a.Version);
       if(old==null&&localOnly){
        old=PM.MatchLocal(a,PM.PortableList(),a.Version);if(old!=null)PM.StageLocal(old,log);
@@ -98,12 +106,12 @@ public partial class Dashboard {
   }
   backup.Checked=false;good.Checked=false;restart.Checked=false;rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;
   if(backupResult!=null)PM.Check(!backupResult.Stop&&(DateTime.UtcNow-backupResult.CheckTime).TotalMinutes<30,"Lettura Acronis scaduta durante la preparazione. Verificare nuovamente.");
-  if(!scheduled){j.Start=PM.Now;j.End=j.Start+180*PM.Minute;}
+  if(!scheduled){j.Start=PM.Now;j.End=j.Start+180*PM.Minute;Link05(j);}
   RunJob(()=>{
    if(mark)using(PM.Lock()){PM.Free();var r=PM.Rules();foreach(var c in j.Apps)PM.Mark(PM.Rule(r,c.Before.Code),c.Before.Version,false);PM.Put(PM.Policies,PM.Json(r));}
    if(scheduled)PM.Queue(j,log);else PM.Run(j,log);
   },()=>{
-   if(scheduled){last=j.Id;Info("Piano "+j.Id+" registrato. Avvio: "+PM.Local(j.Start)+". Puoi chiudere il programma.");}
+   if(scheduled){last=j.Id;Info("Piano "+j.Id+" registrato. Avvio: "+PM.Local(j.Start)+". Doppio clic sulla sessione in Cronologia per seguirla."+(j.Reboot>0?" Esci dall’account prima del riavvio. Chiudere RDP può lasciare la sessione disconnessa.":" Puoi chiudere il programma."));}
    else PM.Results(j);
    BeginInvoke(new Action(RefreshHost));
   });

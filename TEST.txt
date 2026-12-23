@@ -36,7 +36,7 @@ OK EULA non accettata
 OK Nessun prompt SYSTEM
 OK Categoria non ammessa
 OK Server 2019 in profilo pilota
-OK Blocco Hyper-V
+OK Hyper-V richiede consenso dedicato
 OK Blocco cluster
 OK Blocco legacy
 OK Blocco client
@@ -127,7 +127,7 @@ OK Servizi DC assenti
 OK Condivisioni DC assenti
 OK Prerequisiti DC locali presenti
 OK Deroga RDP vietata al DC
-OK Hyper-V sempre senza riavvio
+OK Hyper-V senza consenso dedicato
 OK Nodi cluster esclusi
 OK DSSRV05 Firefox con versione
 OK DSSRV01 Firefox senza versione
@@ -266,6 +266,56 @@ OK Profili disponibili senza installazioni corrispondenti
 OK Filtro catalogo
 OK Comandi online disabilitati
 OK Uscita da modalità locale
-SUPERATI: 268
+OK 0.5 • prove isolate in una cartella temporanea
+OK Contatori di preparazione, ricerca app e archivio
+OK Nessun anticipo senza consenso
+OK Anticipo esplicito solo dopo 60 secondi e al minuto intero
+OK Ultimo minuto utile
+OK Riavvio saltato se non c’è tempo per il preavviso
+OK Nessun riavvio anticipato in modalità immediata
+OK Stato Hyper-V distinto per VM, salute e operatività
+OK VM con memoria salvata e archivio non accessibile spiegata
+OK VM critica senza deroga
+OK Manutenzione autorizzata senza riavvio con VM critica
+OK Nuova VM accesa non autorizzata
+OK Cambio di stato dopo conferma
+OK Nessun riavvio con deroga sulle VM
+OK Riavvio Hyper-V con consenso dedicato e VM spente
+OK VM riattivata blocca anche al controllo finale
+OK VM spenta critica non accettata al riavvio
+OK Nessuna deroga RDP per Hyper-V
+OK Nessuna eccezione sul cluster
+OK Inventario DC vuoto
+OK Unico DC diventato multiplo
+OK Nessuna conversione silenziosa in DC unico
+OK DC di appoggio cambiato
+OK PDC cambiato
+OK Replica recente, errore e scadenza
+OK Nessun coordinamento SMB implicito
+OK Blocco comune sul PDC verificato
+OK Nessuna sovrascrittura di un blocco DC
+OK Non rimuove il blocco di altri DC
+OK Rilascio del blocco proprietario
+OK Piano iniziale e percentuale di fase ignota
+OK Fase WUA simulata • 63% in lettura
+OK Fine e rilascio del processo simulato download
+OK Fase WUA simulata • nessuna percentuale inventata
+OK Fine e rilascio del processo simulato installazione
+OK Un esito e verifiche ancora da fare
+OK Nessun 100 prima della verifica finale
+OK 100 solo dopo tutte le verifiche
+OK Errore distinto da elemento non elaborato
+OK Esito e durata persistenti alla riapertura
+OK Cronologia 0.4 senza avanzamento
+OK CBS limitato all’intervallo della sessione
+OK Filtro errori CBS
+OK Nessun CBS senza intervallo
+OK Filtro del registro RAMDAC
+OK Lettura limitata mentre il registro è aperto in scrittura
+OK Limite delle 600 righe visibili
+OK Metadati versione Windows 0.5
+OK Riepilogo con motivo ed esiti
+OK Monitor in sola lettura con due indicatori
+SUPERATI: 318
 Test /test con EXE grafico, exit code 0
-Controllo sintattico dei due script PowerShell e lettura del profilo completati
+Prove automatiche locali con dati sintetici. Installazioni reali, servizi di dominio e riavvii da collaudare in laboratorio.

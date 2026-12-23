@@ -1,4 +1,4 @@
-﻿RAMDAC   /   SERVER PATCH MANAGER                              0.4 PILOTA
+﻿RAMDAC   /   SERVER PATCH MANAGER                              0.5 PILOTA
 ========================================================================
 
 Prima di usare il programma
@@ -8,12 +8,27 @@ di firma digitale. Confronta lo SHA-256 dello ZIP con l'impronta ricevuta
 a parte. Per l'uso in azienda fai revisionare, approvare e firmare il codice
 secondo le procedure IT. Mantieni attive le protezioni di Windows e aziendali.
 
-Passaggio dalla 0.3
+Passaggio dalla 0.4
 Concludi o annulla prima eventuali piani in attesa con la versione che li ha
-creati. Chiudi la 0.3. Estrai la 0.4 in una nuova cartella privata, scrivibile,
+creati. Chiudi la 0.4. Estrai la 0.5 in una nuova cartella privata, scrivibile,
 su disco fisso NTFS. Sulla stessa macchina riusa storico, sospensioni, profili,
-cache protetta e versioni confermate della 0.3 in %ProgramData%\RAMDAC-PM-03.
+cache protetta e versioni confermate della 0.4 in %ProgramData%\RAMDAC-PM-03.
 Non mescolare i file delle due versioni. Non trasferire i dati di ProgramData.
+
+Seguire una manutenzione
+Con l’installazione immediata il monitor si apre automaticamente. Per riaprirlo
+fai doppio clic in basso. Per i piani programmati fai doppio clic sulla sessione
+in Cronologia. Puoi leggere i registri e CBS senza aprire PowerShell. Chiudi
+il monitor per lasciare proseguire l’intervento. Lascia aperto il programma
+principale durante l'installazione immediata.
+
+Riavvio
+Installa ora senza riavvio mantiene il server acceso per quanto dipende dal
+programma. Per il riavvio scegli Programma intervento e concedi il consenso.
+Se vuoi anticiparlo a fine aggiornamenti, seleziona anche Anticipa il riavvio.
+Verifica la finestra e fai logoff. Chiudere RDP può lasciare la sessione aperta.
+L’eccezione per VM attive esclude il riavvio Hyper-V. Su DC conferma la
+disponibilità del dominio. Per il blocco facoltativo sul PDC leggi la guida.
 
 Preparare il PC tecnico
 In Catalogo cerca il prodotto e premi Aggiungi all’archivio. In Archivio puoi

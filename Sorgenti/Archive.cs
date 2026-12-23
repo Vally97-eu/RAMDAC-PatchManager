@@ -12,11 +12,11 @@ using System.Text.RegularExpressions;
 namespace Ramdac {
 public partial class Dashboard {
  void HistoryPage(){
-  var b=Page("Cronologia",history,"Seleziona una sessione per aprire i risultati o confermare le versioni. Il pulsante ZIP produce una diagnostica ridotta senza inventario né log grezzi. Controllala prima di condividerla.");
+  var b=Page("Cronologia",history,"Doppio clic su una sessione per avanzamento e registri in diretta, incluso CBS. Riepilogo apre il risultato. Controlla la diagnostica prima di condividerla.");
   ButtonFor(b,"Aggiorna",()=>{Require();RefreshHistory();});ButtonFor(b,"Riepilogo",ShowReport);
   ButtonFor(b,"Apri cartella",()=>PM.OpenFile(PM.CopyForReader(SelectedJob())));ButtonFor(b,"Diagnostica ZIP",Diagnostic);
   ButtonFor(b,"Conferma / segnala problemi",()=>{var j=SelectedJob();Review(j.Changed,j);});
-  history.DoubleClick+=(s,e)=>{try{ShowReport();}catch(Exception x){Error(x);}};
+  history.DoubleClick+=(s,e)=>{try{Show05(SelectedJob());}catch(Exception x){Error(x);}};
  }
  void RefreshHistory(){
   history.Items.Clear();
@@ -40,7 +40,7 @@ public partial class Dashboard {
   var dialog=new SaveFileDialog{FileName="Diagnostica-"+j.Id+".zip",Filter="Archivio|*.zip"};
   if(dialog.ShowDialog()!=DialogResult.OK)return;
   var data=File.ReadAllLines(PM.StateFile(j,"Eventi.jsonl")).Select(x=>PM.Parse<Entry>(x)).ToList();
-  var summary=new StringBuilder("RAMDAC 0.3 | "+j.OS+" | "+j.State+"\r\n");
+  var summary=new StringBuilder("RAMDAC 0.5 | "+j.OS+" | "+j.State+"\r\n");
   foreach(var e in data){
    string codes=String.Join(" ",Regex.Matches(e.Message,@"(?i)\b(0x[0-9a-f]{8}|KB[0-9]{6,9}|HTTP [0-9]{3}|codice [0-9]{1,6})\b").Cast<Match>().Select(m=>m.Value));
    summary.AppendLine(e.Time+" | "+e.Area+" | "+e.Level+" | "+codes);

@@ -1,4 +1,4 @@
-﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.4 PILOTA
+﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.5 PILOTA
 
 Stato della consegna
 Compilazione C# x64 e prove locali su Windows client. Esito in TEST.txt.
@@ -60,8 +60,10 @@ Controlla lo ZIP diagnostico ridotto prima dell'uso. Prova un riavvio
 imprevisto e verifica che il piano non sia rieseguito. Su DC di laboratorio
 controlla manualmente DNS e replica. Su cluster verifica il blocco.
 Su Hyper-V prova l'host isolato con una VM avviata, salvata e spenta.
-Solo l'ultimo caso con consenso esplicito deve consentire la manutenzione.
-Nessun riavvio dell'host. Verifica blocco su errore WMI.
+Verifica il consenso dedicato con VM attiva o salvata e senza riavvio.
+Cambia stato prima dell'avvio e verifica che la deroga non si estenda.
+Prova il riavvio con tutte le VM spente. Verifica blocco su errore WMI
+e alla riaccensione di una VM prima dell'orario stabilito.
 Sul DC senza consenso il riavvio deve restare escluso. Prova con due DC
 di test, replica sana, accesso console, servizi e condivisioni presenti.
 Verifica blocco in presenza di utenti, perdita di condivisione o servizio.
@@ -137,12 +139,31 @@ Non avviare pacchetti non verificati. Ripeti un prelievo già completato e
 controlla la ripresa per pacchetto. Prova quota esaurita, divieto di accesso
 generico, risposta parziale e attesa Retry-After. Verifica che la pulizia
 mantenga ultime due copie, versione confermata e versione locale.
-Confronta cronologia, esclusioni e sospensioni dopo il passaggio dalla 0.3.
+Confronta cronologia, esclusioni e sospensioni dopo il passaggio dalla 0.4.
 Controlla il doppio clic su un errore in Storico WU con successo successivo,
 il fuso orario degli eventi e un caso senza riscontri. Verifica separatamente
 Acronis con tenant di test, confrontando i risultati con le attività reali.
 
-13 • Approvazione
+13 • Avanzamento della 0.5
+Prova almeno Server 2016 e 2019 in VM ripristinabili. Confronta la fase WUA
+con i risultati di ogni KB. Ripeti con una app senza percentuale, un errore
+e una selezione mista. Verifica controlli finali, attesa di riavvio, nessun
+100% anticipato, chiusura e riapertura del monitor, doppio clic da Cronologia,
+copia, pausa, filtri, CBS assente o ruotato e riapertura delle sessioni 0.4.
+Verifica la leggibilità su RDP con DPI 100% e 150%. Controlla che la
+diagnostica ZIP non contenga CBS o la nuova cronaca di avanzamento.
+
+14 • Riavvio al termine e controller
+Prova il limite di tempo, l'annullamento, il codice 3010 e il riavvio saltato
+per file SMB aperti. Confronta motivo, ora, attività registrate e nuovo boot.
+Su dominio isolato prova replica non riuscita, DNS non risolvibile, secondo
+DC assente, conferma con un solo DC e annullamento della finestra di consenso.
+Controlla la creazione esclusiva del file sul PDC, i permessi di SYSTEM in
+rete, il mancato rilascio dopo guasto e il rilascio dopo i controlli al boot.
+Non riavviare contemporaneamente più DC per collaudare la concorrenza.
+Prepara invece un blocco di prova sulla condivisione isolata.
+
+15 • Approvazione
 Effettua revisione dei sorgenti e delle regole di rete, replica i test con
 la firma e i controlli aziendali, registra chi approva macchina, versione,
 finestra e recupero. Non disabilitare EDR o policy per superare una prova.

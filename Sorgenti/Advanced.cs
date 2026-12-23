@@ -11,8 +11,8 @@ using System.Text.RegularExpressions;
 namespace Ramdac {
 public partial class Dashboard {
  CheckBox rdp=new CheckBox{Text="Consenti solo sessioni RDP disconnesse (rischio perdita lavoro aperto)",AutoSize=true};
- CheckBox dcAllow=new CheckBox{Text="DC • ho verificato replica, DNS, backup e disponibilità di un altro DC",AutoSize=true};
- CheckBox hvAllow=new CheckBox{Text="Host Hyper-V isolato • autorizzo manutenzione con tutte le VM spente e senza riavvio",AutoSize=true};
+ CheckBox dcAllow=new CheckBox{Text="DC • autorizzo il riavvio pianificato. Ho verificato il backup e riservato una finestra dedicata.",AutoSize=true};
+ CheckBox hvAllow=new CheckBox{Text="Hyper-V • autorizzo la manutenzione dell’host. Se ci sono VM attive potrò procedere solo senza riavvio.",AutoSize=true};
  public static Rectangle FitBounds(Rectangle w,Size desired){
   int width=Math.Min(desired.Width,Math.Max(1,w.Width-24)),height=Math.Min(desired.Height,Math.Max(1,w.Height-34));
   return new Rectangle(w.Left+(w.Width-width)/2,w.Top+(w.Height-height)/2,width,height);
@@ -43,12 +43,8 @@ public partial class Dashboard {
    PM.Check(!backupResult.Stop,"Controllo Acronis negativo o incompleto. Verifica e aggiorna la lettura.");
    PM.Check((DateTime.UtcNow-backupResult.CheckTime).TotalMinutes<30,"Lettura Acronis scaduta. Aggiorna la verifica.");
   }
-  PM.Check(!host.Hyper||j.PermitHost&&j.Reboot==0,"Host Hyper-V: conferma la fermata di tutte le VM, senza riavvio.");
-  if(j.PermitHost&&!Ask("Confermi la manutenzione dell’host non in cluster? Le VM devono restare spente per tutto l’intervento."))return false;
-  if(j.Reboot>0&&host.Role>=4){
-   PM.Check(j.PermitDC,"Autorizzazione DC assente.");
-   if(!Ask("Riavvio del controller di dominio "+j.Host+". Hai verificato il secondo DC e che non siano programmati interventi contemporanei?"))return false;
-  }
+  if(!HostConsent05(j))return false;
+  if(j.Reboot>0&&host.Role>=4&&!DcConsent05(j))return false;
   if(j.IgnoreDisconnected&&!Ask("Una sessione RDP disconnessa può avere dati non salvati. Confermi la deroga per questo solo intervento?"))return false;
   var special=j.Apps.Where(c=>PM.Advanced(c.Before.Id)).ToList();
   if(special.Count==0)return true;

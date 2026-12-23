@@ -10,3 +10,6 @@ Interfaccia guidata e recupero interventi
 ## v0.4
 
 Archivio portatile e gestione quota GitHub
+## v0.5
+
+Avanzamento, log dal vivo e riavvio controllato

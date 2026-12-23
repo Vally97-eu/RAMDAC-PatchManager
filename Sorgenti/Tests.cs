@@ -47,7 +47,7 @@ public static partial class Tests {
   Assert(PM.Classification("Windows Server",true,true,false,true,true)!="Windows","Nessun prompt SYSTEM");
   Assert(PM.Classification("Windows Server",false,true,false,true,false)!="Windows","Categoria non ammessa");
   var h=new HostInfo{Build=17763,Server=true};
-  Assert(h.Write,"Server 2019 in profilo pilota");h.Hyper=true;Assert(!h.Write,"Blocco Hyper-V");h.Hyper=false;h.Cluster=true;Assert(!h.Write,"Blocco cluster");h.Cluster=false;h.Build=7601;Assert(!h.Write,"Blocco legacy");h.Build=20348;h.Server=false;Assert(!h.Write,"Blocco client");
+  Assert(h.Write,"Server 2019 in profilo pilota");h.Hyper=true;Assert(!h.Write,"Hyper-V richiede consenso dedicato");h.Hyper=false;h.Cluster=true;Assert(!h.Write,"Blocco cluster");h.Cluster=false;h.Build=7601;Assert(!h.Write,"Blocco legacy");h.Build=20348;h.Server=false;Assert(!h.Write,"Blocco client");
   var a=new App{Name="7-Zip 24.09 (x64)",Vendor="Igor Pavlov",Version="24.09",Arch="x64"};PM.Identify(a);Assert(a.Id=="7zip.7zip","Inventario 7-Zip");
   var fox=new App{Name="Mozilla Firefox ESR (x64 it)",Version="140.1.0",Arch="x64",Vendor="Mozilla"};PM.Identify(fox);Assert(fox.Lang=="it"&&fox.Id.EndsWith(".ESR"),"Canale Firefox ESR italiano");
   var java=new App{Name="Java 8",Version="8.0"};PM.Identify(java);Assert(java.Id==""&&java.Status.Contains("manuale"),"Protezione Java");
@@ -86,7 +86,7 @@ public static partial class Tests {
   var badApp=new App{Name="Google Chrome",Version="1.0",Vendor="Sconosciuto"};PM.Identify(badApp);Assert(badApp.Id=="","Nessun match per sola somiglianza");
   var p0=new Policy();PM.Mark(p0,"3.0",false);PM.Mark(p0,"3.0",true);Assert(p0.Good==""&&p0.Hold,"Revoca versione confermata");
   Assert(PM.Classification("Visual C++ Windows Server",true,true,false,true,false)=="Escluso","Runtime separato");
-  V2();V3();V4();
+  V2();V3();V4();V5();
   Console.WriteLine("SUPERATI: "+count);
  }
 }}

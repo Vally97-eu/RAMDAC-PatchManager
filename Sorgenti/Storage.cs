@@ -51,28 +51,17 @@ public static partial class PM {
   var d=new DriveInfo(Path.GetPathRoot(path));
   return Budget(d.AvailableFreeSpace,size,d.Name.Equals(Path.GetPathRoot(Environment.SystemDirectory),StringComparison.OrdinalIgnoreCase),Prefs().ReserveGB);
  }
- public static bool GuestsOff(){
-  using(var query=new ManagementObjectSearcher(@"root\virtualization\v2","SELECT Name,EnabledState FROM Msvm_ComputerSystem")){
-   using(var rows=query.Get()){
-    bool foundHost=false;
-    foreach(ManagementObject x in rows){
-     string name=Convert.ToString(x["Name"]);Guid id;
-     if(Guid.TryParse(name,out id)){if(Convert.ToInt32(x["EnabledState"])!=3)return false;}
-     else if(String.Equals(name,Environment.MachineName,StringComparison.OrdinalIgnoreCase))foundHost=true;
-     else return false;
-    }
-    return foundHost;
-   }
-  }
- }
  public static bool OpenShares(HostInfo h){
   if(!h.Running.Contains("LanmanServer",StringComparer.OrdinalIgnoreCase))return h.Shares.Count>0;
   using(var query=new ManagementObjectSearcher(@"root\Microsoft\Windows\SMB","SELECT FileId FROM MSFT_SmbOpenFile"))
    using(var rows=query.Get())return rows.Count!=0;
  }
  public static bool CanReboot(Plan j,HostInfo h){
-  if(!h.Eligible||h.Role!=j.Role||h.Hyper||j.PermitHost)return false;
+  if(!h.Eligible||h.Role!=j.Role||h.Hyper!=j.PermitHost||h.Hyper&&(!j.PermitHVRestart||j.Guests05.Count!=0||j.IgnoreDisconnected))return false;
   if(h.Role<4)return !j.IgnoreDisconnected||h.Role==3;
+  return DcLocal05(j,h);
+ }
+ public static bool DcLocal05(Plan j,HostInfo h){
   return j.PermitDC&&!j.IgnoreDisconnected&&new[]{"NTDS","Netlogon","DFSR"}.All(x=>h.Running.Contains(x,StringComparer.OrdinalIgnoreCase))&&new[]{"NETLOGON","SYSVOL"}.All(x=>h.Shares.Contains(x,StringComparer.OrdinalIgnoreCase));
  }
  static readonly string[] OutputNames={"Report.html","Sessione.txt","Eventi.json","Eventi.jsonl","Controlli.log","Sessione.log","Windows.log","Servizi.log","Software.log","Riavvio.log"};

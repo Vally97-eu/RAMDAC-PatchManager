@@ -40,7 +40,7 @@ public static partial class PM {
   for(int n=0;n<5;n++){
    Check(Trusted(id,u,n>0),"Origine o reindirizzamento rifiutato per "+id+" • "+u.Host+(id=="index"?" "+u.AbsolutePath:"")+". Controlla la sorgente senza disattivare le verifiche.");
    var req=(HttpWebRequest)WebRequest.Create(u);
-   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/0.4";req.Timeout=30000;req.ReadWriteTimeout=45000;
+   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/0.5";req.Timeout=30000;req.ReadWriteTimeout=45000;
    req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
    using(var res=Response04(req)){
     if((int)res.StatusCode>=300&&(int)res.StatusCode<400){u=new Uri(u,res.Headers["Location"]);continue;}
@@ -195,6 +195,7 @@ public static partial class PM {
  }
  public static void InstallApps(Plan j,Log log){
   foreach(var c in j.Apps){
+   Step05(j,"Verifica applicazione",c.Before.Name);
    var p=c.Target;var a=c.Before;Check(!Prefs().Exclude.Contains(p.Id),"Profilo escluso");Margin(j);CheckHost(j,Inspect());
    Check(Compatible(a,p)&&Ver(p.Version)>Ver(a.Version)&&!Blocked(Rule(Rules(),a.Code),p.Version),"Profilo, versione o sospensione non consentono l’aggiornamento.");
    Check(Inventory().Any(x=>x.Code==a.Code&&x.Key==a.Key&&x.Version==a.Version&&x.Kind==a.Kind),"Inventario variato: "+a.Name);
@@ -204,15 +205,16 @@ public static partial class PM {
    string path=Cached(p);log.Info("Software",p.Id+" • "+VerifyFile(p,path));
    string args=Switches(p),exe=path;
    if(p.Type=="msi"){exe=Path.Combine(Environment.SystemDirectory,"msiexec.exe");args="/i \""+path+"\" /qn /norestart REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable";}
-   Margin(j);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
+   Margin(j);j.Live.App=true;Step05(j,"Installazione applicazione",a.Name+" → "+p.Version);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
    using(var proc=Process.Start(new ProcessStartInfo(exe,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Repo})){
     Check(proc.WaitForExit(1800000),"Tempo installer superato. Processo non terminato forzatamente. Controllarlo manualmente.");
+    if(proc.ExitCode!=0&&proc.ExitCode!=3010){j.Live.App=false;j.Live.Failed++;}
     Check(proc.ExitCode==0||proc.ExitCode==3010,"Installer "+a.Name+" codice "+proc.ExitCode+" • "+InstallerHint(p.Type,proc.ExitCode));
-    j.Need|=proc.ExitCode==3010;if(proc.ExitCode==3010)log.Warn("Riavvio",p.Id+" "+p.Version+" ha richiesto il riavvio (3010).");
+    j.InstallerRestart05|=proc.ExitCode==3010;j.Need|=proc.ExitCode==3010;if(proc.ExitCode==3010)log.Warn("Riavvio",p.Id+" "+p.Version+" ha richiesto il riavvio (3010).");
    }
    App after=Inventory().SingleOrDefault(x=>x.Code==a.Code&&Ver(x.Version)==Ver(p.Version));
    Check(after!=null,"Nuova versione non confermata nel registro: "+p.Id);
-   j.Changed.Add(after);j.Review=true;Save(j);log.Add("Software","OK",after.Name+" • versione rilevata "+after.Version);
+   j.Live.App=false;j.Live.Ok++;Step05(j,"Versione verificata",after.Name);j.Changed.Add(after);j.Review=true;Save(j);log.Add("Software","OK",after.Name+" • versione rilevata "+after.Version);
    if(old!=null)Rotate(c,log);
    if(j.Need||Pending()){j.Need=true;log.Warn("Software","Riavvio richiesto. Verificare le operazioni rimanenti.");return;}
   }

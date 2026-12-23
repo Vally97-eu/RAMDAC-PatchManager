@@ -59,7 +59,7 @@ public static partial class Tests {
   h.Running.AddRange(new[]{"NTDS","Netlogon","DFSR"});Assert(!PM.CanReboot(j,h),"Condivisioni DC assenti");
   h.Shares.AddRange(new[]{"SYSVOL","NETLOGON"});Assert(PM.CanReboot(j,h),"Prerequisiti DC locali presenti");
   j.IgnoreDisconnected=true;Assert(!PM.CanReboot(j,h),"Deroga RDP vietata al DC");
-  j.IgnoreDisconnected=false;h.Hyper=true;Assert(!PM.CanReboot(j,h),"Hyper-V sempre senza riavvio");
+  j.IgnoreDisconnected=false;h.Hyper=true;Assert(!PM.CanReboot(j,h),"Hyper-V senza consenso dedicato");
   h.Hyper=false;h.Cluster=true;Assert(!PM.CanReboot(j,h),"Nodi cluster esclusi");
   Assert(TestApp("Mozilla Firefox 73.0.1 (x64 it)","73.0.1","Mozilla","x64").Id=="Mozilla.Firefox","DSSRV05 Firefox con versione");
   Assert(TestApp("Mozilla Firefox (x64 it)","94.0.1","Mozilla","x64").Id=="Mozilla.Firefox","DSSRV01 Firefox senza versione");

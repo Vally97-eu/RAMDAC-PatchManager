@@ -1,6 +1,13 @@
 ﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.6.0-alpha.2
 
-SOLO LABORATORIO. Da PowerShell senza elevazione nella cartella estratta:
+SOLO LABORATORIO. Non avviare con doppio clic.
+Prova guidata senza elevazione nella cartella estratta:
+.\RAMDAC-PatchManager.exe /anteprima
+Verifica SIMULAZIONE e DEMO-01. Solo la vista scelta viene salvata per
+utente. I dati sintetici sono temporanei. Nessun comando operativo.
+Prova ricerca, spunte, orari, riepilogo, rientro ed esito simulati.
+Le successive istruzioni operative richiedono un collaudo VM separato.
+ Da PowerShell senza elevazione nella cartella estratta:
 .\RAMDAC-PatchManager.exe /test | Out-Null
 Controllare $LASTEXITCODE (0 = superato). Con /esempio si apre un esito sintetico.
 L’avvio ordinario permette operazioni reali.

@@ -52,3 +52,18 @@ if ($prova.ExitCode -ne 0) { throw "Prova fallita, codice $($prova.ExitCode)" }
 ```
 
 **Sicurezza.** Usare esclusivamente `/test` per questa verifica. Un doppio clic apre il programma operativo. Le prove sintetiche non certificano manutenzione reale, continuità dopo disconnessione, leggibilità a DPI diversi, RDP o Supremo. Per i casi di fase e le prove umane residue consultare `COLLAUDO.txt` e i relativi rapporti in `docs/reports/`.
+
+## Anteprima della seconda alpha
+
+Dopo l’estrazione verificata, nella cartella dell’eseguibile usare una console ordinaria.
+
+```powershell
+.\RAMDAC-PatchManager.exe /anteprima
+```
+
+Controllare **SIMULAZIONE · DEMO-01**. Aprire Aggiorna questo server, espandere i dettagli e cambiare Vista. Cercare in archivio e simulare un errore Windows. Verificare che resti selezionabile l’app. Scegliere l’orario, provare la pianificazione con riavvio e spuntare il backup fittizio. Tornare indietro dal riepilogo prima di confermare. Simulare il rientro e verificare esplicitamente l’esito.
+
+Solo la preferenza di vista è condivisa con la finestra ordinaria, in `%LocalAppData%\RAMDAC-PM\Vista.txt`. Tornare ad Automatica per ripristinare il comportamento iniziale. I casi dimostrativi e /test possono lasciare dati sintetici in `%TEMP%\RPM-Test-*`. Le prove automatiche dello script hanno una radice temporanea propria. Con entrambe le versioni `/esempio` apre un esito isolato. Con Solo anomalie il messaggio INFO con la parola [ERRORE] non deve comparire.
+
+Per le verifiche di questo incarico l’host isolato ha richiesto il parametro di processo `-ExecutionPolicy Bypass` dopo `-NoProfile` sui soli script locali ispezionati. Nessun criterio permanente modificato.
+

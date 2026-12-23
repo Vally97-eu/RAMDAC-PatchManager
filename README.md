@@ -2,6 +2,8 @@
 
 **Windows Server x64 · 0.6.0-alpha.2 di laboratorio**
 
+Per provare la guida estrarre lo ZIP locale e avviare da PowerShell senza elevazione con `.\RAMDAC-PatchManager.exe /anteprima`. Verificare SIMULAZIONE. Il doppio clic apre il programma operativo. [Esiti e limiti](docs/reports/ALPHA-02.md).
+
 [Verifica locale](TESTING.md) · [Esiti del motore](docs/reports/ALPHA-01.md). La versione pubblica e le istruzioni di download sotto si riferiscono alla 0.5. Per le alpha usare solo le prove isolate documentate.
 
 RAMDAC riunisce in un’unica interfaccia gli aggiornamenti di Windows e delle applicazioni. Puoi preparare i pacchetti su un PC tecnico, pianificare l’intervento sul server e seguirne l’avanzamento dai registri in tempo reale.

@@ -1,6 +1,13 @@
 ﻿RAMDAC   /   SERVER PATCH MANAGER                              0.6.0-alpha.2
 
-SOLO LABORATORIO. Da PowerShell senza elevazione nella cartella estratta:
+SOLO LABORATORIO. Non avviare con doppio clic.
+Prova guidata senza elevazione nella cartella estratta:
+.\RAMDAC-PatchManager.exe /anteprima
+Verifica SIMULAZIONE e DEMO-01. Solo la vista scelta viene salvata per
+utente. I dati sintetici sono temporanei. Nessun comando operativo.
+Prova ricerca, spunte, orari, riepilogo, rientro ed esito simulati.
+Le successive istruzioni operative richiedono un collaudo VM separato.
+ Da PowerShell senza elevazione nella cartella estratta:
 .\RAMDAC-PatchManager.exe /test | Out-Null
 Controllare $LASTEXITCODE (0 = superato). Con /esempio si apre un esito sintetico.
 L’avvio ordinario permette operazioni reali.
@@ -69,8 +76,8 @@ Prima prova senza installare nulla
 Avvia RAMDAC-PatchManager.exe come amministratore su una VM Windows Server
 2019 o 2022 x64 con desktop e .NET Framework 4.5+ (preferibilmente 4.8).
 Il programma predispone le cartelle e legge lo stato del sistema. Le nove
-schede mostrano le istruzioni accanto ai comandi. Vista compatta lascia le
-spiegazioni al passaggio del mouse. Disattivala per riaverle a fianco.
+schede si raggiungono da Sezioni. Disattiva Solo pulsanti per leggere le
+istruzioni accanto ai comandi. Ctrl+D mostra i dettagli della riga.
 
 In Server consulta Informazioni server e Verifica riavvio. Genera report
 salva un'analisi. In Cronologia selezionala e scegli Apri cartella. I report

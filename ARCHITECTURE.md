@@ -11,3 +11,10 @@ Build.ps1 resta l’unica lista dei sorgenti e riferimenti per i due target. Ver
 ## Direzione 0.6
 
 Refactoring progressivo con conservazione delle funzioni della 0.5. Prima di cambiare la logica coprire con test gli esiti di sessione, la richiesta di riavvio incerta, lo spazio per volume, la verifica offline e i ruoli concomitanti. L'ordine tecnico è proposto. Il prototipo separato descritto in docs/adr/0001-prototipo-separato.md ha portato alla scelta della vista adattiva. L’integrazione nativa è prevista nella seconda tappa.
+
+## Seconda tappa 0.6
+
+- Inventory06.cs separa acquisizione locale, interpretazione, presentazione e confronto con HostInfo. Windows.cs conserva i controlli operativi.
+- GuideState.cs contiene bozza e preferenze. GuideView.cs dispone i controlli e gestisce navigazione e ridimensionamento. GuideFlow.cs collega fasi, selezioni, riepilogo e sessione. Le schede operative restano accessibili dalla stessa Dashboard. Commands06.cs contiene gli identificativi e Layout06.cs adatta finestre e griglie.
+- Planner.cs mantiene la sequenza di consensi e verifiche. La modalità sintetica non crea le schede operative e non avvia il caricamento Windows. [ADR 0003](docs/adr/0003-guida-nativa.md) e [mappa comandi](docs/reports/COMANDI-02.md).
+

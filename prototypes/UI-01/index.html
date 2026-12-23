@@ -1,18 +1,20 @@
 <!doctype html>
-<!-- UI-01, prototipo usa e getta. Quale delle tre guide ?variant=A/B/C orienta meglio in remoto? -->
+<!-- UI-01 · Prototipo adattivo con dati fittizi -->
 <html lang="it">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'">
 <title>RAMDAC · Prototipo UI-01</title>
 <link rel="stylesheet" href="style.css">
-<header><strong>RAMDAC <span>Patch Manager</span></strong><b>Server · DEMO-01</b><small>Prototipo · Solo simulazione</small></header>
+<header><strong>RAMDAC <span>Patch Manager</span></strong><b>Server · DEMO-01</b><small>Prototipo · Solo simulazione</small>
+<label>Vista <select id="view">
+<option value="auto">Automatica</option>
+<option value="compact">Compatta</option>
+<option value="standard">Standard</option>
+</select></label>
+<output for="view"></output>
+</header>
 <main></main>
 <footer></footer>
-<nav aria-label="Confronta le varianti">
-<button aria-label="Variante precedente" data-shift="-1">←</button>
-<output></output>
-<button aria-label="Variante successiva" data-shift="1">→</button>
-</nav>
 <script src="guide.js"></script>
 </html>

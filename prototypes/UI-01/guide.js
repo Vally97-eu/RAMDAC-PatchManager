@@ -1,6 +1,5 @@
 const main = document.querySelector('main')
 const footer = document.querySelector('footer')
-const variants = {A:'Guida', B:'Percorso', C:'Piano'}
 const phases = ['Attività','Ricerca','Selezione','Orario','Verifiche','Conferma','Esecuzione','Esito']
 const packages = ['Aggiornamento cumulativo Windows','Aggiornamento .NET']
 const tasks = [
@@ -13,8 +12,42 @@ const tasks = [
 const times = ['Adesso','Oggi alle 22 (ora simulata)']
 const initial = () => ({step:0, selected:[true,false], time:0, reboot:false, connected:false, verified:false})
 let plan = initial()
-let variant = new URLSearchParams(location.search).get('variant')
-if (!Object.keys(variants).includes(variant)) variant = 'A'
+// I vecchi parametri variant non determinano più la vista.
+const view = document.querySelector('#view')
+const preferenceKey = 'ramdac.ui01.view'
+let temporary = false
+try {
+ const saved = localStorage.getItem(preferenceKey)
+ if (['compact','standard'].includes(saved)) view.value = saved
+} catch {
+ temporary = true
+}
+
+// Due soglie diverse impediscono cambi ripetuti vicino al limite.
+let automaticStandard = false
+function updateView(){
+ if(innerWidth >= 940 && innerHeight >= 560) automaticStandard = true
+ if(innerWidth < 880 || innerHeight < 510) automaticStandard = false
+ const standard = view.value === 'auto' ? automaticStandard : view.value === 'standard'
+ document.body.classList.toggle('standard',standard)
+ const status = (view.value === 'auto' ? (standard?'Standard':'Compatta') : '')
+ const output = document.querySelector('output')
+ const message = status + (temporary?' · Preferenza non salvata':'')
+ if(output.value !== message) output.value = message
+ const focus = document.activeElement
+ if(main.contains(focus)) focus.scrollIntoView({block:'nearest'})
+}
+view.addEventListener('change',()=>{
+ try {
+  localStorage.setItem(preferenceKey,view.value)
+  temporary = false
+ } catch {
+  temporary = true
+ }
+ updateView()
+})
+window.addEventListener('resize',updateView)
+updateView()
 
 function selection(){
  return packages.filter((_,i)=>plan.selected[i]).join(' e ') || 'Nessun aggiornamento'
@@ -24,8 +57,7 @@ function summary(){
 }
 function home(){
  const list = tasks.map(([title,hint],i)=>`<button class="task ${i?'':'primary'}" data-task="${i}">${title}<small>${hint}${i?' · Fuori prova':''}</small></button>`)
- if(variant==='B') return `<p>Intervento guidato</p>${list[0]}<details open><summary>Altre attività</summary>${list.slice(1).join('')}</details>`
- return `<div class="${variant==='A'?'grid':''}">${list.join('')}</div>`
+ return `<div class="grid">${list.join('')}</div>`
 }
 function check(id,text,value){
  return `<label><input type="checkbox" id="${id}" ${value?'checked':''}> ${text}</label>`
@@ -67,20 +99,14 @@ function render(){
  const path = phases.map((name,i)=>`<div ${i===s?'aria-current="step"':''}>${i||'•'} ${name}</div>`).join('')
  const body = `<section>
   <div class="phase">${s>0 && s<=7?'Aggiornamento locale · Fase '+s+' di 7':'RAMDAC · UI-01'}</div>
-  ${variant==='A' && s>0 && s<=7?`<progress value="${s}" max="7" aria-label="Fase"></progress>`:''}
+  ${s>0 && s<=7?`<progress value="${s}" max="7" aria-label="Fase"></progress>`:''}
   <h1 tabindex="-1">${s?title:'Cosa vuoi fare?'}</h1>
   ${content()}<div role="alert"></div>
   ${s>0 && s<=7?`<details><summary>Dettagli avanzati</summary>DEMO-01 · Windows Server · Dati fittizi
   <p>Cache D · Sistema C · Stime di prova, inclusi file temporanei</p>${s>=2?summary():''}</details>`:''}
  </section>`
- const layouts = {
-  A:body,
-  B:`<aside>${s<=7?path:'Fuori prova'}</aside>${body}`,
-  C:`${body}<aside><b>Piano locale</b><hr>${s>=2&&s<=7?summary():'Apri la ricerca per scegliere gli aggiornamenti.'}<hr><small>C · 7 GB liberi<br>D · 200 GB liberi</small></aside>`
- }
- main.innerHTML = `<article class="${variant}">${layouts[variant]}</article>`
+ main.innerHTML = `<article><aside>${s<=7?path:'Fuori prova'}</aside>${body}</article>`
  footer.innerHTML = controls()
- document.querySelector('output').textContent = variant+' · '+variants[variant]
  main.scrollTop = 0
  main.querySelector('h1').focus({preventScroll:true})
 }
@@ -98,27 +124,10 @@ function advance(){
  else plan = initial()
  render()
 }
-function cycle(delta){
- variant = Object.keys(variants)[(variant.charCodeAt(0)-65+delta+3)%3]
- const url = new URL(location.href)
- url.searchParams.set('variant',variant)
- history.replaceState(null,'',url)
- const expanded = main.querySelector('details')?.open
- render()
- if(expanded && main.querySelector('details')) main.querySelector('details').open = true
-}
-document.addEventListener('keydown',e=>{
- if(e.target.matches('input,textarea,select') || e.target.isContentEditable || e.altKey || e.ctrlKey || e.metaKey) return
- if(['ArrowLeft','ArrowRight'].includes(e.key)){
-  e.preventDefault()
-  cycle(e.key==='ArrowRight'?1:-1)
- }
-})
 document.addEventListener('click',e=>{
  const button = e.target.closest('button')
  if(!button) return
- const {task,go,shift} = button.dataset
- if(shift) return cycle(+shift)
+ const {task,go} = button.dataset
  if(button.id==='next') return advance()
  plan.step = task===undefined?+go: +task?7+Number(task):1
  render()

@@ -1,5 +1,13 @@
 # UI-01 · Prova di usabilità
 
+## Scelta approvata per la 0.6
+
+Una sola guida con vista Automatica predefinita. La finestra determina la disposizione iniziale e gli adattamenti successivi. La vista Compatta (A) colloca la progressione sopra il titolo. La Standard (B) affianca il percorso alla guida quando lo spazio lo consente. La variante C è esclusa.
+
+La scelta manuale prevale e si conserva alla riapertura. Il cambio di vista mantiene fase, selezioni, dettagli, focus e avanzamento. Evitare oscillazioni vicino alle soglie. I valori CSS del [prototipo d4327f1](../../reports/UI-01.md) sono sperimentali e vanno rivalutati su Windows con DPI diversi.
+
+## Criteri di prova
+
 Obiettivo approvato — un collega al primo utilizzo deve capire dove si trova, cosa fare e cosa comporta ogni azione. Una sola esperienza con guida progressiva, accesso diretto e dettagli avanzati richiudibili. Tema chiaro, testo leggibile e contrasto elevato.
 
 | ID | Prova | Risultato atteso |

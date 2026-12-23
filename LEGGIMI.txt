@@ -1,4 +1,9 @@
-﻿RAMDAC   /   SERVER PATCH MANAGER                              0.5 PILOTA
+﻿RAMDAC   /   SERVER PATCH MANAGER                              0.6.0-alpha.1
+
+SOLO LABORATORIO. Da PowerShell senza elevazione nella cartella estratta:
+.\RAMDAC-PatchManager.exe /test | Out-Null
+Controllare $LASTEXITCODE (0 = superato). Con /esempio si apre un esito sintetico.
+L’avvio ordinario permette operazioni reali.
 ========================================================================
 
 Prima di usare il programma
@@ -8,11 +13,11 @@ di firma digitale. Confronta lo SHA-256 dello ZIP con l'impronta ricevuta
 a parte. Per l'uso in azienda fai revisionare, approvare e firmare il codice
 secondo le procedure IT. Mantieni attive le protezioni di Windows e aziendali.
 
-Passaggio dalla 0.4
+Passaggio dalla 0.5
 Concludi o annulla prima eventuali piani in attesa con la versione che li ha
-creati. Chiudi la 0.4. Estrai la 0.5 in una nuova cartella privata, scrivibile,
+creati. Chiudi la 0.5. Estrai questa alpha in una nuova cartella privata, scrivibile,
 su disco fisso NTFS. Sulla stessa macchina riusa storico, sospensioni, profili,
-cache protetta e versioni confermate della 0.4 in %ProgramData%\RAMDAC-PM-03.
+cache protetta e versioni confermate della 0.5 in %ProgramData%\RAMDAC-PM-03.
 Non mescolare i file delle due versioni. Non trasferire i dati di ProgramData.
 
 Seguire una manutenzione
@@ -84,7 +89,7 @@ Le procedure di ripristino devono essere verificate con il fornitore. Nessun
 downgrade automatico. I report possono contenere dati del cliente.
 
 GUIDA.html descrive i controlli in dettaglio. COLLAUDO.txt contiene le prove
-su VM ancora da fare. TEST.txt documenta le prove locali eseguite e SHA256.txt
-elenca le impronte dei file. Sorgenti\Build.ps1 ricompila e lancia i test.
+su VM ancora da fare. Vedi TESTING.md nel clone. Il file SHA256.txt accanto allo ZIP
+identifica il pacchetto. Sorgenti\Build.ps1 ricompila e lancia i test.
 Per edizioni precedenti a Windows Server 2016, Legacy-Audit.ps1 svolge il
 solo inventario e aggiunge la ricerca Windows con -CercaWindows.

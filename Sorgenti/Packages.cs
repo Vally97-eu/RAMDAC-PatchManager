@@ -40,7 +40,7 @@ public static partial class PM {
   for(int n=0;n<5;n++){
    Check(Trusted(id,u,n>0),"Origine o reindirizzamento rifiutato per "+id+" • "+u.Host+(id=="index"?" "+u.AbsolutePath:"")+". Controlla la sorgente senza disattivare le verifiche.");
    var req=(HttpWebRequest)WebRequest.Create(u);
-   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/0.5";req.Timeout=30000;req.ReadWriteTimeout=45000;
+   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/"+Release.Name;req.Timeout=30000;req.ReadWriteTimeout=45000;
    req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
    using(var res=Response04(req)){
     if((int)res.StatusCode>=300&&(int)res.StatusCode<400){u=new Uri(u,res.Headers["Location"]);continue;}

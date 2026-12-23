@@ -1,6 +1,8 @@
 # RAMDAC Server Patch Manager
 
-**Windows Server x64 · Versione pilota 0.5**
+**Windows Server x64 · 0.6.0-alpha.1 di laboratorio**
+
+[Verifica locale](TESTING.md) · [Esiti del motore](docs/reports/ALPHA-01.md). La versione pubblica e le istruzioni di download sotto si riferiscono alla 0.5. Per le alpha usare solo le prove isolate documentate.
 
 RAMDAC riunisce in un’unica interfaccia gli aggiornamenti di Windows e delle applicazioni. Puoi preparare i pacchetti su un PC tecnico, pianificare l’intervento sul server e seguirne l’avanzamento dai registri in tempo reale.
 

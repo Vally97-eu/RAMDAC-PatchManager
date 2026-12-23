@@ -8,6 +8,20 @@ public static partial class Tests {
  static int count;
  static void Assert(bool q,string title){if(!q)throw new Exception("TEST FALLITO: "+title);Console.WriteLine("OK "+title);count++;}
  static void Reject(Action a,string title){bool failed=false;try{a();}catch{failed=true;}Assert(failed,title);}
+ // Caso consultabile anche da /esempio senza aprire la finestra operativa.
+ public static Plan Sample(){
+  PM.Check(PM.Testing&&PM.Root.StartsWith(Path.GetTempPath(),StringComparison.OrdinalIgnoreCase),"Esempio riservato ai test");
+  var sample=new Plan{Id=PM.NewId(),Host="SIMULAZIONE",OS="Server di prova",State="Completata"};
+  sample.Live.Checked=true;
+  var dir=PM.Folder(sample.Id);
+  Directory.CreateDirectory(dir);
+  var log=new Log(dir);
+  log.Info("Sessione","La parola [ERRORE] in questo esempio è solo testo.");
+  PM.Save(sample);
+  PM.Put(PM.StateFile(sample,"finita"),sample.State);
+  log.Report(sample);
+  return sample;
+ }
  public static void RunAll(){
   PM.Testing=true;
   long t=DateTime.UtcNow.Ticks,m=PM.Minute;
@@ -87,6 +101,7 @@ public static partial class Tests {
   var p0=new Policy();PM.Mark(p0,"3.0",false);PM.Mark(p0,"3.0",true);Assert(p0.Good==""&&p0.Hold,"Revoca versione confermata");
   Assert(PM.Classification("Visual C++ Windows Server",true,true,false,true,false)=="Escluso","Runtime separato");
   V2();V3();V4();V5();
+  Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("0 errori"),"Esempio sintetico • INFO con marcatore nel testo");
   Console.WriteLine("SUPERATI: "+count);
  }
 }}

@@ -40,7 +40,7 @@ public partial class Dashboard {
   var dialog=new SaveFileDialog{FileName="Diagnostica-"+j.Id+".zip",Filter="Archivio|*.zip"};
   if(dialog.ShowDialog()!=DialogResult.OK)return;
   var data=File.ReadAllLines(PM.StateFile(j,"Eventi.jsonl")).Select(x=>PM.Parse<Entry>(x)).ToList();
-  var summary=new StringBuilder("RAMDAC 0.5 | "+j.OS+" | "+j.State+"\r\n");
+  var summary=new StringBuilder("RAMDAC "+Release.Name+" | "+j.OS+" | "+j.State+"\r\n");
   foreach(var e in data){
    string codes=String.Join(" ",Regex.Matches(e.Message,@"(?i)\b(0x[0-9a-f]{8}|KB[0-9]{6,9}|HTTP [0-9]{3}|codice [0-9]{1,6})\b").Cast<Match>().Select(m=>m.Value));
    summary.AppendLine(e.Time+" | "+e.Area+" | "+e.Level+" | "+codes);

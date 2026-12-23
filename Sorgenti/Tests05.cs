@@ -100,7 +100,7 @@ namespace Ramdac {
     Assert(Watch05.ReadTail(tail,100)=="ultima riga","Lettura limitata mentre il registro è aperto in scrittura");
    }
    Assert(Watch05.Lines05(String.Join("\n",Enumerable.Range(1,800)),false,0,0,false).StartsWith("201\r\n"),"Limite delle 600 righe visibili");
-   Assert(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString()=="0.5.0.0","Metadati versione Windows 0.5");
+   Assert(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version.ToString()==Release.Numeric,"Metadati versione Windows "+Release.Name);
    Assert(PM.Status05(stored).Contains("Prova senza riavvio")&&PM.Status05(stored).Contains("2 riusciti"),"Riepilogo con motivo ed esiti");
    using(var form=new Watch05(j)){
     Assert(form.Controls.OfType<ProgressBar>().Count()==2&&form.Controls.OfType<TextBox>().Single().ReadOnly,"Monitor in sola lettura con due indicatori");

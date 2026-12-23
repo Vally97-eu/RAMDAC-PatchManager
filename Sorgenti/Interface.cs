@@ -19,6 +19,7 @@ public static partial class PM {
    ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
    ServicePointManager.CheckCertificateRevocationList=true;
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+   if(args.Length==1&&args[0]=="/esempio"){Testing=true;Root=Path.Combine(Path.GetTempPath(),"RPM-Test-"+Guid.NewGuid().ToString("N"));Results(Tests.Sample());return 0;}
    if(args.Length==1&&args[0]=="/test"){Tests.RunAll();return 0;}
    if(args.Length==1&&args[0]=="/audit"){Init();Audit();return 0;}
    if(args.Length==2&&new[]{"/run","/boot","/show"}.Contains(args[0])){if(args[0]=="/run")Task.Run(()=>Worker(args[0],args[1])).GetAwaiter().GetResult();else Worker(args[0],args[1]);return 0;}
@@ -51,7 +52,7 @@ public static partial class PM {
    var box=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,Text=txt,BackColor=Color.White};
    Dashboard.ButtonFor(b,"Solo anomalie",()=>box.Text=String.Join("\r\n",File.ReadAllLines(Path.Combine(dir,"Sessione.txt")).Where(x=>x.Contains("[AVVISO]")||x.Contains("[ERRORE]"))));
    Dashboard.ButtonFor(b,"Tutto",()=>box.Text=txt);
-   if(!Path.GetDirectoryName(Exe).Equals(Root,StringComparison.OrdinalIgnoreCase))Dashboard.ButtonFor(b,"Report HTML",()=>OpenFile(Path.Combine(CopyForReader(j),"Report.html")));
+   if(!Testing&&!Path.GetDirectoryName(Exe).Equals(Root,StringComparison.OrdinalIgnoreCase))Dashboard.ButtonFor(b,"Report HTML",()=>OpenFile(Path.Combine(CopyForReader(j),"Report.html")));
    Dashboard.ButtonFor(b,"Conferma lettura",()=>{ack=true;f.Close();});
    f.Controls.Add(box);f.Controls.Add(top);f.Controls.Add(b);f.ShowDialog();
   }return ack;
@@ -100,7 +101,7 @@ public partial class Dashboard:Form {
   var pg=new TabPage(name){BackColor=Color.White};var b=Bar();pg.Controls.Add(grid);pg.Controls.Add(b);tabs.TabPages.Add(pg);guides.Add(new Guide(pg,b,tip));return b;
  }
  public Dashboard(){
-  Text="RAMDAC   /   Server Patch Manager     •     0.5 pilota   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
+  Text="RAMDAC   /   Server Patch Manager     •     "+Release.Name+"   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
   head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
   Controls.Add(tabs);Controls.Add(status);status.DoubleClick+=(s,e)=>{if(watching05!=null)Show05(watching05);};head.Visible=false;Controls.Add(head);
   ServerPage();
@@ -177,8 +178,8 @@ public partial class Dashboard:Form {
    inventory=PM.Inventory();host=PM.Inspect();
   },()=>{
    head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
-   Text="RAMDAC   /   Server Patch Manager 0.5   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
-   Row(controls,null,"Server",Environment.MachineName+" • "+(ready?"Amministratore":"Solo consultazione")+" • 0.5 pilota");
+   Text="RAMDAC   /   Server Patch Manager "+Release.Name+"   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
+   Row(controls,null,"Server",Environment.MachineName+" • "+(ready?"Amministratore":"Solo consultazione")+" • "+Release.Name);
    Row(controls,null,"Stato",host.Summary());
    Row(controls,null,"Sistema",host.Name);
    Row(controls,null,"Archivio portatile",PM.Portable);

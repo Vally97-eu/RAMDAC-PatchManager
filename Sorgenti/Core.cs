@@ -17,10 +17,14 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("RAMDAC Server Patch Manager")]
 [assembly: System.Reflection.AssemblyProduct("RAMDAC Server Patch Manager")]
-[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.5 pilota")]
+[assembly: System.Reflection.AssemblyVersion(Ramdac.Release.Numeric)]
+[assembly: System.Reflection.AssemblyFileVersion(Ramdac.Release.Numeric)]
+[assembly: System.Reflection.AssemblyInformationalVersion(Ramdac.Release.Name)]
 namespace Ramdac {
+public static class Release {
+ public const string Numeric="0.6.0.1";
+ public const string Name="0.6.0-alpha.1";
+}
 public class App {
  public string Evidence="",Name="", Version="", Vendor="", Arch="", Id="", Lang="", Status="", Key="", Kind="";
  public string Code {get{return Id+"_"+Arch+"_"+Lang;}}

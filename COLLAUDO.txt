@@ -1,7 +1,12 @@
-﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.5 PILOTA
+﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.6.0-alpha.1
+
+SOLO LABORATORIO. Da PowerShell senza elevazione nella cartella estratta:
+.\RAMDAC-PatchManager.exe /test | Out-Null
+Controllare $LASTEXITCODE (0 = superato). Con /esempio si apre un esito sintetico.
+L’avvio ordinario permette operazioni reali.
 
 Stato della consegna
-Compilazione C# x64 e prove locali su Windows client. Esito in TEST.txt.
+Compilazione C# x64 e prove locali su Windows client. Esiti in docs/reports nel clone.
 Le prove procedono con dati sintetici e cartelle temporanee. L'interfaccia
 è costruita senza visualizzarla. Nessuna installazione o manutenzione eseguita.
 Le prove qui sotto restano da eseguire su VM prima della distribuzione.

@@ -11,11 +11,11 @@ public partial class Dashboard {
  List<Package> portable=new List<Package>();
  string archiveProblem="";
  void RepoPage(){
-  var b=Page("Archivio",repo,"Una riga per prodotto. Per altri server mostra tutti i prodotti e scarica le varianti supportate. Il cambio di vista azzera le spunte. Doppio clic per i dettagli.");
+  var b=Page("Archivio",repo,"Una riga per prodotto. Per altri server mostra tutti i prodotti e scarica le varianti supportate. Cambiare il filtro dei prodotti azzera le spunte. Doppio clic per i dettagli.");
   fullRepo.Text="Mostra tutti i prodotti";
   b.Controls.Add(fullRepo);b.Controls.Add(offline);b.Controls.Add(amount);
   fullRepo.CheckedChanged+=(s,e)=>{if(ready)DrawRepo();};
-  offline.CheckedChanged+=(s,e)=>{PM.OfflineApps=offline.Checked;UpdateNetwork();
+  offline.CheckedChanged+=(s,e)=>{if(!offline.Checked)archiveGuide06=false;PM.OfflineApps=offline.Checked;UpdateNetwork();
    if(ready&&offline.Checked){offers.Clear();ResetFind();RenderApps();Write("Modalità locale attiva. In Applicazioni scegli Cerca in archivio.");}};
   ButtonFor(b,"Seleziona compatibili",PickCompatible);
   ButtonFor(b,"Scarica selezionati",()=>StartDownload(false));

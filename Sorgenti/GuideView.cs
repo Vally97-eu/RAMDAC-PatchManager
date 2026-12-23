@@ -37,10 +37,11 @@ public partial class Dashboard {
   view06.SelectedIndex=preference06.Index;
   top06.Padding=new Padding(3);top06.TabIndex=0;guide06.TabIndex=1;tabs.TabIndex=2;
   ButtonFor(top06,"&Attività",()=>Navigate06(0)).Name="home";
-  ButtonFor(top06,"&Guida",()=>Navigate06(draft06.Step)).Name="guide";
+  ButtonFor(top06,"&Guida",()=>{if(section06)Navigate06(draft06.Step);else guide06.SelectNextControl(null,true,true,true,true);}).Name="guide";
   if(!demo){
    sections06=Select06("Accesso diretto alle sezioni",new[]{"Sezioni"}.Concat(tabs.TabPages.Cast<TabPage>().Select(t=>t.Text)).ToArray());
    sections06.SelectionChangeCommitted+=(s,e)=>{if(sections06.SelectedIndex>0)Section06(sections06.SelectedIndex-1);};
+   tabs.SelectedIndexChanged+=(s,e)=>{if(section06)sections06.SelectedIndex=tabs.SelectedIndex+1;};
    top06.Controls.Add(sections06);
   }
   top06.Controls.Add(FieldCaption("&Vista"));top06.Controls.Add(view06);
@@ -57,6 +58,7 @@ public partial class Dashboard {
   Controls.Add(guide06);Controls.SetChildIndex(guide06,0);
   Controls.Add(top06);
   Resize+=(s,e)=>Arrange06();
+  Shown+=(s,e)=>Arrange06();
   content06.Resize+=(s,e)=>FitContent06();
   FormClosed+=(s,e)=>{reading06++;};
   Navigate06(0);
@@ -73,6 +75,15 @@ public partial class Dashboard {
   phase06.Height=unit+16;
   phase06.Text=Machine06+"   /   "+(draft06.Step==0?"Attività":draft06.Step+" di 8 · "+stages06[draft06.Step])+"   /   "+(standard?"Standard":"Compatta");
   FitContent06();
+ }
+ protected override void WndProc(ref Message message){
+  base.WndProc(ref message);
+  const int displayChange=0x007e,settingsChange=0x001a,dpiChange=0x02e0;
+  if((message.Msg==displayChange||message.Msg==settingsChange||message.Msg==dpiChange)&&Visible&&WindowState==FormWindowState.Normal){
+   var area=Screen.FromControl(this).WorkingArea;
+   if(!area.Contains(Bounds))Layout06.Fit(this,area);
+   Arrange06();
+  }
  }
  bool fitting06;
  void FitContent06(){

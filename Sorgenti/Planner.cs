@@ -28,7 +28,7 @@ public partial class Dashboard {
   panel.Controls.Add(new Label{Width=730,Height=112,Padding=new Padding(0,8,0,0),ForeColor=Navy,Text="La modalità immediata non avvia riavvii e usa una finestra di 3 ore. Lascia aperta la finestra.\r\n\r\nCon anticipo autorizzato, il programma attende il primo minuto intero dopo 60 secondi di attesa. Esci dall’account. Sessioni utente e file SMB aperti bloccano il riavvio. Nessun recupero fuori orario. I criteri di Windows e gli agenti esterni possono operare autonomamente."});
  }
  Plan Draft(bool scheduled){
-  Require();PM.Check(host!=null,"Scegli Server → Aggiorna dati.");
+  Require();PM.Check(!archiveGuide06||(patches.CheckedItems.Count==0&&localOnly),"Nel percorso archivio seleziona solo applicazioni locali.");PM.Check(host!=null,"Scegli Server → Aggiorna dati.");
   var j=new Plan{Id=PM.NewId(),User=PM.Sid,Host=Environment.MachineName,Boot=host.Boot,Source=host.Source,OS=host.Name,Zone=TimeZoneInfo.Local.Id};
   j.Reserve=preferences.ReserveGB;j.Grace=preferences.StartToleranceMinutes;j.Role=host.Role;j.Cache=PM.Repo;
   j.PermitHost=host.Hyper&&hvAllow.Checked;j.IgnoreDisconnected=scheduled&&restart.Checked&&rdp.Checked&&host.Role==3&&!host.Hyper;

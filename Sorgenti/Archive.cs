@@ -14,7 +14,7 @@ public partial class Dashboard {
  void HistoryPage(){
   var b=Page("Cronologia",history,"Doppio clic su una sessione per avanzamento e registri in diretta, incluso CBS. Riepilogo apre il risultato. Controlla la diagnostica prima di condividerla.");
   ButtonFor(b,"Aggiorna",()=>{Require();RefreshHistory();});ButtonFor(b,"Riepilogo",ShowReport);
-  ButtonFor(b,"Apri cartella",()=>PM.OpenFile(PM.CopyForReader(SelectedJob())));ButtonFor(b,"Diagnostica ZIP",Diagnostic);
+  ButtonFor(b,"Apri cartella",()=>{var j=SelectedJob();PM.OpenFile(PM.CopyForReader(j,PM.ReadOutcome(j)));});ButtonFor(b,"Diagnostica ZIP",Diagnostic);
   ButtonFor(b,"Conferma / segnala problemi",()=>{var j=SelectedJob();Review(j.Changed,j);});
   history.ItemActivate+=(s,e)=>{try{Show05(SelectedJob());}catch(Exception x){Error(x);}};
  }

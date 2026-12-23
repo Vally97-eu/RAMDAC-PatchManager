@@ -158,17 +158,18 @@ public partial class Dashboard:Form {
    try{
     string id=last;var path=Path.Combine(PM.Folder(id),"finita");
     if(File.Exists(path)){
+     if(File.Exists(PM.Active)&&File.ReadAllText(PM.Active)==id){ResumeIfNeeded();return;}
      var j=PM.Read<Plan>(PM.Record(id));last="";ResetCancel();ShowSession06(j);
      if(!File.Exists(PM.StateFile(j,"letto"))&&PM.Results(j))PM.Put(PM.StateFile(j,"letto"),DateTime.Now.ToString());
      RefreshHost();
     }else if(File.Exists(PM.Active)&&File.ReadAllText(PM.Active)==id){
      var j=PM.Read<Plan>(PM.Record(id));
-     if(j.State!=cancelState||j.Id!=cancelId)ShowCancel(j);
-     if(ContainsFocus&&PM.CanClose(j,PM.Now)&&laterId!=id){
+     if(j.State!=cancelState||j.Id!=cancelId){ShowCancel(j);ShowSession06(j);}
+     if(ContainsFocus&&(PM.ClosingState(j)||PM.CanClose(j,PM.Now))&&laterId!=id){
       try{using(PM.Lock()){} }catch(IOException){return;}
       ResumeIfNeeded();
      }
-    }else {last="";ResetCancel();RefreshHistory();}
+    }else {last="";ResetCancel();RefreshHistory();Restore06();}
    }catch(IOException){return;}catch(Exception x){last="";ResetCancel();Write("Aggiorna i dati per verificare lo stato. "+PM.Err(x));}
   };
   if(!PM.Testing)timer.Start();FormClosed+=(s,e)=>{timer.Stop();timer.Dispose();controls.Dispose();advice.Dispose();};
@@ -199,10 +200,10 @@ public partial class Dashboard:Form {
  }
  Log Live(string dir){return new Log(dir){Echo=Write};}
  async void RunJob(Action work,Action done,Action<Exception> failed=null){
-  if(busy||demo06)return;busy=true;tabs.Enabled=false;guide06.Enabled=false;UseWaitCursor=watching05==null;if(watching05==null)status.Text="Operazione in corso…";
+  if(busy||demo06)return;busy=true;sections06.Enabled=false;tabs.Enabled=false;guide06.Enabled=false;UseWaitCursor=watching05==null;if(watching05==null)status.Text="Operazione in corso…";
   try{await Task.Run(work);done();}
   catch(Exception e){if(failed!=null)failed(e);Write(PM.Err(e));Error(e);}
-  finally{if(batch05!=""){batch05="";status.Text="Esiti delle operazioni nel Registro.";}if(watching05!=null)Link05(null);if(ready)quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();tabs.Enabled=true;guide06.Enabled=true;UseWaitCursor=false;busy=false;ShowInventory06();if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
+  finally{if(batch05!=""){batch05="";status.Text="Esiti delle operazioni nel Registro.";}if(watching05!=null)Link05(null);if(ready)quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();tabs.Enabled=true;sections06.Enabled=true;guide06.Enabled=true;UseWaitCursor=false;busy=false;ShowInventory06();if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
  }
  void RefreshHost(){
   if(demo06||busy)return;
@@ -210,7 +211,7 @@ public partial class Dashboard:Form {
   draft06.Invalidate();draft06.Updates.Clear();picked.Clear();
   draft06.Windows="Windows · ricerca da avviare";draft06.Apps="Applicazioni · ricerca da avviare";
   last="";ResetCancel();offers.Clear();patches.Items.Clear();apps.Items.Clear();controls.Items.Clear();backup.Checked=false;good.Checked=false;
-  ready=false;host=null;wu=null;diag=null;events.Items.Clear();rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;restart.Checked=false;
+  inventory=new List<App>();ready=false;host=null;wu=null;diag=null;events.Items.Clear();rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;restart.Checked=false;
   RunJob(()=>{
    if(PM.Admin){
     try{PM.Init();preferences=PM.Prefs();ready=true;}
@@ -226,7 +227,7 @@ public partial class Dashboard:Form {
   },()=>{
    if(host==null){
     head.Text="Controlli operativi non disponibili. Vedi Registro. Consultazione e inventario indipendenti.";head.Visible=true;
-    if(ready){RefreshHistory();Restore06();FillRepo();}
+    if(ready){RefreshHistory();Restore06();BeginInvoke(new Action(ResumeIfNeeded));FillRepo();}
     return;
    }
    head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
@@ -262,7 +263,7 @@ public partial class Dashboard:Form {
      string id=File.ReadAllText(PM.Active);var j=PM.Read<Plan>(PM.Record(id));Row(controls,null,"Manutenzione aperta",id+" • "+j.State);
      if(j.User==PM.Sid)last=id;ShowCancel(j);BeginInvoke(new Action(ResumeIfNeeded));
     }else Row(controls,null,"Manutenzione aperta","Nessuna");
-    RefreshHistory();FillRepo();SyncLast();Restore06();
+    RefreshHistory();Restore06();FillRepo();SyncLast();
     if(!asked&&!File.Exists(PM.Active)){
      asked=true;
      var pending=history.Items.Cast<ListViewItem>().Select(row=>(Plan)row.Tag).FirstOrDefault(p=>p.Review&&p.User==PM.Sid&&p.Changed.Any(y=>inventory.Any(a=>a.Code==y.Code&&a.Version==y.Version)));
@@ -274,7 +275,7 @@ public partial class Dashboard:Form {
   });
  }
  void SearchWU(){
-  Require();draft06.Updates.Clear();SourceStatus06(true,"ricerca in corso…");patches.Items.Clear();List<Patch> list=null;
+  Require();PM.Check(!archiveGuide06,"Esci da Solo archivio locale per cercare patch Windows.");draft06.Updates.Clear();SourceStatus06(true,"ricerca in corso…");patches.Items.Clear();List<Patch> list=null;
   terms.Clear();RunJob(()=>{var map=new Dictionary<string,object>();list=PM.Scan(Live(null),map);foreach(var p in list.Where(x=>x.License!="")){dynamic u=map[p.Key];terms[p.License]=(string)u.EulaText;}},()=>{
    foreach(var p in list.OrderByDescending(x=>x.Allowed)){var it=Row(patches,p,p.Name,p.KB,p.Reason);it.ForeColor=p.Allowed?Teal:Color.DimGray;}
    SourceStatus06(true,list.Count==0?"nessun aggiornamento":list.Count+" offerte, "+list.Count(x=>x.Allowed)+" ammesse");
@@ -284,7 +285,7 @@ public partial class Dashboard:Form {
  bool localOnly;
  void SearchApps(bool local){
   Require();
-  if(local&&archiveProblem!=""){tabs.SelectedIndex=4;Info(archiveProblem);return;}
+  if(local&&archiveProblem!=""){Section06(4);Info(archiveProblem);return;}
   PM.Check(local||!offline.Checked,"È attiva la modalità locale.");offers.Clear();apps.Items.Clear();ResetFind();localOnly=local;SourceStatus06(false,"ricerca in corso…");
   RunJob(()=>{
    inventory=PM.Inventory();var r=PM.Rules();PM.BeginSearch();

@@ -1,16 +1,14 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Drawing;
 using System.Windows.Forms;
-using System.Threading.Tasks;
 using System.Collections.Generic;
 
 namespace Ramdac {
 public partial class Dashboard {
  Inventory06 overview06;
  int reading06;
- Label inventoryText06,windowsText06,appsText06;
+ Label inventoryText06,windowsText06,appsText06,sessionText06;
  string inventoryStatus06="Inventario in attesa";
  string session06="";
  string checkedSummary06="";
@@ -40,8 +38,20 @@ public partial class Dashboard {
  }
  void ShowInventory06(){
   if(inventoryText06==null||inventoryText06.IsDisposed)return;
-  inventoryText06.Text=inventoryStatus06+(demo06?"":ready?"":" · Solo consultazione o inizializzazione in corso")+
-   (overview06==null?"":"\r\n"+overview06.Conflict(host)+(draft06.Details?overview06.Details:""));
+  inventoryText06.Text=inventoryStatus06+(demo06?"":ready?" · Accesso amministrativo":PM.Admin?" · Inizializzazione o sola lettura":" · Senza privilegi amministrativi")+
+   (overview06==null?"":"\r\n"+overview06.Conflict(host)+(draft06.Details&&draft06.Step==1?"\r\n"+overview06.Details:""));
+ }
+ bool archiveGuide06;
+ void BeginArchive06(){
+  archiveGuide06=true;
+  ClearChecked(patches);patches.Items.Clear();terms.Clear();
+  draft06.Updates.Clear();
+  draft06.Windows="Windows · escluso dal percorso archivio";
+  draft06.Apps="Applicazioni · importa e verifica le copie, poi scegli Cerca applicazioni in archivio";
+  offline.Checked=true;
+  draft06.Step=2;
+  Section06(4);
+  status.Text="Importa e verifica l’archivio. Premi Guida per scegliere i pacchetti locali.";
  }
  void Pages06(int step){
   if(step==0){
@@ -49,12 +59,13 @@ public partial class Dashboard {
    Action06("local","Aggiorna questo server   →   Ricerca e piano guidato",()=>Navigate06(1));
    if(!demo06){
     Action06("prepare","Prepara aggiornamenti   →   Archivio e catalogo",()=>Section06(4));
-    Action06("offline","Installa da archivio   →   Importa e verifica integrità",()=>{offline.Checked=true;Section06(4);});
+    Action06("offline","Installa da archivio   →   Importa e verifica integrità",()=>{if(patches.CheckedItems.Count==0||Ask("Il percorso offline esclude le patch Windows. Rimuovere le spunte Windows e passare all’archivio?"))BeginArchive06();});
     Action06("scheduled","Interventi programmati   →   Stato, annullamento e recupero",()=>Section06(0));
     Action06("history","Cronologia e report   →   Esiti e registri",()=>Section06(5));
    }else Note06("Anteprima locale · solo percorso guidato. Dati fittizi, nessuna operazione di sistema.");
-   if(session06!="")Note06(session06);
+   sessionText06=Note06(session06);
    Action06("refresh","Rileggi inventario",ReadInventory06,true);
+   if(!demo06&&monitorId06!="")Action06("monitor","Ultima sessione",OpenMonitor06,true);
    return;
   }
   if(step<7)Action06("back","&Indietro",()=>Navigate06(step-1),true);
@@ -86,16 +97,19 @@ public partial class Dashboard {
     Action06("approve",demo06?"Conferma simulazione":"Procedi ai consensi",Submit06,true);
     return;
    case 7:
-    Note06(session06);
+    sessionText06=Note06(session06);
     if(demo06)Action06("reconnect",draft06.Reboot?"Simula riconnessione":"Simula fine attività",()=>{simulatedPending06=true;Navigate06(8);},true);
-    else Action06("sessions","Apri cronologia",()=>Section06(5),true);
+    else {
+     Action06("sessions","Apri cronologia",()=>Section06(5),true);
+     Action06("monitor","Avanzamento e registri",OpenMonitor06,true);
+    }
     return;
    case 8:
     if(demo06){
      Note06(simulatedPending06?"Esito in attesa di verifica. La connessione non dimostra il completamento.":session06);
      if(simulatedPending06)Action06("verify","Verifica esito simulato",VerifyDemo06,true);
     }else{
-     Note06(session06);
+     sessionText06=Note06(session06);
      Action06("sessions","Cronologia e report",()=>Section06(5),true);
     }
     return;
@@ -103,9 +117,9 @@ public partial class Dashboard {
   string[] next={"","Vai alla ricerca","Scegli aggiornamenti","Imposta orario","Verifica piano","Riepilogo"};
   Action06("next",next[step],()=>{
    if(step==3)PM.Check(draft06.Applications.Count+draft06.Updates.Count>0,"Seleziona almeno un aggiornamento.");
-   if(step==4)CheckDraft06();
+   if(step==4||step==5)CheckDraft06();
    Navigate06(step+1);
-   if(step==4)draft06.Check(Signature06());
+   if(step==5)draft06.Check(Signature06());
   },true);
  }
  void SourceStatus06(bool windows,string message){
@@ -115,6 +129,7 @@ public partial class Dashboard {
  }
  void Search06(bool windows,bool local){
   if(busy)return;
+  PM.Check(!archiveGuide06||local&&!windows,"Esci dalla modalità archivio per cercare online.");
   PM.Check(!offline.Checked||local&&!windows,"È attiva la modalità locale.");
   draft06.Invalidate();
   if(!demo06){
@@ -217,10 +232,18 @@ public partial class Dashboard {
   session06="Simulazione · installazione in corso. "+(draft06.Reboot?"Riavvio e disconnessione simulati.":"Nessun riavvio.");
   Navigate06(7);
  }
+ string monitorId06="";
+ void OpenMonitor06(){
+  Require();
+  PM.Check(monitorId06!="","Attendi la registrazione del piano.");
+  Show05(PM.Read<Plan>(PM.Record(monitorId06)));
+ }
  void ShowSession06(Plan plan){
+  monitorId06=plan.Id;
   var outcome=PM.ReadOutcome(plan);
   session06=plan.Id+" · "+outcome.State+" · "+outcome.Counts+"\r\n"+PM.Status05(plan);
-  if(!section06&&draft06.Step==7)BeginInvoke(new Action(()=>Navigate06(8)));
+  if(sessionText06!=null&&!sessionText06.IsDisposed)sessionText06.Text=session06;
+  if(!section06&&draft06.Step==7&&PM.ClosingState(plan)&&File.Exists(PM.StateFile(plan,"finita")))BeginInvoke(new Action(()=>{if(!section06&&draft06.Step==7)Navigate06(8);}));
  }
  void Restore06(){
   var plan=history.Items.Cast<ListViewItem>().Select(row=>(Plan)row.Tag)
@@ -234,7 +257,7 @@ public partial class Dashboard {
   }
   if(plan==null)return;
   ShowSession06(plan);
-  if(draft06.Step==0&&!section06)BeginInvoke(new Action(()=>{if(!section06&&draft06.Step==0)Navigate06(0);}));
+
  }
  void VerifyDemo06(){
   simulatedPending06=false;

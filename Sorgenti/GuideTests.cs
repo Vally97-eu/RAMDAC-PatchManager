@@ -45,6 +45,40 @@ public partial class Dashboard {
    var control=content06.Controls[key];
    check(control.CanSelect&&control.TabStop&&control.Focus(),"U03 focus attività · "+key);
   }
+  top06.Controls["home"].Focus();
+  var visited=new System.Collections.Generic.HashSet<string>();
+  for(int n=0;n<32;n++){
+   SelectNextControl(ActiveControl,true,true,true,true);
+   foreach(Button b in content06.Controls.OfType<Button>())if(b.Focused)visited.Add(b.Name);
+  }
+  check(visited.Count==5,"U03 tabulazione completa sulle cinque attività");
+  Navigate06(2);
+  using(var gate=new System.Threading.ManualResetEventSlim()){
+   int calls=0;
+   RunJob(()=>{System.Threading.Interlocked.Increment(ref calls);gate.Wait(5000);},()=>SourceStatus06(true,"nessun aggiornamento"));
+   ClientSize=new System.Drawing.Size(1024,628);ClientSize=new System.Drawing.Size(800,460);
+   check(busy&&draft06.Step==2&&view06.CanSelect,"U05 guida ridimensionata durante una ricerca simulata sospesa");
+   gate.Set();
+   var wait=System.Diagnostics.Stopwatch.StartNew();
+   while(busy&&wait.ElapsedMilliseconds<5000){Application.DoEvents();System.Threading.Thread.Sleep(5);}
+   check(!busy&&calls==1&&windowsText06.Text.Contains("nessun aggiornamento"),"U05 singola risposta senza seconda richiesta");
+  }
+  Navigate06(7);
+  var pending=new Plan{Id=PM.NewId(),State="Pianificata",Deferred=true};
+  Directory.CreateDirectory(PM.Folder(pending.Id));
+  ShowSession06(pending);Application.DoEvents();
+  check(draft06.Step==7&&sessionText06.Text.Contains("Pianificata"),"U09 piano pendente senza avanzamento fittizio");
+  pending.State="In esecuzione";ShowSession06(pending);
+  check(sessionText06.Text.Contains("In esecuzione"),"U09 aggiornamento della fase corrente");
+  pending.State="Completata";PM.Put(PM.StateFile(pending,"finita"),pending.State);
+  ShowSession06(pending);Application.DoEvents();
+  check(draft06.Step==8&&sessionText06.Text.Contains("Verifica incompleta"),"U09 chiusura senza registri, nessun falso successo");
+  var item=Row(patches,new Patch{Allowed=true,Name="Esempio"}, "Esempio");
+  item.Checked=true;
+  BeginArchive06();
+  check(!item.Checked&&patches.Items.Count==0&&offline.Checked&&draft06.Step==2,"U07 archivio separato dalle selezioni Windows precedenti");
+  offline.Checked=false;
+  Navigate06(0);
   check(!section06&&guide06.Visible&&draft06.Step==0,"U03 ritorno alla guida");
  }
  internal void TestGuide06(Action<bool,string> check){
@@ -65,6 +99,12 @@ public partial class Dashboard {
   };
   check(tabs.TabCount==0&&!ready&&sections06==null&&overview06.Summary.Contains("DEMO-01"),"U10 anteprima senza schede operative né inizializzazione privilegiata");
   size(800,460);size(1024,628);
+  view06.SelectedIndex=1;
+  check(!rail06.Visible,"U06 Compatta prevale sullo spazio ampio");
+  view06.SelectedIndex=2;
+  size(510,360);
+  check(!rail06.Visible&&phase06.Text.Contains("Standard")&&view06.SelectedIndex==2,"U06 percorso sopra la guida senza perdita della preferenza");
+  view06.SelectedIndex=0;
   click("local");
   var details=content06.Controls.OfType<CheckBox>().Single();
   details.Checked=true;details.Focus();size(800,460);size(1024,628);
@@ -77,6 +117,7 @@ public partial class Dashboard {
   size(800,460);size(1024,628);
   check(prior==samples06.First(),"U05 nessuna nuova ricerca");
   next();
+  size(800,460);size(1024,628);
   var options=content06.Controls.OfType<CheckBox>().ToList();
   check(options.Count==2&&!options.Any(c=>c.Text.Contains("SQL")),"U07 SQL escluso senza selezione implicita");
   RejectEmpty06(check);
@@ -89,17 +130,17 @@ public partial class Dashboard {
   content06.Controls.OfType<CheckBox>().Single(c=>c.Text.StartsWith("Autorizzo")).Checked=true;
   content06.Controls.OfType<CheckBox>().Single(c=>c.Text==backup.Text).Checked=true;
   size(800,460);size(1024,628);
-  next();next();
+  next();size(800,460);size(1024,628);next();size(800,460);size(1024,628);
   check(checkedSummary06.Contains("RDP")&&checkedSummary06.Contains("Editor")&&submissions06==0,"U08 riepilogo prima del consenso");
   click("back");click("back");
   check(submissions06==0,"U08 rinuncia senza invio");
   start.Value=start.Value.AddMinutes(1);
-  next();next();click("approve");
+  next();next();click("back");next();click("approve");
   size(800,460);size(1024,628);
   check(submissions06==1&&draft06.Step==7&&foot06.Controls["approve"]==null,"U08 invio unico");
   click("reconnect");
   check(simulatedPending06&&submissions06==1,"U09 rientro senza rilancio");
-  click("verify");
+  size(800,460);size(1024,628);click("verify");
   check(!simulatedPending06&&session06.Contains("Completata")&&submissions06==1,"U09 verifica con esito alpha.1");
  }
  void RejectEmpty06(Action<bool,string> check){

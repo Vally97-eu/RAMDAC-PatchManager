@@ -2,7 +2,6 @@
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
-using System.Windows.Forms;
 namespace Ramdac {
 public static partial class Tests {
  static int count;
@@ -86,11 +85,7 @@ public static partial class Tests {
   new Settings().Validate();Assert(PM.Prefs().ReserveGB==10,"Profilo predefinito");
   foreach(string id in PM.IDs)Assert(!PM.Trusted(id,new Uri("https://fake.invalid/setup.exe"),false),"Origine esclusa per "+id);
   Reject(()=>PM.Validate(new Package{Id="7zip.7zip",Arch="x86",Version="24.08",Type="exe",Url="https://7-zip.org/a/7z2409-x64.exe",Hash=new string('A',64)}),"Versione e file discordanti");
-  using(var f=new Dashboard()){
-   var tabs=f.Controls.OfType<TabControl>().Single();
-   Assert(tabs.TabPages.Count==9,"Interfaccia: nove sezioni");
-   Assert(tabs.TabPages[3].Controls.OfType<FlowLayoutPanel>().SelectMany(x=>x.Controls.OfType<CheckBox>()).All(x=>!x.Checked),"Nessun consenso preimpostato");
-  }
+  using(var f=new Dashboard())f.VerifyConsents06(Assert);
   var path=Path.Combine(dir,"a.txt");PM.Put(path,"a");PM.Put(path,"b");Assert(File.ReadAllText(path)=="b","Sostituzione file di stato");
   using(PM.Lock())Reject(()=>{using(PM.Lock()){}}, "Esclusione manutenzioni simultanee");
   var control=new HostInfo{Build=14393,Server=true};

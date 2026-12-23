@@ -1,0 +1,78 @@
+﻿OK Avvio esatto
+OK Nessun riavvio senza orario
+OK Mai anticipare
+OK Orario scaduto
+OK Margine sufficiente
+OK Blocco margine insufficiente
+OK Niente recupero tardivo
+OK Finestra troppo corta
+OK Confronto numerico
+OK Normalizzazione versioni
+OK No prerelease
+OK No HTTP
+OK No domini simili
+OK No credenziali URL
+OK No progetti diversi
+OK No redirect esterno
+OK Porta non standard
+OK SHA corretto per architettura
+OK Versione errata
+OK URL sotto dominio diverso
+OK Hash non valido
+OK Nessuna conversione MSI implicita
+OK No percorso esterno
+OK Offerta server
+OK SQL separato
+OK Filtro Preview
+OK Filtro driver
+OK Filtro Feature update
+OK Filtro firmware
+OK Filtro Exchange
+OK Filtro SharePoint
+OK Filtro anteprima
+OK Filtro Office
+OK Facoltativo escluso
+OK EULA non accettata
+OK Nessun prompt SYSTEM
+OK Categoria non ammessa
+OK Server 2019 in profilo pilota
+OK Blocco Hyper-V
+OK Blocco cluster
+OK Blocco legacy
+OK Blocco client
+OK Inventario 7-Zip
+OK Canale Firefox ESR italiano
+OK Protezione Java
+OK Protezione ultima buona
+OK Ripresa senza riproporre versione esclusa
+OK Salvataggio e ripresa piano
+OK Escape HTML
+OK Anomalia in evidenza
+OK Log JSON
+OK Pacchetto con contenuto errato
+OK Impronta EULA
+OK Riserva minima
+OK Limite finestra importata
+OK Profili arbitrari rifiutati
+OK Profilo predefinito
+OK Origine esclusa per 7zip.7zip
+OK Origine esclusa per Google.Chrome
+OK Origine esclusa per Mozilla.Firefox
+OK Origine esclusa per Mozilla.Firefox.ESR
+OK Origine esclusa per VideoLAN.VLC
+OK Origine esclusa per Notepad++.Notepad++
+OK Origine esclusa per PuTTY.PuTTY
+OK Versione e file discordanti
+OK Interfaccia: sette sezioni
+OK Nessun consenso preimpostato
+OK Sostituzione file di stato
+OK Esclusione manutenzioni simultanee
+OK Profilo 2016
+OK Profilo 2022
+OK Fine senza riavvio controllata
+OK Nessun match per sola somiglianza
+OK Revoca versione confermata
+OK Runtime separato
+SUPERATI: 75
+Test /test con EXE grafico, exit code 0
+Controllo sintattico dei due script PowerShell completato

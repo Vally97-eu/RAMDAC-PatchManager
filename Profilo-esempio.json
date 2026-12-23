@@ -1,0 +1,8 @@
+﻿{
+  "Hour": 22,
+  "Minute": 0,
+  "WindowMinutes": 180,
+  "RestartOffset": 90,
+  "ReserveGB": 15,
+  "Exclude": []
+}

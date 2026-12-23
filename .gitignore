@@ -1,0 +1,7 @@
+*.log
+Report/
+Archivio/
+Catalogo/
+*.exe
+*.pfx
+.env

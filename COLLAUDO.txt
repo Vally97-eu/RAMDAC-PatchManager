@@ -1,0 +1,67 @@
+﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.1 PILOTA
+
+Stato della consegna
+Compilazione C# x64 e prove locali su Windows client. Esito in TEST.txt.
+Le prove procedono con dati sintetici e cartelle temporanee. L'interfaccia
+è costruita senza visualizzarla. Nessuna installazione o manutenzione eseguita.
+Le prove qui sotto restano da eseguire su VM prima della distribuzione.
+
+Criterio per il rilascio
+Se un esito atteso manca, conserva log e stato e non distribuire quella
+funzione. Non accettare risultati incompleti come prova di successo.
+
+01 • Baseline
+Usa VM isolate con rete controllata, account operatore separato,
+backup verificato e accesso console fuori banda. Comincia da Server 2019
+e 2022. Ripeti per ogni build, lingua e policy effettivamente utilizzata.
+Esegui prima senza privilegi e poi come amministratore. Verifica proprietario
+e ACL delle cartelle, niente scrittura da parte di un utente ordinario.
+Nessun task di manutenzione né riavvio deve comparire al semplice avvio.
+
+02 • Inventario
+Confronta HKLM 32/64 e Programmi e funzionalità con il risultato. Verifica
+Chrome, ESR e release, Java e applicazioni sconosciute. Verifica profilo
+esclusioni e presenza di software installato per singolo utente. Controlla
+che un prodotto non riconosciuto resti manuale.
+
+03 • Pacchetti
+Prova una sola app in VM, senza Windows Update. Verifica architettura,
+lingua, canale, hash, firma, assenza di prompt e di processi figli residui.
+Prova un utente che tiene aperta l'app. Ripeti con proxy, GitHub limitato,
+mirror non approvato e contenuto alterato su una copia di esportazione.
+Nessun file con hash diverso deve essere avviato. Confronta registro,
+versione del binario e avvio reale prima di confermare. Prova il recupero
+di una copia precedente in VM e verifica i profili. Controlla segnalazione,
+sospensione, ripresa e conservazione della versione funzionante.
+
+04 • Windows
+Prova WSUS e Windows Update separatamente. Controlla che la sorgente non
+cambi. Confronta titoli, UpdateID, revisione e singoli esiti. Prova EULA,
+sorgente irraggiungibile, installazione esclusiva, riavvio pendente, spazio
+insufficiente e attività MSI già avviata. Rifiuta un'offerta diversa da quella
+approvata. Verifica un eventuale SQL soltanto in una VM SQL dedicata e con
+backup dei database. Verifica database online, agenti, connessioni e log.
+
+05 • Attività e riavvio
+Programma un intervento senza riavvio e annullalo. Verifica la rimozione.
+Ripeti con una patch che richiede riavvio, console aperta o RDP disconnessa.
+Il tool deve saltare il riavvio. Ripeti dopo il logoff di tutti, con orario
+futuro valido. Verifica esecuzione SYSTEM, massimo un riavvio nel minuto
+concordato e controllo al boot. Prova ritardo, spegnimento nell'intervallo
+e passaggio a ora legale in laboratorio. Non modificare l'orologio di un DC.
+Il recupero fuori finestra deve restare escluso. Verifica il comportamento
+con task disabilitato e installazione che supera la finestra.
+
+06 • Continuità
+Confronta servizi, condivisioni e funzionalità applicative prima e dopo.
+Controlla accesso di un altro utente e accesso dell'operatore originale.
+Il riepilogo è destinato solo a quest'ultimo. Confronta HTML, TXT e JSON.
+Controlla lo ZIP diagnostico ridotto prima dell'uso. Prova un riavvio
+imprevisto e verifica che il piano non sia rieseguito. Su DC di laboratorio
+controlla manualmente DNS e replica. Su Hyper-V e cluster verifica il blocco.
+Nessun riavvio automatico da parte del tool su DC.
+
+07 • Approvazione
+Effettua revisione dei sorgenti e delle regole di rete, replica i test con
+la firma e i controlli aziendali, registra chi approva macchina, versione,
+finestra e recupero. Non disabilitare EDR o policy per superare una prova.

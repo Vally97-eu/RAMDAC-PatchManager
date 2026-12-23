@@ -1,0 +1,28 @@
+﻿RAMDAC   /   SERVER PATCH MANAGER                              0.1 PILOTA
+========================================================================
+
+PRIMO AVVIO
+Estrai l'intera cartella su disco locale in una posizione riservata.
+Controlla l'impronta dello ZIP ricevuta separatamente. L'EXE non è firmato.
+Non disattivare SmartScreen, antivirus, controllo applicazioni o policy.
+Per l'uso aziendale passa prima da revisione, collaudo, firma e approvazione IT.
+Non usare questa build per la prima prova su un cliente.
+
+Usa una VM di laboratorio sacrificabile Windows Server 2019 o 2022 x64,
+con desktop, .NET Framework 4.5+ (preferibilmente 4.8) e certificati validi.
+Esegui RAMDAC-PatchManager.exe come amministratore. Al lancio vengono letti
+inventario, servizi, condivisioni e configurazione e predisposte cartelle dati.
+Non vengono installate patch, creati task o autorizzati riavvii all'avvio.
+
+Per cominciare premi Server > Analisi completa con report. Consulta Cronologia.
+Apri GUIDA.html per i dettagli e COLLAUDO.txt per le prove sulla VM.
+I test locali non sono una certificazione per la produzione.
+
+Per Server 2008, 2008 R2, 2012 e 2012 R2 usa Legacy-Audit.ps1 in Windows
+PowerShell 2.0 o successiva. Esegue soltanto un inventario testuale.
+La ricerca delle offerte Windows è opzionale con -CercaWindows.
+
+Per un problema consulta prima Sessione.txt e Report.html nella cartella
+%ProgramData%\RAMDAC-PM-Pilot1\History\<sessione>.
+Non inviare log completi fuori dal cliente senza controllare i dati.
+Nessuna telemetria, nessuna email, nessuna dipendenza da Acronis o WinGet.

@@ -1,6 +1,6 @@
 # RAMDAC Server Patch Manager
 
-**Windows Server x64 · 0.6.0-alpha.1 di laboratorio**
+**Windows Server x64 · 0.6.0-alpha.2 di laboratorio**
 
 [Verifica locale](TESTING.md) · [Esiti del motore](docs/reports/ALPHA-01.md). La versione pubblica e le istruzioni di download sotto si riferiscono alla 0.5. Per le alpha usare solo le prove isolate documentate.
 

@@ -184,7 +184,7 @@ public partial class Dashboard {
  string Signature06(){
   var d=draft06;
   return PM.Json(new object[]{d.Scheduled,d.Start,d.Restart,d.End,d.Reboot,d.Backup,
-    d.Updates.OrderBy(x=>x.Key),d.Applications.OrderBy(a=>a.Code).Select(a=>new {a.Code,a.Version,Target=offers[a.Code]}),
+    d.Updates.OrderBy(x=>x.Key),d.Applications.OrderBy(a=>a.Code).Select(a=>new {a.Code,a.Version,TargetHash=offers[a.Code].Hash,TargetVersion=offers[a.Code].Version,Source=offers[a.Code].Url}),
     good.Checked,early05.Checked,rdp.Checked,dcAllow.Checked,hvAllow.Checked,localOnly,offline.Checked});
  }
  void CheckDraft06(){

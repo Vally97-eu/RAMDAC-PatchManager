@@ -16,6 +16,7 @@ public partial class Dashboard {
  readonly string[] stages06={"Attività","Inventario","Ricerca","Selezione","Orario","Verifiche","Riepilogo","Esecuzione","Esito"};
  View06 preference06;
  bool demo06,section06;
+ internal bool testWindow06;
  ComboBox sections06;
  static ComboBox Select06(string name,string[] values){
   var box=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,AccessibleName=name,Width=132};

@@ -1,4 +1,4 @@
-﻿RAMDAC   /   SERVER PATCH MANAGER                              0.6.0-alpha.1
+﻿RAMDAC   /   SERVER PATCH MANAGER                              0.6.0-alpha.2
 
 SOLO LABORATORIO. Da PowerShell senza elevazione nella cartella estratta:
 .\RAMDAC-PatchManager.exe /test | Out-Null

@@ -22,8 +22,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyInformationalVersion(Ramdac.Release.Name)]
 namespace Ramdac {
 public static class Release {
- public const string Numeric="0.6.0.1";
- public const string Name="0.6.0-alpha.1";
+ public const string Numeric="0.6.0.2";
+ public const string Name="0.6.0-alpha.2";
 }
 public class App {
  public string Evidence="",Name="", Version="", Vendor="", Arch="", Id="", Lang="", Status="", Key="", Kind="";

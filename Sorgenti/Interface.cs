@@ -91,7 +91,7 @@ public partial class Dashboard:Form {
  public static FlowLayoutPanel Bar(){return new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Top,Padding=new Padding(6),BackColor=Color.FromArgb(231,239,243),WrapContents=true};}
  public static Button ButtonFor(Control c,string label,Action action){
   var b=new Button{Text=label,AutoSize=true,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Teal,Height=34,Padding=new Padding(6,1,6,1),Cursor=Cursors.Hand};
-  b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>{try{action();}catch(Exception x){Error(x);}};c.Controls.Add(b);return b;
+  b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>{try{action();}catch(Exception x){if(PM.Testing&&b.FindForm() is Dashboard&&((Dashboard)b.FindForm()).testWindow06)throw;Error(x);}};c.Controls.Add(b);return b;
  }
  public static void Error(Exception e){MessageBox.Show(PM.Err(e),"RAMDAC • Verifica richiesta",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
  public static bool Ask(string text){return MessageBox.Show(text,"RAMDAC • Conferma",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes;}
@@ -129,11 +129,11 @@ public partial class Dashboard:Form {
   var pg=new TabPage(name){BackColor=Color.White};var b=Bar();pg.Controls.Add(grid);pg.Controls.Add(b);tabs.TabPages.Add(pg);guides.Add(new Guide(pg,b,tip));return b;
  }
  public Dashboard():this(false){}
- internal Dashboard(bool demo){
+ internal Dashboard(bool demo,bool isolated=false){
   Text="RAMDAC   /   Server Patch Manager     •     "+Release.Name+"   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(480,340);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
   head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
   Controls.Add(tabs);Controls.Add(status);status.DoubleClick+=(s,e)=>{if(watching05!=null)Show05(watching05);};head.Visible=false;Controls.Add(head);
-  string file=PM.Testing&&!demo?null:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RAMDAC-PM","Vista.txt");
+  string file=PM.Testing&&(!demo||isolated)?null:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RAMDAC-PM","Vista.txt");
   if(demo){
    InitGuide06(true,file);ReadInventory06();
    Shown+=(s,e)=>FitWindow();

@@ -139,6 +139,7 @@ public partial class Dashboard {
   line.Controls.Add(intro);if(!server)line.Controls.Add(compact);
   var reasons=new List<Label>();
   foreach(Button key in buttons){
+   key.Name=Commands06.Id(pg.Text,key.Text);
    var why=new Label{ForeColor=Navy,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false,Text=help[key.Text]};
    key.AccessibleDescription=why.Text;key.BackColor=key==cancelJob?Color.FromArgb(210,220,224):KindColor(key.Text);key.AutoSize=false;key.Padding=new Padding(4,0,4,0);
    key.UseVisualStyleBackColor=false;advice.SetToolTip(key,why.Text);if(key==cancelJob)cancelWhy=why;

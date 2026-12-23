@@ -7,13 +7,36 @@ using System.Security.Principal;
 using System.Collections.Generic;
 namespace Ramdac {
 public partial class Dashboard {
+ public void VerifyConsents06(Action<bool,string> check){
+  if(!PM.Testing)throw new InvalidOperationException();
+  foreach(var consent in new[]{restart,early05,rdp,dcAllow,hvAllow,good,backup}){
+   check(consent.FindForm()==this&&!consent.Checked,"U03 • consenso presente e inizialmente disattivato • "+consent.Text);
+  }
+  check(!early05.Enabled&&!rdp.Enabled&&!dcAllow.Enabled&&!reboot.Enabled,
+   "U03 • nessuna opzione di riavvio abilitata senza autorizzazione");
+ }
+
  public void Verify03(Action<bool,string> check){
   if(!PM.Testing)throw new InvalidOperationException();
-  check(guides.Count==9,"Guida in tutte le schede");
-  check(guides.Sum(g=>Inside(g.Page).OfType<Button>().Count())==47,"47 pulsanti con spiegazione");
-  foreach(var g in guides){
-   var keys=Inside(g.Page).OfType<Button>().ToList();
-   check(keys.Count>0&&keys.All(b=>!String.IsNullOrEmpty(b.AccessibleDescription)&&Inside(g.Page).OfType<Label>().Any(l=>l.Text==b.AccessibleDescription)),g.Page.Text+" • ogni azione ha una descrizione a fianco");
+  // Inventario 0.5 indipendente dalla posizione delle sezioni e dall'ordine dei pulsanti.
+  var expected=new[]{
+   "server.info server.refresh server.reboot server.report server.acronis server.import server.export server.cancel",
+   "windows.search windows.select windows.clear",
+   "apps.online apps.local apps.select apps.clear apps.manage apps.details apps.holds",
+   "plan.preview plan.now plan.schedule",
+   "archive.select archive.download archive.update archive.details archive.export archive.import archive.verify archive.space archive.open archive.disk",
+   "history.refresh history.summary history.open history.diagnostics history.review",
+   "log.clear",
+   "wu.history wu.reboot wu.latest",
+   "catalog.add catalog.identify catalog.update catalog.link catalog.unlink catalog.check catalog.github"
+  }.SelectMany(group=>group.Split(' ')).ToArray();
+  check(expected.Distinct().Count()==47,"U03 • 47 identificativi distinti dal censimento 0.5");
+  var commands=Inside(this).OfType<Button>().ToLookup(button=>button.Name);
+  foreach(string id in expected){
+   var matches=commands[id].ToArray();
+   check(matches.Length==1&&matches[0].TabStop&&!String.IsNullOrWhiteSpace(matches[0].Text)
+    &&!String.IsNullOrWhiteSpace(matches[0].AccessibleDescription),
+    "U03 • comando univoco con tasto Tab e descrizione accessibile • "+id);
   }
   check(!cancelJob.Enabled,"Annullamento disattivato a riposo");
   check(!Inside(this).OfType<Button>().Any(b=>b.Text.StartsWith("Avanzati")||b.Text.StartsWith("Recupero")),"Nessun secondo elenco o recupero sempre visibile");

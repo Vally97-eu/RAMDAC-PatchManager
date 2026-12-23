@@ -174,7 +174,7 @@ OK Acronis tenant errato
 OK Acronis host errato
 OK Acronis destinazione
 OK Guida in tutte le schede
-OK 39 pulsanti con spiegazione
+OK 47 pulsanti con spiegazione
 OK Server • ogni azione ha una descrizione a fianco
 OK Windows • ogni azione ha una descrizione a fianco
 OK Applicazioni • ogni azione ha una descrizione a fianco
@@ -229,6 +229,43 @@ OK Intervento da verificare prima del recupero
 OK Nessun recupero dopo completamento
 OK Consenti lettura
 OK Nessuna scrittura estranea nel motore
-SUPERATI: 231
+OK Prove in ambiente isolato
+OK Chrome unico prodotto per due MSI
+OK Reader separa l’architettura
+OK Firefox stabile • varianti lingua e formato
+OK Firefox ESR separato
+OK Nessun prelievo automatico di VMware
+OK Chrome machine • EXE verso MSI compatibile
+OK Copie precedenti corrette
+OK Non propone x86 al posto di x64
+OK Blocca due hash per una versione
+OK Preserva ultime due, installata e confermata
+OK Indice persistente accanto all’eseguibile simulato
+OK Importazione con impronta errata respinta
+OK Indice modificato non riconosciuto
+OK Riscontro SHA-256 dopo ricopia
+OK Installer alterato respinto prima dell’esecuzione
+OK Pausa e ripresa alla scadenza GitHub
+OK Messaggio specifico quota
+OK 403 generico senza diagnosi inventata
+OK Attesa Retry-After
+OK Ricerca disattivata offline
+OK Lettura della versione dalla cache
+OK Nome ed editore univoci
+OK Abbinamento ambiguo non automatico
+OK Editore diverso rifiutato
+OK Diagnosi Windows Update interrotto
+OK Nessuna attribuzione per errore sconosciuto
+OK Riconoscimento successo successivo
+OK Una rimozione non è una installazione
+OK Diagnosi MSI
+OK Acronis distingue motivi di stop e copia vecchia
+OK Una sola riga Chrome in archivio
+OK Archivio esteso anche per altri server
+OK Profili disponibili senza installazioni corrispondenti
+OK Filtro catalogo
+OK Comandi online disabilitati
+OK Uscita da modalità locale
+SUPERATI: 268
 Test /test con EXE grafico, exit code 0
 Controllo sintattico dei due script PowerShell e lettura del profilo completati

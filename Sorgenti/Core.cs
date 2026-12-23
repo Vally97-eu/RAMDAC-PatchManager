@@ -101,7 +101,7 @@ public static partial class PM {
  public static string Sid {get{return WindowsIdentity.GetCurrent().User.Value;}}
  public static bool Admin {get{return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);}}
  public static void Check(bool ok,string msg){if(!ok)throw new InvalidOperationException(msg);}
- public static string Err(Exception e){return e.Message+" (0x"+e.HResult.ToString("X8")+")";}
+ public static string Err(Exception e){return DetailError(e);}
  public static string Json(object o){return new JavaScriptSerializer{MaxJsonLength=8000000}.Serialize(o);}
  public static T Parse<T>(string text){return new JavaScriptSerializer{MaxJsonLength=8000000,RecursionLimit=32}.Deserialize<T>(text);}
  public static T Read<T>(string file){Check(new FileInfo(file).Length<=8000000,"Documento troppo grande");return Parse<T>(File.ReadAllText(file));}

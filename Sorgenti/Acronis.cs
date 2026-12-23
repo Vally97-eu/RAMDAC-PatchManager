@@ -18,7 +18,7 @@ public class APolicy{public string type{get;set;}public string last_run{get;set;
 public class AStatus{public string status{get;set;}}
 public class Backup {
  public bool Stop;public string Note="";
- public DateTime CheckTime;
+ public DateTime CheckTime,LastAttempt;public string Context="";
  public static DateTime ParseDate(string v){
   DateTime dt;
   if(String.IsNullOrEmpty(v)||!Regex.IsMatch(v,@"(Z|[+-]\d\d:\d\d)$"))return DateTime.MinValue;
@@ -36,13 +36,22 @@ public class Backup {
   PM.Check(plans.Count!=0,"Nessun piano macchina nella risposta.");
   a.Note=host+" • stato aggregato: "+status;
   a.Stop=!(String.Equals(status,"ok",StringComparison.OrdinalIgnoreCase)||String.Equals(status,"healthy",StringComparison.OrdinalIgnoreCase));
+  if(a.Stop)a.Note+="\r\nLo stato complessivo della macchina non conferma la protezione. Potrebbe riguardare anche altre attività.";
+  int index=0;
   foreach(var p in plans){
+   a.Note+="\r\nPiano macchina "+(++index);
    var dt=ParseDate(p.last_success_run);var last=ParseDate(p.last_run);
    bool suspect=dt==DateTime.MinValue||dt>now||now-dt>TimeSpan.FromHours(hours)||last==DateTime.MinValue||last>dt;
    a.Stop|=suspect;
+   if(last>a.LastAttempt)a.LastAttempt=last;
+   if(dt==DateTime.MinValue)a.Note+=" • successo assente o data non valida";
+   else if(dt>now)a.Note+=" • data futura, verifica orologio e fuso";
+   else if(now-dt>TimeSpan.FromHours(hours))a.Note+=" • ultimo successo oltre la soglia di "+hours+" ore";
+   if(last==DateTime.MinValue)a.Note+=" • ultimo tentativo senza data attendibile";
+   else if(last>dt&&dt!=DateTime.MinValue)a.Note+=" • tentativo successivo al successo, potrebbe essere ancora attivo";
    a.Note+="\r\nUltimo successo: "+(dt==DateTime.MinValue?"ignoto":dt.ToLocalTime().ToString())+" • esecuzione: "+(last==DateTime.MinValue?"ignota":last.ToLocalTime().ToString())+(suspect?" • verificare":"");
   }
-  a.Note+="\r\n"+(a.Stop?"STOP • Stato da chiarire o copia oltre soglia.":"Copia recente segnalata. Controllare ancora attività in corso e destinazioni in console.");
+  a.Note+="\r\n"+(a.Stop?"STOP • Causa del mancato backup non accertata. Controlla l’attività corrispondente nella console Acronis.":"Copia recente segnalata. Controllare ancora attività in corso e destinazioni in console.");
   return a;
  }
  public static bool ValidHost(string dc){return Regex.IsMatch(dc??"",@"\A[a-z0-9][a-z0-9-]{0,62}\.acronis\.com\z");}
@@ -84,9 +93,10 @@ public partial class Dashboard {
      if(!query)PM.Check(new FileInfo(file).Length<8000000,"File troppo grande.");
      string response=query?Backup.Load(site,key):File.ReadAllText(file);
      backupResult=Backup.Analyze(response,Environment.MachineName,ten,ttl,DateTime.UtcNow);
+     if(backupResult.Stop)backupResult.Context="\r\n\r\nEventi Acronis locali vicini all’ultimo tentativo (±5 minuti)\r\n"+PM.BackupEvents(backupResult.LastAttempt);
      backupResult.Note=(query?"API":"JSON fornito dal tecnico")+" • "+backupResult.Note;
     }finally{key=null;}
-   },()=>{Write(backupResult.Note);Info(backupResult.Note);});
+   },()=>{Write(backupResult.Note);Confirm("Verifica Acronis",backupResult.Note+backupResult.Context,"");});
   }
  }
 }

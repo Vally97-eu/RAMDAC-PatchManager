@@ -7,3 +7,6 @@ Diagnostica, catalogo e profili
 ## v0.3
 
 Interfaccia guidata e recupero interventi
+## v0.4
+
+Archivio portatile e gestione quota GitHub

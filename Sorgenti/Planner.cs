@@ -69,15 +69,23 @@ public partial class Dashboard {
   RunJob(()=>{
    try{
     using(PM.Lock()){
-     PM.Free();PM.CheckHost(j,PM.Inspect());log.Info("Sessione","Preparazione per "+j.Host);
+     PM.Free();PM.BeginSearch();PM.CheckHost(j,PM.Inspect());log.Info("Sessione","Preparazione per "+j.Host);
      foreach(var c in j.Apps){
       var a=c.Before;var old=PM.FindLocal(a,a.Version);
+      if(old==null&&localOnly){
+       old=PM.MatchLocal(a,PM.PortableList(),a.Version);if(old!=null)PM.StageLocal(old,log);
+      }
       if(old==null&&!localOnly&&!PM.LocalVendor(a.Id))try{
        old=PM.Lookup(a.Id,a.Arch,a.Lang,a.Version,PM.Wanted(a));
-       PM.Prepare(old,log,null);
+       var previousFile=PM.Prepare(old,log,null);
+       try{PM.AddCopy(old,PM.PortableList(),previousFile,log);}catch(Exception copyError){log.Warn("Software","Copia precedente conservata solo nella cache. "+PM.Err(copyError));}
       }catch(Exception x){old=null;log.Warn("Software",a.Name+": copia precedente non recuperata. "+PM.Err(x));}
       if(old==null){c.AllowMissing=true;log.Warn("Software",a.Name+": manca installer precedente.");}else PM.VerifyFile(old,PM.Cached(old));
-      PM.Check(!localOnly||File.Exists(PM.Cached(c.Target)),"Installer locale non trovato");PM.Prepare(c.Target,log,null);
+      if(localOnly)PM.StageLocal(c.Target,log);else{
+       var cached=PM.Prepare(c.Target,log,null);
+       if(!PM.LocalVendor(c.Target.Id))try{PM.AddCopy(c.Target,PM.PortableList(),cached,log);}
+       catch(Exception copyError){log.Warn("Software","Copia portatile non salvata. "+PM.Err(copyError));}
+      }
      }
     }
    }catch(Exception e){log.Error("Sessione",e);j.State="Preparazione fallita";PM.Save(j);log.Report(j);throw;}

@@ -10,7 +10,7 @@ public partial class Dashboard {
  public void Verify03(Action<bool,string> check){
   if(!PM.Testing)throw new InvalidOperationException();
   check(guides.Count==9,"Guida in tutte le schede");
-  check(guides.Sum(g=>Inside(g.Page).OfType<Button>().Count())==39,"39 pulsanti con spiegazione");
+  check(guides.Sum(g=>Inside(g.Page).OfType<Button>().Count())==47,"47 pulsanti con spiegazione");
   foreach(var g in guides){
    var keys=Inside(g.Page).OfType<Button>().ToList();
    check(keys.Count>0&&keys.All(b=>!String.IsNullOrEmpty(b.AccessibleDescription)&&Inside(g.Page).OfType<Label>().Any(l=>l.Text==b.AccessibleDescription)),g.Page.Text+" • ogni azione ha una descrizione a fianco");

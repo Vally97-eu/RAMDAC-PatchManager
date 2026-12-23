@@ -80,7 +80,7 @@ public partial class Dashboard:Form {
  ListView apps=Grid(true,"Applicazione:215","Installata:115","Arch.:62","Disponibile:118","Esito:157","Modalità:145","Produttore:151","Fonte arch.:150");
  ListView patches=Grid(true,"Aggiornamento:540","KB:135","Classificazione / motivo:325");
  ListView history=Grid(false,"Sessione:255","Stato:210","Sistema:360","Conferma app:145");
- ListView repo=Grid(true,"Profilo:240","Arch.:70","Lingua:95","Formato:90","Ultima locale:160","Stato:300");
+ ListView repo=Grid(true,"Prodotto:244","Versione portatile:169","Copie portatili:132","Cache server:125","Per questo server:250");
  ListView controls=Grid(false,"Verifica:255","Risultato:790");
  TextBox output=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,BackColor=Color.White};
  DateTimePicker start=Picker(0),reboot=Picker(90),end=Picker(180);
@@ -99,9 +99,9 @@ public partial class Dashboard:Form {
   var pg=new TabPage(name){BackColor=Color.White};var b=Bar();pg.Controls.Add(grid);pg.Controls.Add(b);tabs.TabPages.Add(pg);guides.Add(new Guide(pg,b,tip));return b;
  }
  public Dashboard(){
-  Text="RAMDAC   /   Server Patch Manager     •     0.3 pilota";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
+  Text="RAMDAC   /   Server Patch Manager     •     0.4 pilota   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
   head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
-  Controls.Add(tabs);Controls.Add(status);Controls.Add(head);
+  Controls.Add(tabs);Controls.Add(status);head.Visible=false;Controls.Add(head);
   ServerPage();
   FlowLayoutPanel b;
   b=Page("Windows",patches,"Usa la sorgente Windows configurata. Solo aggiornamenti assegnati di sicurezza, critici e definizioni. SQL richiede una selezione esplicita. Scorri a destra per i motivi di esclusione.");
@@ -152,7 +152,7 @@ public partial class Dashboard:Form {
   if(busy)return;busy=true;tabs.Enabled=false;UseWaitCursor=true;status.Text="Operazione in corso…";
   try{await Task.Run(work);done();}
   catch(Exception e){Write(PM.Err(e));Error(e);}
-  finally{tabs.Enabled=true;UseWaitCursor=false;busy=false;if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
+  finally{if(ready)quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();tabs.Enabled=true;UseWaitCursor=false;busy=false;if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
  }
  void RefreshHost(){
   last="";ResetCancel();offers.Clear();patches.Items.Clear();apps.Items.Clear();controls.Items.Clear();backup.Checked=false;good.Checked=false;
@@ -165,15 +165,22 @@ public partial class Dashboard:Form {
    inventory=PM.Inventory();host=PM.Inspect();
   },()=>{
    head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
+   Text="RAMDAC   /   Server Patch Manager 0.4   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
+   Row(controls,null,"Server",Environment.MachineName+" • "+(ready?"Amministratore":"Solo consultazione")+" • 0.4 pilota");
+   Row(controls,null,"Stato",host.Summary());
    Row(controls,null,"Sistema",host.Name);
+   Row(controls,null,"Archivio portatile",PM.Portable);
+   Row(controls,null,"Catalogo",PM.CatalogDir);
+   string warning=String.Join("   •   ",new[]{!ready?"Solo lettura • vedi Registro":"",host.Reboot?"Riavvio richiesto":"",host.GB<preferences.ReserveGB?"Spazio insufficiente per installare":"",!host.Eligible?"Installazione non disponibile su questo sistema":""}.Where(x=>x!=""));
+   head.Height=36;head.BackColor=Color.FromArgb(141,57,25);head.Text=warning;head.Visible=warning!="";
    if(ready&&host.GB<preferences.ReserveGB)Row(controls,null,"Spazio insufficiente","Installazioni bloccate • "+host.GB+" GB interi liberi su "+Path.GetPathRoot(Environment.SystemDirectory)+" • richiesti "+preferences.ReserveGB+" GB").ForeColor=Color.Maroon;Row(controls,null,"Sorgente aggiornamenti",host.Source);
    Row(controls,null,"Avvio",System.Management.ManagementDateTimeConverter.ToDateTime(host.Boot).ToString());
    Row(controls,null,"Servizi in esecuzione",host.Running.Count.ToString());Row(controls,null,"Condivisioni dati",String.Join(", ",host.Shares));
-   Row(controls,null,"Applicazioni HKLM",inventory.Count+" installazioni • "+inventory.Count(a=>a.Id!="")+" con profilo");
+   Row(controls,null,"Applicazioni macchina e utente",inventory.Count+" installazioni • "+inventory.Count(a=>a.Id!="")+" con profilo");
    Row(controls,null,"Fuso orario",TimeZoneInfo.Local.DisplayName);
    Row(controls,null,"Riavvio automatico",!host.Write?"Bloccato per ruolo / sistema":host.Role>=4?"Solo con consenso DC e controlli aggiuntivi":"Solo pianificato • sessioni bloccanti salvo deroga RDP");
    Row(controls,null,"Riavvio pendente",host.Reboot?"Sì • apri Verifica riavvio per i dettagli":"No");
-   if(ready){Row(controls,null,"Archivio attivo",PM.Repo);Row(controls,null,"Report portatili",Path.Combine(Path.GetDirectoryName(PM.Exe),"Report",Environment.MachineName));}
+   if(ready){Row(controls,null,"Cache protetta",PM.Repo);Row(controls,null,"Report portatili",Path.Combine(Path.GetDirectoryName(PM.Exe),"Report",Environment.MachineName));}
    dcAllow.Visible=host.Role>=4&&host.Write;hvAllow.Visible=host.Hyper&&host.Eligible;rdp.Visible=host.Role==3&&host.Write;
    restart.Enabled=host.Write;
    Row(controls,null,"Autorizzazioni",ready?"Cartella operativa • "+PM.Root:"Solo consultazione");
@@ -198,6 +205,7 @@ public partial class Dashboard:Form {
     }
    }
    ResetFind();RenderApps();Write("Inventario aggiornato. "+host.Summary());
+   if(ready&&archiveProblem!="")Write("Archivio rilevato • verifica Indice.json tramite Archivio → Importa archivio.");
   });
  }
  void SearchWU(){
@@ -209,13 +217,17 @@ public partial class Dashboard:Form {
  }
  bool localOnly;
  void SearchApps(bool local){
-  Require();offers.Clear();apps.Items.Clear();ResetFind();localOnly=local;
+  Require();
+  if(local&&archiveProblem!=""){tabs.SelectedIndex=4;Info(archiveProblem);return;}
+  PM.Check(local||!offline.Checked,"È attiva la modalità locale.");offers.Clear();apps.Items.Clear();ResetFind();localOnly=local;
   RunJob(()=>{
-   inventory=PM.Inventory();var r=PM.Rules();
+   inventory=PM.Inventory();var r=PM.Rules();PM.BeginSearch();
+   var sources=PM.LocalPackages();if(local)sources.AddRange(PM.PortableList());
    foreach(var a in inventory.Where(x=>x.Id!="")){
     try{
      if(preferences.Exclude.Contains(a.Id)){a.Status="Esclusa dal profilo";continue;}var pol=PM.Rule(r,a.Code);
-     var pkg=local||PM.LocalVendor(a.Id)?PM.FindLocal(a,""):PM.Lookup(a.Id,a.Arch,a.Lang,PM.Latest(a.Id),PM.Wanted(a));
+     var pkg=local||PM.LocalVendor(a.Id)?PM.MatchLocal(a,sources,""):PM.Lookup(a.Id,a.Arch,a.Lang,PM.Latest(a.Id),PM.Wanted(a));
+     if(pkg!=null&&(local||PM.LocalVendor(a.Id))){string file=File.Exists(PM.Cached(pkg))?PM.Cached(pkg):PM.SourcePath(pkg);PM.VerifyFile(pkg,file);}
      if(pkg==null){a.Status=PM.LocalVendor(a.Id)?"Importa il pacchetto":"Assente in archivio";continue;}
      if(PM.Blocked(pol,pkg.Version)){a.Status="Sospesa o esclusa • disponibile "+pkg.Version;continue;}
      if(PM.Ver(pkg.Version)<=PM.Ver(a.Version)){a.Status=local?"Nessuna più recente in archivio":"Nessuna più recente nel catalogo";continue;}

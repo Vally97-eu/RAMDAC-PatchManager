@@ -1,4 +1,4 @@
-﻿RAMDAC   /   SERVER PATCH MANAGER                              0.3 PILOTA
+﻿RAMDAC   /   SERVER PATCH MANAGER                              0.4 PILOTA
 ========================================================================
 
 Prima di usare il programma
@@ -8,19 +8,42 @@ di firma digitale. Confronta lo SHA-256 dello ZIP con l'impronta ricevuta
 a parte. Per l'uso in azienda fai revisionare, approvare e firmare il codice
 secondo le procedure IT. Mantieni attive le protezioni di Windows e aziendali.
 
-Passaggio dalla versione precedente
-Concludi gli interventi in corso o annulla i piani ancora in attesa con la
-versione che li ha creati. Chiudi la vecchia versione. Estrai la 0.3 in una
-nuova cartella locale NTFS privata e scrivibile. Non sovrascrivere la 0.2.
-Mantieni i vecchi dati per lo storico e le copie funzionanti.
+Passaggio dalla 0.3
+Concludi o annulla prima eventuali piani in attesa con la versione che li ha
+creati. Chiudi la 0.3. Estrai la 0.4 in una nuova cartella privata, scrivibile,
+su disco fisso NTFS. Sulla stessa macchina riusa storico, sospensioni, profili,
+cache protetta e versioni confermate della 0.3 in %ProgramData%\RAMDAC-PM-03.
+Non mescolare i file delle due versioni. Non trasferire i dati di ProgramData.
 
-La 0.3 usa %ProgramData%\RAMDAC-PM-03. Lascia intatte le cartelle precedenti.
-NON trasferisce automaticamente lo storico, la cache, i profili, le esclusioni,
-le sospensioni o la conferma delle versioni. Prima di fare un piano verifica
-quelle esistenti, riporta nel profilo le esclusioni necessarie e ricontrolla
-le sospensioni. Per trasferire installer usa Esporta e Importa pacchetti
-con l'impronta dell'indice ricevuta separatamente. Non copiare a mano il
-contenuto delle cartelle operative. La riserva minima di sistema è 10 GB.
+Preparare il PC tecnico
+In Catalogo cerca il prodotto e premi Aggiungi all’archivio. In Archivio puoi
+anche attivare Mostra tutti i prodotti e spuntare più nomi. Scarica selezionati
+cerca le varianti previste, per esempio entrambe le architetture di Chrome.
+Leggi Registro per eventuali varianti mancanti. Per le volte successive usa
+Aggiorna archivio. Il catalogo esteso da GitHub è facoltativo.
+
+Trasferire i pacchetti
+Usa Esporta archivio. Comunica separatamente e in modo fidato lo SHA-256 di
+Indice.json visualizzato alla fine. Le cartelle esportate sono Archivio e
+Catalogo. Report e Configurazioni restano sul PC originale. Se hai condiviso
+associazioni nel catalogo, verifica prima di distribuirle.
+Sul server usa Importa archivio, seleziona Archivio\Indice.json e incolla
+l’impronta. Anche una copia manuale accanto all’EXE richiede questo controllo
+al primo utilizzo o se l’indice è cambiato esternamente. Per rileggere
+l’impronta sul PC di origine scegli Verifica integrità.
+
+Sul server
+Attiva Solo archivio locale e poi Applicazioni → Cerca in archivio. Il
+programma confronta i file portatili e la cache protetta senza interrogare
+GitHub. La selezione delle app riguarda l’installazione sulla macchina.
+Le voci del singolo utente corrente sono mostrate a titolo informativo.
+Altri profili utente non vengono scanditi. Le firme possono richiedere
+verifiche di rete. Windows Update e Acronis hanno canali separati.
+Controlla Dettagli tecnici e Piano → Anteprima piano. Fermati qui nella
+prima prova. L’installazione richiede la conferma finale.
+La riserva minima di sistema rimane 10 GB. Scegli disco cambia solo la
+cache protetta. Gli installer portatili occupano spazio accanto all’EXE.
+Usa Gestisci spazio per controllare le copie prima di eliminarle.
 
 Prima prova senza installare nulla
 Avvia RAMDAC-PatchManager.exe come amministratore su una VM Windows Server

@@ -105,11 +105,24 @@ public static partial class PM {
     foreach(var key in list.GetSubKeyNames())using(var k=list.OpenSubKey(key)){
      if(k==null||Value(k,"SystemComponent")=="1")continue;
      var a=new App{Name=Value(k,"DisplayName"),Vendor=Value(k,"Publisher"),Version=Value(k,"DisplayVersion"),Key=key,Arch=view==RegistryView.Registry64?"x64":"x86",Kind=Value(k,"WindowsInstaller")=="1"?"msi":"exe"};
-     if(a.Name.Length==0)continue;Architecture(a);Identify(a);result.Add(a);
+     if(a.Name.Length==0)continue;Architecture(a);Identify(a);
+     if(a.Id=="Google.Chrome"&&a.Evidence!="Binario PE"){a.Id="";a.Status="Chrome • architettura da verificare";}
+     result.Add(a);
     }
    }
   foreach(var g in result.Where(a=>a.Id!="").GroupBy(a=>a.Code).Where(g=>g.Count()>1).ToList())
    foreach(var a in g){a.Id="";a.Status="Più installazioni • verifica manuale";}
+  if(Sid!="S-1-5-18")foreach(var view in new[]{RegistryView.Registry64,RegistryView.Registry32})
+   using(var root=RegistryKey.OpenBaseKey(RegistryHive.CurrentUser,view))
+   using(var user=root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall")){
+    if(user==null)continue;
+    foreach(var key in user.GetSubKeyNames())using(var sub=user.OpenSubKey(key)){
+     if(sub==null||Value(sub,"SystemComponent")=="1")continue;
+     string name=Value(sub,"DisplayName"),ver=Value(sub,"DisplayVersion");
+     if(name==""||result.Any(x=>x.Key=="HKCU|"+key&&x.Name==name&&x.Version==ver))continue;
+     result.Add(new App{Name=name,Key="HKCU|"+key,Vendor=Value(sub,"Publisher"),Version=ver,Arch="?",Kind=Value(sub,"WindowsInstaller")=="1"?"msi":"exe",Evidence="Utente corrente",Status="Solo utente • manuale"});
+    }
+   }
   return result.OrderBy(x=>x.Name).ToList();
  }
  public static void Identify(App a){
@@ -193,7 +206,7 @@ public static partial class PM {
   dynamic results=inst.Install();bool ok=(int)results.ResultCode==2;
   for(int n=0;n<j.Updates.Count;n++){
    dynamic z=results.GetUpdateResult(n);bool pass=(int)z.ResultCode==2;
-   log.Add("Windows",pass?"OK":"ERRORE",j.Updates[n].Name+" • codice "+(int)z.ResultCode+" • HRESULT 0x"+((int)z.HResult).ToString("X8"));ok&=pass;
+   log.Add("Windows",pass?"OK":"ERRORE",j.Updates[n].Name+" • codice "+(int)z.ResultCode+" • HRESULT 0x"+((int)z.HResult).ToString("X8")+(pass?"":" • "+Meaning((int)z.HResult)));ok&=pass;
    if((bool)z.RebootRequired)log.Info("Riavvio","Il risultato WUA richiede un riavvio per "+j.Updates[n].Name);
   }
   j.Need|=(bool)results.RebootRequired;Save(j);Check(ok,"Installazione Windows incompleta. Verificare i codici nel log.");

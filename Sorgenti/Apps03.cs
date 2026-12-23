@@ -49,6 +49,11 @@ public partial class Dashboard {
   });
   ButtonFor(b,"Deseleziona",()=>{picked.Clear();ClearChecked(apps);CountApps();});
   ButtonFor(b,"Gestisci applicazione",ManageApp);
+  ButtonFor(b,"Dettagli tecnici",()=>{
+   PM.Check(apps.SelectedItems.Count==1,"Seleziona un’applicazione.");
+   App a=(App)apps.SelectedItems[0].Tag;Package pkg;
+   Info(Explain(a)+"\r\n\r\n"+(a.Key.StartsWith("HKCU|")?"Utente corrente • sola lettura":"Macchina • HKLM")+"\r\nArchitettura "+a.Arch+" • "+a.Evidence+"\r\nTipo rilevato "+a.Kind+" • Lingua "+(a.Lang==""?"secondo il profilo":a.Lang)+"\r\nProfilo "+a.Id+(offers.TryGetValue(a.Code,out pkg)?"\r\nPacchetto "+pkg.FileName+"\r\nSHA-256 "+pkg.Hash:""));
+  });
   ButtonFor(b,"Gestisci sospensioni",()=>Review(inventory.Where(x=>x.Id!="").ToList(),null));
   b.Controls.Add(FieldCaption("Nome o produttore"));b.Controls.Add(findApp);b.Controls.Add(onlyNew);b.Controls.Add(appCounts);
   apps.ItemCheck+=(s,e)=>{
@@ -95,6 +100,7 @@ public partial class Dashboard {
   if(PM.LocalVendor(a.Id))return line+"Usa Gestisci applicazione per importare l’installer firmato. Poi cerca in archivio. Installazione immediata e separata.";
   if(a.Name.StartsWith("Acronis"))return line+"Usa Gestisci applicazione per aprire la console Acronis nel browser.";
   if(a.Status.StartsWith("Canale Microsoft"))return line+"Usa Gestisci applicazione per aprire la pagina Microsoft.";
+  if(a.Key.StartsWith("HKCU|"))return line+"Installazione dell’utente corrente. Usa il suo programma di aggiornamento. Il piano gestisce solo installazioni della macchina.";
   if(a.Id=="")return line+(a.Status.Contains("ambigua")||a.Status.StartsWith("Più")?a.Status+". ":"")+(Mode(a)=="Gestione esterna"?"Aggiorna con gli strumenti del produttore o del fornitore.":"Nessun profilo sicuro per questa installazione. In Catalogo puoi confrontare le versioni senza installare.");
   string s=ResultFor(a,false);
   return line+(s=="Da cercare"?"Scegli Cerca online o Cerca in archivio.":s.StartsWith("Errore")?"Ricerca non riuscita. Leggi il motivo in Registro.":a.Status.StartsWith("Sospesa")?"Verifica la versione in Gestisci sospensioni.":a.Status);
@@ -114,12 +120,11 @@ public partial class Dashboard {
  void PickCompatible(){
   Require();int n=0;
   foreach(ListViewItem it in repo.Items){
-   var a=(App)it.Tag;Package p;
-   it.Checked=CompatibleRow(inventory,a)&&!preferences.Exclude.Contains(a.Id)&&(!onlineChecked||(offers.TryGetValue(a.Code,out p)&&p.Type==a.Kind));
+   string name=(string)it.Tag;
+   it.Checked=inventory.Any(a=>a.Id!=""&&PM.Product(a.Id)==name&&!preferences.Exclude.Contains(a.Id)&&(!onlineChecked||offers.ContainsKey(a.Code)));
    if(it.Checked)n++;
   }
-  Write("Archivio • "+n+" selezionati. "+(onlineChecked?"Solo aggiornamenti trovati online.":"Versioni più recenti dei profili compatibili, anche se già installate."));
-  if(n==0)Info("Nessun pacchetto compatibile da selezionare. Controlla la scheda Applicazioni o mostra il catalogo completo.");
+  Write("Prodotti selezionati  "+n);if(n==0)Info("Nessuna corrispondenza. Prova Cerca online o scegli manualmente i prodotti.");
  }
 }
 }

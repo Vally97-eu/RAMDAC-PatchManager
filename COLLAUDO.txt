@@ -1,4 +1,4 @@
-﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.3 PILOTA
+﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.4 PILOTA
 
 Stato della consegna
 Compilazione C# x64 e prove locali su Windows client. Esito in TEST.txt.
@@ -124,7 +124,25 @@ analizza chieda conferma, salvi Da verificare, conservi i log ed esegua solo
 l'analisi. Verifica che attendere un piano valido non proponga il recupero.
 Controlla anche l'annullamento del solo riavvio in attesa.
 
-12 • Approvazione
+12 • Trasferimento e quota della 0.4
+Su due VM con cartelle private distinte prova a preparare Chrome, Firefox e
+Reader dal PC tecnico. Verifica variante e firma di ogni pacchetto. Esporta,
+controlla che non vi siano log, profili o token. Prova l'importazione con
+l'impronta ricevuta separatamente, poi con una errata. Prova indice alterato
+e installer sostituito. Prova la copia diretta accanto all'eseguibile.
+In Solo archivio locale verifica che non vi siano richieste al catalogo
+GitHub. Controlla separatamente le verifiche di revoca. Confronta la scelta
+con architettura e installazione reali. Prova Chrome per il solo utente.
+Non avviare pacchetti non verificati. Ripeti un prelievo già completato e
+controlla la ripresa per pacchetto. Prova quota esaurita, divieto di accesso
+generico, risposta parziale e attesa Retry-After. Verifica che la pulizia
+mantenga ultime due copie, versione confermata e versione locale.
+Confronta cronologia, esclusioni e sospensioni dopo il passaggio dalla 0.3.
+Controlla il doppio clic su un errore in Storico WU con successo successivo,
+il fuso orario degli eventi e un caso senza riscontri. Verifica separatamente
+Acronis con tenant di test, confrontando i risultati con le attività reali.
+
+13 • Approvazione
 Effettua revisione dei sorgenti e delle regole di rete, replica i test con
 la firma e i controlli aziendali, registra chi approva macchina, versione,
 finestra e recupero. Non disabilitare EDR o policy per superare una prova.

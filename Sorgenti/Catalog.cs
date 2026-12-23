@@ -20,7 +20,7 @@ public static partial class PM {
  public static string IndexFile{get{return Path.Combine(Root,"Catalogo03.txt");}}
  public static List<string> Index(){
   var local=File.Exists(IndexFile)?File.ReadAllLines(IndexFile).Where(CatalogId):Enumerable.Empty<string>();
-  return local.Concat(IDs).Concat(new[]{"Microsoft.Edge","Microsoft.EdgeWebView2Runtime","Microsoft.OneDrive","Microsoft.Teams","Microsoft.PowerToys","Microsoft.VisualStudioCode","Microsoft.WindowsTerminal","Microsoft.Sysinternals.ProcessExplorer","Microsoft.Sysinternals.Autoruns","Microsoft.VCRedist.2013.x86","Microsoft.VCRedist.2013.x64","Oracle.VirtualBox","WinDirStat.WinDirStat","voidtools.Everything","JAMSoftware.TreeSize.Free","FileZilla.Client","FileZilla.Server","Ghisler.TotalCommander","Greenshot.Greenshot","ShareX.ShareX","IrfanSkiljan.IrfanView","FastStone.ImageViewer","GIMP.GIMP","Inkscape.Inkscape","Foxit.FoxitReader","TheDocumentFoundation.LibreOffice","PDF24.Creator","KeePassXCTeam.KeePassXC","DominikReichl.KeePass","Bitwarden.Bitwarden","VideoLAN.VLC","WiresharkFoundation.Wireshark","Apache.OpenOffice","Python.Python.3.12","Win32OpenSSL.Light","Logitech.OptionsPlus","Nextcloud.NextcloudDesktop","Microsoft.AzureCLI","Microsoft.SQLServerManagementStudio","DBBrowserForSQLite.DBBrowserForSQLite","DBeaver.DBeaver.Community","Zabbix.Agent.2","TortoiseSVN.TortoiseSVN","Fortinet.FortiClientVPN","OpenVPNTechnologies.OpenVPN","WireGuard.WireGuard","AnyDeskSoftwareGmbH.AnyDesk","TeamViewer.TeamViewer","Wazuh.WazuhAgent","Mozilla.Thunderbird","Brave.Brave","Opera.Opera","Audacity.Audacity","CPUID.CPU-Z","CrystalDewWorld.CrystalDiskInfo","Dell.CommandUpdate","Telerik.Fiddler.Classic","Zulip.Zulip","EclipseAdoptium.Temurin.17.JRE","Microsoft.DotNet.DesktopRuntime.8"}).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x).ToList();
+  return local.Concat(PublicIds()).Concat(IDs).Concat(new[]{"Microsoft.Edge","Microsoft.EdgeWebView2Runtime","Microsoft.OneDrive","Microsoft.Teams","Microsoft.PowerToys","Microsoft.VisualStudioCode","Microsoft.WindowsTerminal","Microsoft.Sysinternals.ProcessExplorer","Microsoft.Sysinternals.Autoruns","Microsoft.VCRedist.2013.x86","Microsoft.VCRedist.2013.x64","Oracle.VirtualBox","WinDirStat.WinDirStat","voidtools.Everything","JAMSoftware.TreeSize.Free","FileZilla.Client","FileZilla.Server","Ghisler.TotalCommander","Greenshot.Greenshot","ShareX.ShareX","IrfanSkiljan.IrfanView","FastStone.ImageViewer","GIMP.GIMP","Inkscape.Inkscape","Foxit.FoxitReader","TheDocumentFoundation.LibreOffice","PDF24.Creator","KeePassXCTeam.KeePassXC","DominikReichl.KeePass","Bitwarden.Bitwarden","VideoLAN.VLC","WiresharkFoundation.Wireshark","Apache.OpenOffice","Python.Python.3.12","Win32OpenSSL.Light","Logitech.OptionsPlus","Nextcloud.NextcloudDesktop","Microsoft.AzureCLI","Microsoft.SQLServerManagementStudio","DBBrowserForSQLite.DBBrowserForSQLite","DBeaver.DBeaver.Community","Zabbix.Agent.2","TortoiseSVN.TortoiseSVN","Fortinet.FortiClientVPN","OpenVPNTechnologies.OpenVPN","WireGuard.WireGuard","AnyDeskSoftwareGmbH.AnyDesk","TeamViewer.TeamViewer","Wazuh.WazuhAgent","Mozilla.Thunderbird","Brave.Brave","Opera.Opera","Audacity.Audacity","CPUID.CPU-Z","CrystalDewWorld.CrystalDiskInfo","Dell.CommandUpdate","Telerik.Fiddler.Classic","Zulip.Zulip","EclipseAdoptium.Temurin.17.JRE","Microsoft.DotNet.DesktopRuntime.8"}).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x).ToList();
  }
  public static IEnumerable<string> Paths(string data){
   foreach(Match m in Regex.Matches(data,"\"path\"\\s*:\\s*\"[^\"\\r\\n]*/([A-Za-z0-9.+_-]+)\\.installer\\.yaml\""))
@@ -29,12 +29,17 @@ public static partial class PM {
  public static void DownloadIndex(string letter,Action<string> progress){
   string baseUrl="https://api.github.com/repos/microsoft/winget-pkgs/";
   Check(Regex.IsMatch(letter,@"\A[a-z0-9*]\z"),"Seleziona un’iniziale valida.");
+  SafeFolder(CatalogDir,true);
   var dirs=Parse<Dictionary<string,object>[]>(Text("index",baseUrl+"contents/manifests"));
-  var all=new HashSet<string>(Index(),StringComparer.OrdinalIgnoreCase);
+  var all=new HashSet<string>(PublicIds(),StringComparer.OrdinalIgnoreCase);
   int complete=0,partial=0;
   foreach(var d in dirs){
    string name=(string)d["name"];if((string)d["type"]!="dir"||letter!="*"&&!name.Equals(letter,StringComparison.OrdinalIgnoreCase))continue;
+   if(!Regex.IsMatch(name,@"\A[a-z0-9]\z"))continue;
+   string marker=Path.Combine(CatalogDir,"Gruppo-"+name+".txt");
    string sha=(string)d["sha"];Check(Regex.IsMatch(sha,"^[0-9a-f]{40}$"),"Riferimento GitHub non valido");
+   if(File.Exists(marker))Plain(marker);
+   if(File.Exists(marker)&&File.Exists(Path.Combine(CatalogDir,"Indice.txt"))&&new FileInfo(marker).Length<=64&&File.ReadAllText(marker)==sha){complete++;continue;}
    progress("Catalogo • lettera "+name+" • "+all.Count+" identificativi");
    using(var ms=new MemoryStream()){
     Fetch("index",baseUrl+"git/trees/"+sha+"?recursive=1",ms,40000000);
@@ -44,10 +49,12 @@ public static partial class PM {
     all.UnionWith(ids);
     if(Regex.IsMatch(data,"\"truncated\"\\s*:\\s*true")){partial++;progress("Risposta parziale per "+name);}
     else complete++;
-    Put(IndexFile,String.Join("\r\n",all.OrderBy(x=>x)));
+    SafeFolder(CatalogDir,true);
+    Put(Path.Combine(CatalogDir,"Indice.txt"),String.Join("\r\n",all.OrderBy(x=>x)));
+    if(!Regex.IsMatch(data,"\"truncated\"\\s*:\\s*true"))Put(Path.Combine(CatalogDir,"Gruppo-"+name+".txt"),sha);
    }
   }
-  Check(complete+partial>0,"Nessun indice recuperato. Usa ID manuale o altra lettera.");
+  Check(complete+partial>0,"Nessun indice recuperato. Controlla Registro oppure usa Cerca e associa.");
   progress("Catalogo • gruppi completi "+complete+", parziali "+partial+" • "+all.Count+" ID. Possono restare nomi storici.");
  }
  static string Clean(string s){return Regex.Replace(s.ToLowerInvariant(),@"[^a-z0-9+]","");}
@@ -60,31 +67,120 @@ public static partial class PM {
   }).OrderByDescending(id=>vendor.Contains(Clean(id.Split('.')[0]))).FirstOrDefault()??"";
  }
 }
+public static partial class PM{
+ public static List<string> PublicIds(){
+  string path=Path.Combine(CatalogDir,"Indice.txt");
+  if(!File.Exists(path))return new List<string>();
+  SafeFolder(CatalogDir,false);Plain(path);Check(new FileInfo(path).Length<8000000,"Indice pubblico troppo grande.");
+  return File.ReadAllLines(path).Where(CatalogId).Take(100000).ToList();
+ }
+ public static string StrongMatch(App a,List<string> ids){
+  string vendor=Clean(a.Vendor),name=Clean(Regex.Replace(a.Name,@"\b\d+(\.\d+)+\b",""));
+  if(vendor.Length<3||name.Length<4)return "";
+  var possible=ids.Where(id=>CatalogId(id)&&Clean(id.Split('.')[0])==vendor&&(Clean(id.Split('.').Last())==name||Clean(id)==name)).Distinct().Take(2).ToList();
+  return possible.Count==1?possible[0]:"";
+ }
+ public static Dictionary<string,VersionNote> ReadPublicVersions(string dir){
+  var file=Path.Combine(dir,"Versioni.json");
+  if(!File.Exists(file))return new Dictionary<string,VersionNote>();
+  SafeFolder(dir,false);Plain(file);
+  return Read<Dictionary<string,VersionNote>>(file).Where(x=>IDs.Contains(x.Key)&&x.Value!=null&&Num(x.Value.Version)&&x.Value.Time>0&&x.Value.Time<=ApiBudget.Seconds()).ToDictionary(x=>x.Key,x=>x.Value);
+ }
+ public static string SharedFile{get{return Path.Combine(CatalogDir,"Associazioni.json");}}
+ public static Dictionary<string,string> SharedLinks(){
+  if(!File.Exists(SharedFile))return new Dictionary<string,string>();
+  SafeFolder(CatalogDir,false);Plain(SharedFile);
+  return Read<Dictionary<string,string>>(SharedFile).Where(k=>Regex.IsMatch(k.Key,"^[A-F0-9]{64}$")&&CatalogId(k.Value)).ToDictionary(x=>x.Key,x=>x.Value);
+ }
+}
 public partial class Dashboard {
- ListView cat=Grid(false,"Software:275","Installata:120","Identificativo:270","Catalogo:140","Stato:390");
- ComboBox letters=new ComboBox{Width=55,DropDownStyle=ComboBoxStyle.DropDownList};
+ ListView cat=Grid(false,"Prodotto:244","Installata:110","Identificativo:246","Catalogo:115","Stato:355");
+ TextBox findCatalog=new TextBox{Width=150,AccessibleName="Cerca prodotto o ID"};
+ CheckBox unknown=new CheckBox{AutoSize=true,Text="Software da identificare"};
+ Label quotaLabel=FieldCaption("");
  Dictionary<string,string> mapping=new Dictionary<string,string>();
  List<string> ids=new List<string>();
  void CatalogPage(){
-  var b=Page("Catalogo",cat,"Associazioni di sola consultazione. Scegli l’iniziale dell’editore o * per l’indice GitHub. I suggerimenti sono locali. Nessun comando di terzi viene eseguito.");
-  letters.Items.AddRange("*abcdefghijklmnopqrstuvwxyz0123456789".Select(x=>(object)x.ToString()).ToArray());letters.SelectedIndex=1;b.Controls.Add(FieldCaption("Iniziale editore"));b.Controls.Add(letters);
-  ButtonFor(b,"Aggiorna indice",()=>{Require();string k=(string)letters.SelectedItem;if(k=="*"&&!Ask("L’indice esteso può richiedere centinaia di MB di traffico e tempo. Continuare?"))return;RunJob(()=>{using(PM.Lock()){PM.Free();PM.DownloadIndex(k,Write);}},RenderCatalog);});
-  ButtonFor(b,"Cerca e associa",Link);ButtonFor(b,"Rimuovi associazione",()=>{Require();var a=CatSelection();using(PM.Lock()){PM.Free();var links=PM.Links();links.Remove(PM.MapId(a));PM.Put(PM.MapFile,PM.Json(links));}RenderCatalog();});
-  ButtonFor(b,"Controlla associati",SearchLinked);
-  ButtonFor(b,"Apri scheda su GitHub",()=>{var a=CatSelection();string id;PM.Check(mapping.TryGetValue(PM.MapId(a),out id)&&PM.CatalogId(id),"Prima conferma l’associazione.");Process.Start("https://github.com/microsoft/winget-pkgs/tree/master/manifests/"+id.Substring(0,1).ToLowerInvariant()+"/"+id.Replace(".","/").Replace("+","%2B"));});
+  var bar=Page("Catalogo",cat,"Cerca un prodotto e aggiungilo alla selezione in Archivio. I prodotti senza profilo si possono solo monitorare. Le versioni online vengono riutilizzate per un’ora.");
+  bar.Controls.Add(FieldCaption("Cerca"));bar.Controls.Add(findCatalog);bar.Controls.Add(unknown);bar.Controls.Add(quotaLabel);
+  ButtonFor(bar,"Aggiungi all’archivio",()=>{
+   Require();var a=CatSelection();PM.Check(!unknown.Checked&&a.Id!=""&&!PM.LocalVendor(a.Id),"Seleziona un prodotto con profilo scaricabile nel catalogo principale.");
+   fullRepo.Checked=true;tabs.SelectedIndex=4;
+   foreach(ListViewItem it in repo.Items)if((string)it.Tag==PM.Product(a.Id)){it.Checked=true;it.Selected=true;it.EnsureVisible();}
+   Write("Prodotto selezionato. Controlla le spunte e scegli Scarica selezionati.");
+  });
+  ButtonFor(bar,"Identifica software",()=>{Require();findCatalog.Clear();unknown.Checked=true;RenderCatalog();SearchLinked(true);});
+  ButtonFor(bar,"Aggiorna indice",()=>{
+   Require();if(!Ask("Aggiornare l’indice pubblico? Il primo download può richiedere centinaia di MB. I gruppi completi e invariati vengono riutilizzati."))return;
+   RunJob(()=>{using(PM.Lock()){PM.Free();PM.DownloadIndex("*",Write);}},RenderCatalog);
+  });
+  ButtonFor(bar,"Cerca e associa",Link);
+  ButtonFor(bar,"Rimuovi associazione",()=>{
+   Require();var a=CatSelection();PM.Check(unknown.Checked,"Attiva Software da identificare.");
+   using(PM.Lock()){PM.Free();var links=PM.Links();links.Remove(PM.MapId(a));PM.Put(PM.MapFile,PM.Json(links));var shared=PM.SharedLinks();if(shared.Remove(PM.MapId(a)))PM.Put(PM.SharedFile,PM.Json(shared));}RenderCatalog();
+  });
+  ButtonFor(bar,"Controlla associati",()=>{Require();findCatalog.Clear();unknown.Checked=true;RenderCatalog();SearchLinked(false);});
+  ButtonFor(bar,"Apri scheda su GitHub",()=>{
+   var a=CatSelection();string id=cat.SelectedItems[0].SubItems[2].Text;
+   PM.Check(!offline.Checked&&PM.CatalogId(id)&&!PM.LocalVendor(id),"Seleziona una voce con ID disponibile online.");
+   Process.Start("https://github.com/microsoft/winget-pkgs/tree/master/manifests/"+id.Substring(0,1).ToLowerInvariant()+"/"+id.Replace(".","/").Replace("+","%2B"));
+  });
+  findCatalog.TextChanged+=(s,e)=>RenderCatalog();unknown.CheckedChanged+=(s,e)=>RenderCatalog();
  }
- App CatSelection(){PM.Check(cat.SelectedItems.Count==1,"Seleziona un’applicazione.");return (App)cat.SelectedItems[0].Tag;}
+ App CatSelection(){PM.Check(cat.SelectedItems.Count==1,"Seleziona una riga.");return (App)cat.SelectedItems[0].Tag;}
  void RenderCatalog(){
-  cat.Items.Clear();if(!ready)return;
-  mapping=PM.Links();ids=PM.Index();
-  foreach(var a in inventory.Where(x=>x.Id==""||PM.LocalVendor(x.Id))){
-   string id;bool linked=mapping.TryGetValue(PM.MapId(a),out id)&&PM.CatalogId(id);
-   if(!linked)id=PM.Suggest(a,ids);
-   Row(cat,a,a.Name,a.Version,id,"",linked?"Associazione salvata":id==""?"ID da indicare":"Suggerimento • verificare editore e canale");
-  }
+  cat.BeginUpdate();
+  try{
+   cat.Items.Clear();if(!ready)return;
+   quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();
+   mapping=PM.Links();
+   try{ids=PM.Index();foreach(var pair in PM.SharedLinks())if(!mapping.ContainsKey(pair.Key))mapping.Add(pair.Key,pair.Value);}
+   catch(Exception x){ids=PM.IDs.ToList();Write("Indice non leggibile. "+PM.Err(x));}
+   var versions=PM.KnownVersions();
+   try{foreach(var item in PM.ReadPublicVersions(PM.CatalogDir))if(!versions.ContainsKey(item.Key)||item.Value.Time>versions[item.Key].Time)versions[item.Key]=item.Value;}
+   catch(Exception e){Write("Versioni portatili non disponibili • "+PM.Err(e));}
+   string query=findCatalog.Text.Trim();
+   Func<string,bool> match=s=>s.IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0;
+   if(!unknown.Checked){
+    foreach(var g in PM.IDs.GroupBy(PM.Product).OrderBy(g=>g.Key)){
+     if(!match(g.Key)&&!g.Any(match))continue;
+     var a=new App{Id=g.First(),Name=g.Key};
+     var vers=g.Where(versions.ContainsKey).Select(id=>versions[id].Version).Distinct();
+     var current=inventory.Where(x=>g.Contains(x.Id)).Select(x=>x.Version).Distinct();
+     Row(cat,a,g.Key,String.Join(", ",current),a.Id,String.Join(", ",vers),PM.LocalVendor(a.Id)?"Pacchetto fornito dal tecnico":PM.Advanced(a.Id)?"Con conferma":"Profilo scaricabile");
+    }
+    if(query.Length>=2)foreach(string id in ids.Where(x=>!PM.IDs.Contains(x)&&match(x)).Take(300)){
+     Row(cat,new App{Id=id,Name=id},id,"",id,versions.ContainsKey(id)?versions[id].Version:"","Solo monitoraggio");
+    }
+   }else foreach(var a in inventory.Where(x=>x.Id==""||PM.LocalVendor(x.Id))){
+    string id;bool linked=mapping.TryGetValue(PM.MapId(a),out id)&&PM.CatalogId(id);
+    if(!linked)id=PM.Suggest(a,ids);
+    if(!match(a.Name)&&!match(a.Vendor)&&!match(id))continue;
+    Row(cat,a,a.Name,a.Version,id,linked&&versions.ContainsKey(id)?versions[id].Version:"",linked?"Associazione salvata":id==""?"Da identificare":"Suggerimento da confermare");
+   }
+  }finally{cat.EndUpdate();}
+ }
+ void ExportPublic(string target){
+  PM.SafeFolder(target,true);PM.Put(Path.Combine(target,"Indice.txt"),String.Join("\r\n",PM.Index()));
+  PM.Put(Path.Combine(target,"Versioni.json"),PM.Json(PM.ReadPublicVersions(PM.CatalogDir)));
+  PM.Put(Path.Combine(target,"Associazioni.json"),PM.Json(PM.SharedLinks()));
+ }
+ void ImportPublic(string dir){
+  var index=Path.Combine(dir,"Indice.txt");if(!File.Exists(index))return;
+  PM.SafeFolder(dir,false);PM.Plain(index);PM.Check(new FileInfo(index).Length<8000000,"Indice eccessivo.");
+  var names=PM.PublicIds().Concat(File.ReadAllLines(index).Where(PM.CatalogId)).Distinct().Take(100000);
+  PM.SafeFolder(PM.CatalogDir,true);PM.Put(Path.Combine(PM.CatalogDir,"Indice.txt"),String.Join("\r\n",names));
+  var versions=PM.ReadPublicVersions(PM.CatalogDir);
+  foreach(var item in PM.ReadPublicVersions(dir))if(!versions.ContainsKey(item.Key)||item.Value.Time>versions[item.Key].Time)versions[item.Key]=item.Value;
+  PM.Put(Path.Combine(PM.CatalogDir,"Versioni.json"),PM.Json(versions));
+  var links=Path.Combine(dir,"Associazioni.json");if(!File.Exists(links))return;
+  PM.Plain(links);var old=PM.SharedLinks();
+  foreach(var pair in PM.Read<Dictionary<string,string>>(links))
+   if(Regex.IsMatch(pair.Key,"^[A-F0-9]{64}$")&&PM.CatalogId(pair.Value)&&!old.ContainsKey(pair.Key))old.Add(pair.Key,pair.Value);
+  PM.Put(PM.SharedFile,PM.Json(old));
  }
  void Link(){
-  Require();var a=CatSelection();
+  Require();PM.Check(unknown.Checked,"Attiva Software da identificare e seleziona un programma.");var a=CatSelection();
   using(var f=new Form{Size=new Size(780,480),Text="Solo verifica versioni • "+a.Name+" • "+a.Vendor,Font=Font,StartPosition=FormStartPosition.CenterParent}){
    var field=new TextBox{Dock=DockStyle.Top};var results=new ListBox{Dock=DockStyle.Fill};
    field.TextChanged+=(s,e)=>{results.Items.Clear();results.Items.AddRange(ids.Where(x=>x.IndexOf(field.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0).Take(350).Cast<object>().ToArray());};
@@ -96,24 +192,37 @@ public partial class Dashboard {
     string id=results.SelectedItem==null?field.Text.Trim():(string)results.SelectedItem;
     PM.Check(PM.CatalogId(id),"Formato previsto Editore.Prodotto");
     if(!Ask("Associare "+a.Name+" a "+id+" per le ricerche di sola lettura?"))return;
-    using(PM.Lock()){PM.Free();var links=PM.Links();links[PM.MapId(a)]=id;PM.Put(PM.MapFile,PM.Json(links));}f.Close();
+    using(PM.Lock()){PM.Free();var links=PM.Links();links[PM.MapId(a)]=id;PM.Put(PM.MapFile,PM.Json(links));if(Ask("Conservare questa associazione anche nel catalogo portatile? Saranno condivisi l’ID pubblico e l’impronta di nome, editore e architettura.")){PM.SafeFolder(PM.CatalogDir,true);var shared=PM.SharedLinks();shared[PM.MapId(a)]=id;PM.Put(PM.SharedFile,PM.Json(shared));}}f.Close();
    });
    f.Controls.Add(results);f.Controls.Add(field);f.Controls.Add(bar);f.ShowDialog(this);RenderCatalog();
   }
  }
- void SearchLinked(){
-  Require();
-  var list=cat.Items.Cast<ListViewItem>().Where(x=>mapping.ContainsKey(PM.MapId((App)x.Tag))).ToList();
-  PM.Check(list.Count>0,"Conferma prima gli abbinamenti.");
-  var names=list.Select(x=>mapping[PM.MapId((App)x.Tag)]).Distinct().ToList();
-  var versions=new Dictionary<string,string>();
-  RunJob(()=>{foreach(var id in names)try{versions[id]=PM.Latest(id);}catch(Exception e){Write(id+" • "+PM.Err(e));}},()=>{
-   foreach(var row in list){
-    var a=(App)row.Tag;string v;
-    if(!versions.TryGetValue(mapping[PM.MapId(a)],out v)){row.SubItems[4].Text="Vedi Registro";continue;}
-    row.SubItems[3].Text=v;row.SubItems[4].Text=!PM.Num(a.Version)?"Confronto manuale":PM.Ver(v)>PM.Ver(a.Version)?"Più recente • verificare manualmente":"Nessuna più recente nel catalogo";
+ void SearchLinked(bool discover){
+  var rows=cat.Items.Cast<ListViewItem>().ToList();
+  var jobs=new Dictionary<ListViewItem,string>();
+  foreach(var row in rows){
+   var app=(App)row.Tag;string id;
+   if(!mapping.TryGetValue(PM.MapId(app),out id)&&discover)id=PM.StrongMatch(app,ids);
+   if(PM.CatalogId(id))jobs[row]=id;
+  }
+  if(jobs.Count==0){Info("Nessuna corrispondenza certa. Verifica i suggerimenti con Cerca e associa oppure aggiorna l’indice.");return;}
+  bool local=offline.Checked;var result=new Dictionary<string,string>();
+  RunJob(()=>{
+   var known=PM.KnownVersions();
+   foreach(var id in jobs.Values.Distinct()){
+    try{
+     if(!local)result[id]=PM.Latest(id);
+     else if(known.ContainsKey(id))result[id]=known[id].Version;
+     else{var item=portable.Where(x=>x.Id==id).OrderByDescending(x=>PM.Ver(x.Version)).FirstOrDefault();if(item!=null)result[id]=item.Version;}
+    }catch(Exception e){Write(id+" • "+PM.Err(e));}
    }
-   RefreshSort(cat);Write("Controllati "+versions.Count+" abbinamenti diversi su "+names.Count);
+  },()=>{
+   foreach(var job in jobs){
+    var row=job.Key;var app=(App)row.Tag;string v;row.SubItems[2].Text=job.Value;
+    if(!result.TryGetValue(job.Value,out v)){row.SubItems[4].Text=local?"Dati locali assenti":"Vedi Registro";continue;}
+    row.SubItems[3].Text=v;row.SubItems[4].Text=(local?"Locale • ":"")+(!PM.Num(app.Version)?"Confronto manuale":PM.Ver(v)>PM.Ver(app.Version)?"Più recente • verifica manuale":"Nessuna più recente");
+   }
+   RefreshSort(cat);Write("Confrontati "+result.Count+" identificativi. Le corrispondenze automatiche valgono per la sola consultazione.");
   });
  }
 }

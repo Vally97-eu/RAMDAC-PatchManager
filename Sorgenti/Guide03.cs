@@ -14,6 +14,7 @@ public partial class Dashboard {
  {"Verifica riavvio","Mostra perché Windows chiede il riavvio, le eventuali KB e i file in attesa. Non riavvia."},
  {"Genera report","Salva inventario, richieste di riavvio e offerte Windows in Cronologia. Per le versioni delle app usa Applicazioni."},
  {"Controlla backup Acronis","Legge una risposta JSON o l’API del cliente. Controlla anche destinazioni e attività nella console."},
+ {"Esporta configurazione","Salva orari, riserva ed esclusioni nella cartella Configurazioni. Non copia gli interventi."},
  {"Importa configurazione","Sostituisce orari proposti, esclusioni e spazio minimo con quelli del file JSON. Chiede conferma."},
  {"Annulla intervento","Nessun intervento in attesa da annullare."},
  {"Cerca aggiornamenti","Legge le patch dalla sorgente configurata. Non installa."},
@@ -27,7 +28,15 @@ public partial class Dashboard {
  {"Anteprima piano","Mostra selezione e orari previsti. Non installa."},
  {"Installa ora senza riavvio","Prepara i file. Prima di installare chiede conferma."},
  {"Programma intervento","Prepara i file e chiede conferma per gli orari scelti."},
- {"Scegli disco","Cambia la destinazione. Le copie presenti restano dove sono."},
+ {"Scegli disco","Cambia solo la cache protetta usata per installare."},
+ {"Dettagli tecnici","Mostra varianti, formato e architettura del prodotto."},
+ {"Aggiorna archivio","Ricerca le novità di tutti i prodotti archiviati."},
+ {"Verifica integrità","Verifica le copie e mostra l’impronta da trasferire."},
+ {"Gestisci spazio","Mostra spazio usato e propone copie obsolete da eliminare."},
+ {"Esporta archivio","Copia installer e catalogo senza report e piani."},
+ {"Importa archivio","Controlla Indice.json e integra le copie verificate."},
+ {"Aggiungi all’archivio","Seleziona il prodotto. Poi scegli Scarica selezionati."},
+ {"Identifica software","Cerca le app senza profilo e confronta gli abbinamenti certi."},
  {"Seleziona compatibili","Spunta le app compatibili. Dopo Cerca online, solo le novità."},
  {"Scarica selezionati","Salva e verifica i pacchetti. Non avvia l’installazione."},
  {"Esporta","Copia i file spuntati. Conserva l’impronta a parte."},
@@ -42,11 +51,11 @@ public partial class Dashboard {
  {"Leggi cronologia","Mostra fino a 2.000 operazioni di Windows Update."},
  {"Motivo riavvio","Mostra le KB che chiedono il riavvio. Non riavvia."},
  {"Ultimo cumulativo","Cerca l’ultima patch cumulativa di sistema riuscita."},
- {"Aggiorna indice","Scarica il catalogo per iniziale. * richiede più traffico."},
+ {"Aggiorna indice","Scarica i gruppi nuovi o cambiati. Può richiedere tempo."},
  {"Cerca e associa","Salva il collegamento tra software e voce del catalogo."},
  {"Rimuovi associazione","Scollega la voce del catalogo. Il software resta installato."},
  {"Controlla associati","Confronta le versioni sul catalogo. Non installa nulla."},
- {"Apri scheda su GitHub","Apre nel browser la scheda del pacchetto associato."}
+ {"Apri scheda su GitHub","Apre nel browser il riferimento pubblico del prodotto."}
  };
  class Guide {
   public TabPage Page;public FlowLayoutPanel Bar;public string Tip;
@@ -73,6 +82,11 @@ public partial class Dashboard {
   ButtonFor(b,"Genera report",()=>{Require();RunJob(()=>PM.Audit(),()=>{RefreshHistory();tabs.SelectedIndex=5;Write("Analisi salvata. Seleziona la sessione e apri la cartella.");});});
   ButtonFor(b,"Controlla backup Acronis",CheckBackup);
   ButtonFor(b,"Importa configurazione",ImportProfile);
+  ButtonFor(b,"Esporta configurazione",()=>{
+   Require();string dir=Path.Combine(PM.Home04,"Configurazioni");PM.SafeFolder(dir,true);
+   var path=Path.Combine(dir,"Profilo-"+PM.NewId()+".json");
+   PM.Put(path,PM.Json(PM.Prefs()));Info("Profilo salvato in "+path);
+  });
   cancelJob=ButtonFor(b,"Annulla intervento",()=>{
    Require();string id=cancelId,state=cancelState;
    if(Ask(cancelWhy.Text+"\r\n\r\nConfermi per "+id+"?")){PM.Cancel(id,state);RefreshHost();}
@@ -94,7 +108,7 @@ public partial class Dashboard {
  }
  static Color KindColor(string text){
   if(text=="Annulla intervento"||text=="Installa ora senza riavvio"||text=="Programma intervento")return Color.FromArgb(152,63,29);
-  if(text.StartsWith("Scarica")||text.StartsWith("Importa")||text=="Esporta"||text=="Aggiorna indice"||text=="Scegli disco"||text=="Genera report"||text=="Apri cartella"||text=="Diagnostica ZIP"||text=="Cerca e associa"||text=="Rimuovi associazione"||text=="Conferma / segnala problemi"||text=="Gestisci sospensioni")return Teal;
+  if(text.StartsWith("Scarica")||text.StartsWith("Importa")||text.StartsWith("Esporta")||text=="Aggiorna archivio"||text=="Gestisci spazio"||text=="Aggiorna indice"||text=="Scegli disco"||text=="Genera report"||text=="Apri cartella"||text=="Diagnostica ZIP"||text=="Cerca e associa"||text=="Rimuovi associazione"||text=="Conferma / segnala problemi"||text=="Gestisci sospensioni")return Teal;
   return Color.FromArgb(33,79,111);
  }
  public static string Step(int n){
@@ -169,7 +183,7 @@ public partial class Dashboard {
      }
     }
     int total=compact.Checked?y+h+18:y+3;
-    if(!server)pad.Height=Math.Min(total,Math.Max(h*3+12,pg.ClientSize.Height*41/100));
+    if(!server)pad.Height=Math.Min(total,Math.Max(h*3+12,pg.ClientSize.Height*(buttons.Length>=9?49:41)/100));
     pad.AutoScrollMinSize=new Size(0,total);
    }finally{pad.ResumeLayout(true);changing=false;}
   };

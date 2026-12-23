@@ -40,9 +40,9 @@ public static partial class PM {
   for(int n=0;n<5;n++){
    Check(Trusted(id,u,n>0),"Origine o reindirizzamento rifiutato per "+id+" • "+u.Host+(id=="index"?" "+u.AbsolutePath:"")+". Controlla la sorgente senza disattivare le verifiche.");
    var req=(HttpWebRequest)WebRequest.Create(u);
-   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/0.3";req.Timeout=30000;req.ReadWriteTimeout=45000;
+   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/0.4";req.Timeout=30000;req.ReadWriteTimeout=45000;
    req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
-   using(var res=(HttpWebResponse)req.GetResponse()){
+   using(var res=Response04(req)){
     if((int)res.StatusCode>=300&&(int)res.StatusCode<400){u=new Uri(u,res.Headers["Location"]);continue;}
     Check(res.StatusCode==HttpStatusCode.OK,"Risposta HTTP non valida.");Check(res.ContentLength<=limit,"Download da "+res.ContentLength/1048576+" MB oltre il budget di "+limit/1048576+" MB. Verificare quota e spazio libero.");
     using(var input=res.GetResponseStream()){
@@ -58,7 +58,7 @@ public static partial class PM {
   Check(CatalogId(id),"Identificativo catalogo non valido");
   return id.Substring(0,1).ToLowerInvariant()+"/"+id.Replace(".","/").Replace("+","%2B");
  }
- public static string Latest(string id){
+ static string RemoteLatest(string id){
   Check(!LocalVendor(id),"Serve un installer approvato dal produttore");
   if(Mozilla(id)){
    string info=TextMozilla();
@@ -72,7 +72,7 @@ public static partial class PM {
   var versions=dirs.Where(d=>(string)d["type"]=="dir").Select(d=>(string)d["name"]).Where(Num).OrderByDescending(Ver).ToList();
   Check(versions.Count>0,"Nessuna versione stabile riconosciuta");return versions.First();
  }
- static string TextMozilla(){return Text("mozdata","https://product-details.mozilla.org/1.0/firefox_versions.json");}
+ static string TextMozilla(){return Once("mozdata","https://product-details.mozilla.org/1.0/firefox_versions.json");}
  static string Field(string text,string field){
   var m=Regex.Matches(text,@"(?m)^[ \t]*(?:-[ \t]+)?"+field+@":[ \t]*([^\r\n]+)");
   return m.Count==1?m[0].Groups[1].Value.Trim().Trim('"','\''):"";
@@ -103,14 +103,14 @@ public static partial class PM {
    string v=version+(id.EndsWith(".ESR")?"esr":"");
    string root="https://archive.mozilla.org/pub/firefox/releases/"+v+"/";
    string suffix=(arch=="x64"?"win64":"win32")+"/"+lang+"/Firefox Setup "+v+"."+type;
-   string sum=Text(id,root+"SHA256SUMS");
+   string sum=Once(id,root+"SHA256SUMS");
    var m=Regex.Match(sum,@"(?m)^([a-fA-F0-9]{64})[ \t]+\*?"+Regex.Escape(suffix)+@"\r?$");
    Check(m.Success,"Checksum ufficiale Firefox non trovato.");
    var p=new Package{Id=id,Version=version,Lang=lang,Arch=arch,Type=type,Url=root+suffix.Replace(" ","%20"),Hash=m.Groups[1].Value.ToUpperInvariant()};
    Validate(p);return p;
   }
   string path=Relative(id)+"/"+version+"/"+id.Replace("+","%2B")+".installer.yaml";
-  return FromYaml(Text("index","https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/"+path),id,arch,version,type);
+  return FromYaml(Once("index","https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/"+path),id,arch,version,type);
  }
  public static void Validate(Package p){
   Check(IDs.Contains(p.Id)&&Num(p.Version)&&(p.Arch=="x86"||p.Arch=="x64")&&(Mozilla(p.Id)?p.Lang=="it"||p.Lang=="en-US":p.Lang=="")&&
@@ -207,7 +207,7 @@ public static partial class PM {
    Margin(j);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
    using(var proc=Process.Start(new ProcessStartInfo(exe,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Repo})){
     Check(proc.WaitForExit(1800000),"Tempo installer superato. Processo non terminato forzatamente. Controllarlo manualmente.");
-    Check(proc.ExitCode==0||proc.ExitCode==3010,"Installer "+a.Name+" codice "+proc.ExitCode);
+    Check(proc.ExitCode==0||proc.ExitCode==3010,"Installer "+a.Name+" codice "+proc.ExitCode+" • "+InstallerHint(p.Type,proc.ExitCode));
     j.Need|=proc.ExitCode==3010;if(proc.ExitCode==3010)log.Warn("Riavvio",p.Id+" "+p.Version+" ha richiesto il riavvio (3010).");
    }
    App after=Inventory().SingleOrDefault(x=>x.Code==a.Code&&Ver(x.Version)==Ver(p.Version));

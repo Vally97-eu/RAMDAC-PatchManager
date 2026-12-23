@@ -30,3 +30,10 @@ Prima, tre interpretazioni tra Jobs, Interface e Core. Dopo, Outcome e un solo c
 
 Per ripetere la verifica in questa sandbox si è usato il parametro di processo -ExecutionPolicy Bypass sul solo script locale ispezionato. Per le istruzioni ordinarie vedere TESTING.md. Per la consultazione manuale usare /esempio senza elevazione. Controllare che il filtro non classifichi come errore il messaggio informativo.
 
+
+## Ripresa 1C · bfa5dd5bdf8d80086929789843fff9d134ec608c
+
+T10 superato con Verify.ps1 -Version 0.6.0-alpha.1 -Package. Build console, grafico e grafico estratto hanno restituito 0 con 385 prove ciascuno (13,088 s, 13,331 s, 21,413 s). Versione 0.6.0-alpha.1, file e assembly 0.6.0.1 Amd64. Profilo letto e validato. Cinque file verificati con manifest, estrazione in Releases/test-06c58ad1bde6/Prova unità locale.
+
+ZIP locale `Releases/0.6.0-alpha.1/RAMDAC-PatchManager-0.6.0-alpha.1.zip`, SHA-256 `84C35688D6FAE7DBFC61A2322902330A05C4745045A7096CC80FB73BF243ED0B`. Prossima operazione 2A, inventario in sola lettura.
+

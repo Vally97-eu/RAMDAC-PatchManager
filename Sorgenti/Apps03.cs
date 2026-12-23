@@ -10,7 +10,7 @@ public partial class Dashboard {
  CheckBox onlyNew=new CheckBox{Text="Solo aggiornamenti disponibili",AutoSize=true};
  Label appCounts=new Label{AutoSize=true,ForeColor=Navy,Padding=new Padding(8,4,0,0)};
  TextBox detail=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Bottom,Height=57,BackColor=Color.FromArgb(238,245,248),ForeColor=Navy,ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.None,AccessibleName="Azione consigliata"};
- HashSet<App> picked=new HashSet<App>();
+ HashSet<App> picked {get{return draft06.Applications;}}
  bool drawingApps,onlineChecked;
  CheckBox fullRepo=new CheckBox{Text="Mostra catalogo completo (anche per altri server)",AutoSize=true};
  public static bool CompatibleRow(IEnumerable<App> all,App profile){

@@ -19,6 +19,10 @@ public static partial class PM {
    ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
    ServicePointManager.CheckCertificateRevocationList=true;
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+   if(args.Length==1&&args[0]=="/anteprima"){
+    Testing=true;Root=Path.Combine(Path.GetTempPath(),"RPM-Test-"+Guid.NewGuid().ToString("N"));
+    Application.Run(new Dashboard(true));return 0;
+   }
    if(args.Length==1&&args[0]=="/esempio"){Testing=true;Root=Path.Combine(Path.GetTempPath(),"RPM-Test-"+Guid.NewGuid().ToString("N"));Results(Tests.Sample());return 0;}
    if(args.Length==1&&args[0]=="/test"){Tests.RunAll();return 0;}
    if(args.Length==1&&args[0]=="/audit"){Init();Audit();return 0;}
@@ -124,19 +128,27 @@ public partial class Dashboard:Form {
  FlowLayoutPanel Page(string name,Control grid,string tip){
   var pg=new TabPage(name){BackColor=Color.White};var b=Bar();pg.Controls.Add(grid);pg.Controls.Add(b);tabs.TabPages.Add(pg);guides.Add(new Guide(pg,b,tip));return b;
  }
- public Dashboard(){
-  Text="RAMDAC   /   Server Patch Manager     •     "+Release.Name+"   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
+ public Dashboard():this(false){}
+ internal Dashboard(bool demo){
+  Text="RAMDAC   /   Server Patch Manager     •     "+Release.Name+"   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(480,340);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
   head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
   Controls.Add(tabs);Controls.Add(status);status.DoubleClick+=(s,e)=>{if(watching05!=null)Show05(watching05);};head.Visible=false;Controls.Add(head);
+  string file=PM.Testing&&!demo?null:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RAMDAC-PM","Vista.txt");
+  if(demo){
+   InitGuide06(true,file);ReadInventory06();
+   Shown+=(s,e)=>FitWindow();
+   status.Text="Simulazione isolata · nessuna azione reale";
+   return;
+  }
   ServerPage();
   FlowLayoutPanel b;
-  b=Page("Windows",patches,"Usa la sorgente Windows configurata. Solo aggiornamenti assegnati di sicurezza, critici e definizioni. SQL richiede una selezione esplicita. Scorri a destra per i motivi di esclusione.");
+  b=Page("Windows",patches,"Usa la sorgente Windows configurata. Solo aggiornamenti assegnati di sicurezza, critici e definizioni. SQL richiede una selezione esplicita. Ctrl+D mostra i dettagli.");
   ButtonFor(b,"Cerca aggiornamenti",SearchWU);ButtonFor(b,"Seleziona patch Windows",()=>{foreach(ListViewItem it in patches.Items){var p=(Patch)it.Tag;it.Checked=p.Allowed&&p.Group=="Windows";}if(patches.CheckedItems.Count==0)Info("Nessuna patch Windows selezionabile. Usa Cerca aggiornamenti e controlla i motivi di esclusione.");});ButtonFor(b,"Deseleziona",()=>ClearChecked(patches));
   patches.ItemCheck+=(s,e)=>{if(!((Patch)patches.Items[e.Index].Tag).Allowed)e.NewValue=CheckState.Unchecked;};
   ApplicationsPage();
   SchedulePage();RepoPage();HistoryPage();
   b=Page("Registro",output,"Dettagli della finestra corrente. Le manutenzioni salvano anche TXT, HTML, JSON e log per area nella cronologia.");
-  ButtonFor(b,"Pulisci vista",()=>output.Clear());DiagnosticsPage();CatalogPage();GuidedTabs();
+  ButtonFor(b,"Pulisci vista",()=>output.Clear());DiagnosticsPage();CatalogPage();GuidedTabs();InitGuide06(false,file);
   Shown+=(s,e)=>{if(!PM.Testing){FitWindow();RefreshHost();}};
   FormClosing+=(s,e)=>{if(busy){e.Cancel=true;Info("Operazione in corso. Attendi prima di chiudere.");}};
   var timer=new System.Windows.Forms.Timer{Interval=15000};
@@ -145,7 +157,7 @@ public partial class Dashboard:Form {
    try{
     string id=last;var path=Path.Combine(PM.Folder(id),"finita");
     if(File.Exists(path)){
-     var j=PM.Read<Plan>(PM.Record(id));last="";ResetCancel();
+     var j=PM.Read<Plan>(PM.Record(id));last="";ResetCancel();ShowSession06(j);
      if(!File.Exists(PM.StateFile(j,"letto"))&&PM.Results(j))PM.Put(PM.StateFile(j,"letto"),DateTime.Now.ToString());
      RefreshHost();
     }else if(File.Exists(PM.Active)&&File.ReadAllText(PM.Active)==id){
@@ -161,7 +173,7 @@ public partial class Dashboard:Form {
   if(!PM.Testing)timer.Start();FormClosed+=(s,e)=>{timer.Stop();timer.Dispose();controls.Dispose();advice.Dispose();};
  }
  void ImportProfile(){
-  Require();var d=new OpenFileDialog{Filter="Profilo JSON|*.json"};if(d.ShowDialog()!=DialogResult.OK)return;
+  Require();var d=new OpenFileDialog{Filter="Profilo JSON|*.json"};if(d.ShowDialog(this)!=DialogResult.OK)return;
   var p=PM.Read<Settings>(d.FileName);p.Validate();
   if(!Ask("Applicare le preferenze su questo server? Ore "+p.Hour+":"+p.Minute.ToString("00")+" • riserva "+p.ReserveGB+" GB • esclusioni "+String.Join(", ",p.Exclude)))return;
   using(PM.Lock()){PM.Free();PM.Put(Path.Combine(PM.Root,"Profilo.json"),PM.Json(p));}
@@ -185,13 +197,17 @@ public partial class Dashboard:Form {
   output.AppendText(line+"\r\n");status.Text=watching05==null?batch05+line:"Doppio clic per avanzamento   /   "+line;
  }
  Log Live(string dir){return new Log(dir){Echo=Write};}
- async void RunJob(Action work,Action done){
-  if(busy)return;busy=true;tabs.Enabled=false;UseWaitCursor=watching05==null;if(watching05==null)status.Text="Operazione in corso…";
+ async void RunJob(Action work,Action done,Action<Exception> failed=null){
+  if(busy||demo06)return;busy=true;tabs.Enabled=false;guide06.Enabled=false;UseWaitCursor=watching05==null;if(watching05==null)status.Text="Operazione in corso…";
   try{await Task.Run(work);done();}
-  catch(Exception e){Write(PM.Err(e));Error(e);}
-  finally{if(batch05!=""){batch05="";status.Text="Esiti delle operazioni nel Registro.";}if(watching05!=null)Link05(null);if(ready)quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();tabs.Enabled=true;UseWaitCursor=false;busy=false;if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
+  catch(Exception e){if(failed!=null)failed(e);Write(PM.Err(e));Error(e);}
+  finally{if(batch05!=""){batch05="";status.Text="Esiti delle operazioni nel Registro.";}if(watching05!=null)Link05(null);if(ready)quotaLabel.Text=offline.Checked?"Modalità locale":PM.QuotaText();tabs.Enabled=true;guide06.Enabled=true;UseWaitCursor=false;busy=false;ShowInventory06();if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
  }
  void RefreshHost(){
+  if(demo06||busy)return;
+  ReadInventory06();
+  draft06.Invalidate();draft06.Updates.Clear();picked.Clear();
+  draft06.Windows="Windows · ricerca da avviare";draft06.Apps="Applicazioni · ricerca da avviare";
   last="";ResetCancel();offers.Clear();patches.Items.Clear();apps.Items.Clear();controls.Items.Clear();backup.Checked=false;good.Checked=false;
   ready=false;host=null;wu=null;diag=null;events.Items.Clear();rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;restart.Checked=false;
   RunJob(()=>{
@@ -199,8 +215,19 @@ public partial class Dashboard:Form {
     try{PM.Init();preferences=PM.Prefs();ready=true;}
     catch(Exception x){Write("Solo consultazione. Controlla la cartella operativa e il profilo. "+PM.Err(x));}
    }
-   inventory=PM.Inventory();host=PM.Inspect();
+   var inspection=Task.Run(()=>PM.Inspect());
+   var programs=Task.Run(()=>PM.Inventory());
+   try{
+    if(!Task.WaitAll(new Task[]{inspection,programs},12000))Write("Lettura operativa scaduta. Aggiorna i dati prima di creare il piano.");
+   }catch(AggregateException e){Write("Lettura operativa parziale. "+PM.Err(e.GetBaseException()));}
+   if(programs.Status==TaskStatus.RanToCompletion)inventory=programs.Result;
+   if(inspection.Status==TaskStatus.RanToCompletion)host=inspection.Result;
   },()=>{
+   if(host==null){
+    head.Text="Controlli operativi non disponibili. Vedi Registro. Consultazione e inventario indipendenti.";head.Visible=true;
+    if(ready){RefreshHistory();Restore06();FillRepo();}
+    return;
+   }
    head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
    Text="RAMDAC   /   Server Patch Manager "+Release.Name+"   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
    Row(controls,null,"Server",Environment.MachineName+" • "+(ready?"Amministratore":"Solo consultazione")+" • "+Release.Name);
@@ -234,7 +261,7 @@ public partial class Dashboard:Form {
      string id=File.ReadAllText(PM.Active);var j=PM.Read<Plan>(PM.Record(id));Row(controls,null,"Manutenzione aperta",id+" • "+j.State);
      if(j.User==PM.Sid)last=id;ShowCancel(j);BeginInvoke(new Action(ResumeIfNeeded));
     }else Row(controls,null,"Manutenzione aperta","Nessuna");
-    RefreshHistory();FillRepo();SyncLast();
+    RefreshHistory();FillRepo();SyncLast();Restore06();
     if(!asked&&!File.Exists(PM.Active)){
      asked=true;
      var pending=history.Items.Cast<ListViewItem>().Select(row=>(Plan)row.Tag).FirstOrDefault(p=>p.Review&&p.User==PM.Sid&&p.Changed.Any(y=>inventory.Any(a=>a.Code==y.Code&&a.Version==y.Version)));
@@ -246,17 +273,18 @@ public partial class Dashboard:Form {
   });
  }
  void SearchWU(){
-  Require();patches.Items.Clear();List<Patch> list=null;
+  Require();draft06.Updates.Clear();SourceStatus06(true,"ricerca in corso…");patches.Items.Clear();List<Patch> list=null;
   terms.Clear();RunJob(()=>{var map=new Dictionary<string,object>();list=PM.Scan(Live(null),map);foreach(var p in list.Where(x=>x.License!="")){dynamic u=map[p.Key];terms[p.License]=(string)u.EulaText;}},()=>{
    foreach(var p in list.OrderByDescending(x=>x.Allowed)){var it=Row(patches,p,p.Name,p.KB,p.Reason);it.ForeColor=p.Allowed?Teal:Color.DimGray;}
+   SourceStatus06(true,list.Count==0?"nessun aggiornamento":list.Count+" offerte, "+list.Count(x=>x.Allowed)+" ammesse");
    Write("Windows • "+list.Count+" offerte, "+list.Count(x=>x.Allowed)+" ammesse.");
-  });
+  },e=>SourceStatus06(true,"ricerca fallita · "+PM.Err(e)));
  }
  bool localOnly;
  void SearchApps(bool local){
   Require();
   if(local&&archiveProblem!=""){tabs.SelectedIndex=4;Info(archiveProblem);return;}
-  PM.Check(local||!offline.Checked,"È attiva la modalità locale.");offers.Clear();apps.Items.Clear();ResetFind();localOnly=local;
+  PM.Check(local||!offline.Checked,"È attiva la modalità locale.");offers.Clear();apps.Items.Clear();ResetFind();localOnly=local;SourceStatus06(false,"ricerca in corso…");
   RunJob(()=>{
    inventory=PM.Inventory();var r=PM.Rules();PM.BeginSearch();
    var sources=PM.LocalPackages();if(local)sources.AddRange(PM.PortableList());
@@ -271,6 +299,9 @@ public partial class Dashboard:Form {
      offers.Add(a.Code,pkg);a.Status="Aggiornamento disponibile";
     }catch(Exception e){a.Status="Errore • vedi Registro";Write(a.Name+" • "+PM.Err(e));}
    }
-  },()=>{onlineChecked=!local;RenderApps();FillRepo();Write(offers.Count+" offerte applicative • "+inventory.Count(x=>x.Status.StartsWith("Errore"))+" ricerche da verificare.");});
+  },()=>{onlineChecked=!local;RenderApps();FillRepo();
+   int errors=inventory.Count(x=>x.Status.StartsWith("Errore"));
+   SourceStatus06(false,(local?"archivio · ":"online · ")+(offers.Count==0&&errors==0?"nessun aggiornamento":offers.Count+" offerte")+(errors>0?" · "+errors+" errori, vedi Registro":""));
+   Write(offers.Count+" offerte applicative • "+inventory.Count(x=>x.Status.StartsWith("Errore"))+" ricerche da verificare.");},e=>SourceStatus06(false,"ricerca fallita · "+PM.Err(e)));
  }
 }}

@@ -54,6 +54,8 @@ public partial class Dashboard {
   }
  }
  void Preview(bool execute,bool scheduled){
+  if(busy||demo06)return;
+  if(execute)CheckRoles06(host);
   Plan j=Draft(execute?scheduled:true);
   if(!execute){j.State="Anteprima";if(host.Hyper)j.GuestText05=String.Join("\r\n",PM.GuestsNow05().Select(x=>x.Label));Confirm("Anteprima pianificazione",Summary(j),"");return;}
   PM.Check(backup.Checked,"Verifica il backup e le condizioni del server prima di procedere.");
@@ -77,7 +79,7 @@ public partial class Dashboard {
   RunJob(()=>{
    try{
     using(PM.Lock()){
-     PM.Free();PM.BeginSearch();PM.CheckHost(j,PM.Inspect());log.Info("Sessione","Preparazione per "+j.Host);
+     PM.Free();PM.BeginSearch();var current=PM.Inspect();CheckRoles06(current);PM.CheckHost(j,current);log.Info("Sessione","Preparazione per "+j.Host);
      foreach(var c in Track05(j.Apps,x=>"Preparazione • "+x.Before.Name)){
       var a=c.Before;var old=PM.FindLocal(a,a.Version);
       if(old==null&&localOnly){
@@ -101,19 +103,23 @@ public partial class Dashboard {
  }
  void Authorize(Plan j,bool scheduled,bool mark,Log log){
   string notes=String.Join("\r\n",j.Apps.Select(c=>c.Before.Name+(c.AllowMissing?" • ATTENZIONE, manca la versione precedente":" • installer precedente disponibile")));
-  if(!Confirm("Autorizzazione finale",Summary(j)+"\r\n\r\n"+notes+"\r\nLa copia dell’installer non garantisce il downgrade.\r\n"+(mark?"Versioni iniziali confermate come funzionanti.":"Nessuna conferma di funzionamento.")+"\r\nSei nella versione pilota. Usa una VM di prova.",scheduled?"Programma intervento":"Installa senza riavvio")){
+  if(!Confirm("Autorizzazione finale",Summary(j)+"\r\n\r\n"+notes+"\r\nLa copia dell’installer non garantisce il downgrade. "+(j.Reboot>0?"Il riavvio interrompe RDP e Supremo.":"Nessun riavvio automatico.")+"\r\n"+(mark?"Versioni iniziali confermate come funzionanti.":"Nessuna conferma di funzionamento.")+"\r\nSei nella versione pilota. Usa una VM di prova.",scheduled?"Programma intervento":"Installa senza riavvio")){
    j.State="Non autorizzata";PM.Save(j);log.Info("Sessione",j.State);log.Report(j);RefreshHistory();return;
   }
+  CheckRoles06(host);
   backup.Checked=false;good.Checked=false;restart.Checked=false;rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;
   if(backupResult!=null)PM.Check(!backupResult.Stop&&(DateTime.UtcNow-backupResult.CheckTime).TotalMinutes<30,"Lettura Acronis scaduta durante la preparazione. Verificare nuovamente.");
+  session06="Intervento "+j.Id+" · "+(scheduled?"registrazione in corso":"avvio in corso");
+  Navigate06(7);
   if(!scheduled){j.Start=PM.Now;j.End=j.Start+180*PM.Minute;Link05(j);}
   RunJob(()=>{
    if(mark)using(PM.Lock()){PM.Free();var r=PM.Rules();foreach(var c in j.Apps)PM.Mark(PM.Rule(r,c.Before.Code),c.Before.Version,false);PM.Put(PM.Policies,PM.Json(r));}
    if(scheduled)PM.Queue(j,log);else PM.Run(j,log);
   },()=>{
+   ShowSession06(j);
    if(scheduled){last=j.Id;Info("Piano "+j.Id+" registrato. Avvio: "+PM.Local(j.Start)+". Doppio clic sulla sessione in Cronologia per seguirla."+(j.Reboot>0?" Esci dall’account prima del riavvio. Chiudere RDP può lasciare la sessione disconnessa.":" Puoi chiudere il programma."));}
    else PM.Results(j);
    BeginInvoke(new Action(RefreshHost));
-  });
+  },e=>{session06="Esito da verificare. "+PM.Err(e);BeginInvoke(new Action(()=>Navigate06(8)));});
  }
 }}

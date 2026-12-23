@@ -118,15 +118,6 @@ public partial class Dashboard {
  void GuidedTabs(){
   tabs.Multiline=true;
   foreach(Guide g in guides)WireGuide(g);
-  var ribbon=new Panel{Dock=DockStyle.Top,BackColor=Color.FromArgb(221,235,240),Height=30};
-  var stage=new Label{Dock=DockStyle.Fill,ForeColor=Navy,Padding=new Padding(12,4,0,0),AutoEllipsis=true,Font=new Font(Font,FontStyle.Bold)};
-  ribbon.Controls.Add(stage);
-  foreach(string key in new[]{"Intervento","File e impostazioni","Consultazione e scelta"}){
-   ribbon.Controls.Add(new Label{Dock=DockStyle.Right,Text="■  "+key,TextAlign=ContentAlignment.MiddleLeft,Width=TextRenderer.MeasureText("■  "+key,Font).Width+15,ForeColor=KindColor(key=="Intervento"?"Programma intervento":key=="File e impostazioni"?"Esporta":"")});
-  }
-  Action step=()=>{if(tabs.SelectedIndex>=0)stage.Text=Step(tabs.SelectedIndex);};
-  tabs.SelectedIndexChanged+=(s,e)=>step();step();
-  Controls.Add(ribbon);Controls.SetChildIndex(ribbon,1);
  }
  void WireGuide(Guide g){
   bool server=g.Page==tabs.TabPages[0];
@@ -135,7 +126,7 @@ public partial class Dashboard {
   var pad=new Panel{Dock=server?DockStyle.Fill:DockStyle.Top,AutoScroll=true,BackColor=Color.FromArgb(241,246,248),Height=150};
   var line=new Panel{Dock=DockStyle.Top,Height=48,BackColor=Color.White};
   var intro=new Label{Dock=DockStyle.Fill,Padding=new Padding(9,4,5,3),ForeColor=Navy,Text=g.Tip};
-  var compact=new CheckBox{Dock=DockStyle.Right,Width=144,Text="Vista compatta",ForeColor=Navy,Cursor=Cursors.Hand};
+  var compact=new CheckBox{Dock=DockStyle.Right,Width=150,Text="Solo pulsanti",Checked=!server,ForeColor=Navy,Cursor=Cursors.Hand};
   line.Controls.Add(intro);if(!server)line.Controls.Add(compact);
   var reasons=new List<Label>();
   foreach(Button key in buttons){

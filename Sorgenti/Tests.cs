@@ -101,7 +101,7 @@ public static partial class Tests {
   var p0=new Policy();PM.Mark(p0,"3.0",false);PM.Mark(p0,"3.0",true);Assert(p0.Good==""&&p0.Hold,"Revoca versione confermata");
   Assert(PM.Classification("Visual C++ Windows Server",true,true,false,true,false)=="Escluso","Runtime separato");
   V2();V3();V4();V5();
-  OutcomeTests();ClosureTests();InventoryTests();
+  OutcomeTests();ClosureTests();InventoryTests();GuideTests();
   Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("0 errori"),"Esempio sintetico • INFO con marcatore nel testo");
   Console.WriteLine("SUPERATI: "+count);
  }

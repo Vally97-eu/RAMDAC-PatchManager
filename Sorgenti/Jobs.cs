@@ -86,13 +86,13 @@ public static partial class PM {
    }
   }
  }
- public static void Cancel(){
+ public static void Cancel(string expected,string state){
   Check(File.Exists(Active),"Nessuna pianificazione attiva");
   string id=File.ReadAllText(Active);var j=Read<Plan>(Record(id));
   Check(j.State=="Pianificata"||j.State=="Attesa riavvio","Attività avviata o interrotta. Non terminare l’installer.");
   using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
    j=Read<Plan>(Record(id));
-   Check(j.State=="Pianificata"||j.State=="Attesa riavvio","Operazione già iniziata");
+   Check(id==expected&&j.State==state&&File.ReadAllText(Active)==id&&(j.State=="Pianificata"||j.State=="Attesa riavvio"),"Operazione cambiata. Aggiorna i dati e controlla di nuovo.");
    Put(StateFile(j,"annullato"),"Annullamento "+DateTime.Now);
    if(j.State=="Attesa riavvio")return;
    var l=new Log(Folder(id));j.State="Annullata";l.Warn("Sessione",j.State);Save(j);
@@ -100,16 +100,21 @@ public static partial class PM {
    l.Report(j);if(File.Exists(Active)&&File.ReadAllText(Active)==id)File.Delete(Active);
   }
  }
- public static void Recover(){
+ public static void Recover(string expected){
   using(Lock()){
-   string id=File.ReadAllText(Active);var j=Read<Plan>(Record(id));
-   Check(j.State!="Pianificata"||Now>j.Start+Math.Max(1,j.Grace)*Minute,"Pianificazione ancora valida. Usare Annulla.");
+   string id=File.ReadAllText(Active);Check(id==expected,"Intervento cambiato. Aggiorna i dati.");
+   var j=Read<Plan>(Record(id));
+   using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
+   CheckInterrupted(expected);
+   j=Read<Plan>(Record(id));
+   Check(j.State!="Pianificata"||Now>=j.Start+Math.Max(1,j.Grace)*Minute,"Pianificazione ancora valida. Usare Annulla.");
    Check(!Busy(),"Installazione in corso.");
    Check(j.State!="Riavvio richiesto"||Now>j.Reboot+10*Minute,"Attendere la verifica dopo il riavvio");
    Put(StateFile(j,"annullato"),"Chiusura manuale");
    var l=new Log(Folder(id));l.Warn("Sessione","Esito incerto. Chiusura manuale senza riesecuzione.");
    foreach(var a in new[]{"run","show","boot"})TryDrop(j,a,l);
    Finish(j,l,"Da verificare");
+   }
   }
  }
  static bool Reboot(Plan j,Log l){

@@ -11,11 +11,11 @@ namespace Ramdac {
 public static partial class PM {
  public const long GiB=1073741824L;
  public static bool InstallSpace(long gb,int limit){return limit>=10&&gb>=limit;}
- public static string CacheFile {get{return Path.Combine(Root,"Volume02.txt");}}
+ public static string CacheFile {get{return Path.Combine(Root,"Volume03.txt");}}
  static string resolved;
  static string VolumeName(string v){
   Check(v==""||Regex.IsMatch(v,@"\A[A-Z]\z"),"Disco non valido");
-  return v==""?Path.Combine(Root,"Repository"):v+@":\RAMDAC-Repository-02";
+  return v==""?Path.Combine(Root,"Repository"):v+@":\RAMDAC-Repository-03";
  }
  public static string CachePath(){return resolved??Path.Combine(Root,"Repository");}
  static void SecureCache(string v){
@@ -31,7 +31,7 @@ public static partial class PM {
    }
    Plain(dir);var acl=Directory.GetAccessControl(dir);
    Check(acl.AreAccessRulesProtected&&OwnerOK(acl.GetOwner(typeof(SecurityIdentifier)).Value),"Archivio non riservato. Controllare le ACL.");
-   foreach(FileSystemAccessRule rule in acl.GetAccessRules(true,true,typeof(SecurityIdentifier)))Check(OwnerOK(rule.IdentityReference.Value),"Autorizzazioni inattese sul repository");
+   foreach(FileSystemAccessRule rule in acl.GetAccessRules(true,true,typeof(SecurityIdentifier)))Check(SafeRule(rule),"Un altro account può modificare gli installer in "+dir+". Fai verificare i permessi di scrittura.");
   }
   resolved=dir;
  }
@@ -143,7 +143,7 @@ public partial class Dashboard {
    var keys=new List<string>{""};
    list.Items.Add("Predefinito • ProgramData");
    foreach(var d in DriveInfo.GetDrives().Where(x=>x.DriveType==DriveType.Fixed&&x.IsReady&&x.DriveFormat=="NTFS")){
-    keys.Add(d.Name.Substring(0,1));list.Items.Add(d.Name+"RAMDAC-Repository-02     •     "+(d.AvailableFreeSpace/(double)PM.GiB).ToString("F2")+" GB liberi");
+    keys.Add(d.Name.Substring(0,1));list.Items.Add(d.Name+"RAMDAC-Repository-03     •     "+(d.AvailableFreeSpace/(double)PM.GiB).ToString("F2")+" GB liberi");
    }
    var bar=Bar();bar.Dock=DockStyle.Bottom;
    ButtonFor(bar,"Usa selezione",()=>{

@@ -1,4 +1,4 @@
-﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.2 PILOTA
+﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.3 PILOTA
 
 Stato della consegna
 Compilazione C# x64 e prove locali su Windows client. Esito in TEST.txt.
@@ -86,8 +86,8 @@ Confronta le versioni Firefox con e senza numero nel nome e Notepad++ x64.
 Prova un'associazione errata e rimuovila. Verifica che il solo ID aggiunto
 non produca un installer eseguibile. Controlla se l'indice segnala errori.
 Per ciascun profilo reale prova il produttore, la firma, il canale, la
-versione e il formato previsti. Verifica che Seleziona offerte non includa
-i profili avanzati. Prova VMware Tools solo dalla console dell'hypervisor.
+versione e il formato previsti. Verifica che Seleziona automatici non includa
+le app con conferma individuale. Prova VMware Tools solo dalla console dell'hypervisor.
 Verifica che una versione locale non autorizzata venga rifiutata.
 
 09 • Acronis
@@ -97,7 +97,34 @@ ultimo tentativo più recente del successo, data mancante e soglia superata.
 Controlla che il segreto non compaia nei log. Verifica manualmente tutte
 le destinazioni e le attività in esecuzione prima di autorizzare il piano.
 
-10 • Approvazione
+10 • Interfaccia e aggiornamento dalla 0.2
+Apri tutte le schede in una sessione RDP piccola e a DPI maggiorati. Controlla
+spiegazioni, contrasto, Vista compatta e ritorno alla vista guidata, campi e
+scorrimento. Confronta Informazioni server con i dati noti della macchina.
+Prova il doppio clic sui valori lunghi. Verifica lettura dei report senza
+modificare le autorizzazioni della vecchia cartella. Verifica il blocco di
+una nuova installazione se è ancora aperta una sessione Pilot1 o Pilot2.
+Ricrea le esclusioni, le sospensioni e le conferme necessarie prima del piano.
+
+Prova l'ordinamento in entrambi i versi su Disponibile e su Esito. Verifica
+che un filtro non perda le spunte, che il contatore e il piano segnalino quelle
+nascoste e che Deseleziona le azzeri. Verifica il riconoscimento di Java x86
+su Windows x64, Firefox italiano e Reader x86. Controlla le stesse scelte
+nell'Archivio. Verifica la vista completa su PC tecnico. Prova separatamente
+Reader x64 su una VM con solo Reader e controlla che non cambi canale.
+Controlla l'indice iniziando da una singola lettera in Catalogo. Confronta
+l'esito con Registro. Un'interruzione di rete non deve autorizzare pacchetti.
+
+11 • Intervento incompleto
+In una VM isolata con snapshot e un installer di prova, simula un'interruzione.
+Con un motore o un installer ancora attivo non confermare l'archiviazione.
+Una volta accertato l'arresto, verifica il riepilogo, Visualizza registro e
+Rimanda. Usa Aggiorna dati per riaprire l'avviso. Verifica che Archivia e
+analizza chieda conferma, salvi Da verificare, conservi i log ed esegua solo
+l'analisi. Verifica che attendere un piano valido non proponga il recupero.
+Controlla anche l'annullamento del solo riavvio in attesa.
+
+12 • Approvazione
 Effettua revisione dei sorgenti e delle regole di rete, replica i test con
 la firma e i controlli aziendali, registra chi approva macchina, versione,
 finestra e recupero. Non disabilitare EDR o policy per superare una prova.

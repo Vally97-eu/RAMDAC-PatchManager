@@ -38,7 +38,7 @@ public partial class Dashboard {
  bool Permissions(Plan j,bool scheduled){
   PM.Check(host.Eligible,"Sistema in sola analisi.");
   PM.Check(PM.InstallSpace(host.GB,j.Reserve),"Spazio sul sistema insufficiente. Liberi "+host.GB+" GB interi, richiesti "+j.Reserve+" GB.");
-  PM.Check(!host.Reboot,"Riavvio già richiesto. Apri Server → Riavvio? e verifica le KB.");
+  PM.Check(!host.Reboot,"Riavvio già richiesto. Apri Server → Verifica riavvio e verifica le KB.");
   if(backupResult!=null){
    PM.Check(!backupResult.Stop,"Controllo Acronis negativo o incompleto. Verifica e aggiorna la lettura.");
    PM.Check((DateTime.UtcNow-backupResult.CheckTime).TotalMinutes<30,"Lettura Acronis scaduta. Aggiorna la verifica.");
@@ -65,28 +65,6 @@ public partial class Dashboard {
   }
   j.Advanced=true;return true;
  }
- void AdvancedPanel(){
-  Require();
-  using(var f=new Form{Text="Aggiornamenti avanzati • seleziona il software",Size=new Size(930,560),StartPosition=FormStartPosition.CenterParent,Font=Font}){
-   var g=Grid(false,"Prodotto:310","Installata:120","Modalità:445");
-   foreach(var a in inventory){
-    string status="";
-    if(PM.Advanced(a.Id))status=PM.LocalVendor(a.Id)?"Pacchetto locale firmato • intervento dedicato":"Cerca online e spunta singolarmente in Applicazioni";
-    else if(a.Name.StartsWith("Acronis"))status="Console Acronis • verifica attività e aggiornamento agente";
-    else if(a.Status.Contains("guida avanzata"))status="Aggiornamento tramite canale Microsoft";
-    if(status!="")Row(g,a,a.Name,a.Version,status);
-   }
-   Func<App> current=()=>{PM.Check(g.SelectedItems.Count==1,"Seleziona un prodotto dall’elenco.");return (App)g.SelectedItems[0].Tag;};
-   var bar=Bar();bar.Dock=DockStyle.Bottom;
-   ButtonFor(bar,"Importa VMware / PDFCreator",()=>{var a=current();PM.Check(PM.LocalVendor(a.Id),"Seleziona VMware Tools o PDFCreator.");f.Close();BeginInvoke(new Action(()=>VendorFile(a)));});
-   ButtonFor(bar,"Console Acronis",()=>Process.Start("https://cloud.acronis.com/"));
-   ButtonFor(bar,"Canale Microsoft",()=>{
-    string n=current().Name;PM.Check(n.StartsWith("Microsoft "),"Seleziona un prodotto Microsoft.");
-    Process.Start(n.Contains("WebView")?"https://developer.microsoft.com/microsoft-edge/webview2/":n.Contains("OneDrive")?"https://support.microsoft.com/onedrive":"https://www.microsoft.com/edge/business/download");
-   });
-   ButtonFor(bar,"Chiudi",()=>f.Close());f.Controls.Add(g);f.Controls.Add(bar);f.ShowDialog(this);
-  }
- }
  void VendorFile(App a){
   var dialog=new OpenFileDialog{Filter=a.Id==PM.VM?"Installer VMware Tools|*.exe":"PDFCreator MSI aziendale|*.msi"};
   if(dialog.ShowDialog()!=DialogResult.OK)return;
@@ -102,7 +80,7 @@ public partial class Dashboard {
    PM.Validate(p);PM.Check(PM.Ver(p.Version)>=PM.Ver(a.Version),"Una versione precedente all’attuale non può essere importata qui.");
    PM.Check(a.Id!=PM.VM||Regex.IsMatch(Path.GetFileName(src),@"(?i)^(VMware-tools-.*-x86_64|setup64)\.exe$"),"Richiesto installer originale VMware Tools x64.");
    PM.Check(a.Id!=PM.PDF||Path.GetFileName(src).StartsWith("PDFCreator",StringComparison.OrdinalIgnoreCase),"Nome del pacchetto inatteso.");
-   RunJob(()=>{using(PM.Lock()){PM.Free();PM.Prepare(p,Live(null),src);}},()=>Info("Pacchetto archiviato. In Applicazioni seleziona Usa archivio locale e verifica il piano."));
+   RunJob(()=>{using(PM.Lock()){PM.Free();PM.Prepare(p,Live(null),src);}},()=>Info("Pacchetto archiviato. In Applicazioni seleziona Cerca in archivio e verifica il piano."));
   }
  }
 }

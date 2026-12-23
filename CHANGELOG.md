@@ -4,3 +4,6 @@ Inventario, patch e pianificazione
 ## v0.2
 
 Diagnostica, catalogo e profili
+## v0.3
+
+Interfaccia guidata e recupero interventi

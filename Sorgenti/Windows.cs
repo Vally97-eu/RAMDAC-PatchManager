@@ -69,6 +69,7 @@ public static partial class PM {
   return (bool)i.IsBusy;
  }
  public static void CheckHost(Plan j,HostInfo h){
+  NoPreviousJob();
   string gp=PolicyCheck();Check(!gp.Contains("AlwaysAutoRebootAtScheduledTime=1")&&!gp.Contains("SetComplianceDeadline=1")&&!gp.Contains("SetAutoRestartDeadline=1"),"Criteri di riavvio forzato rilevati. Verificare le GPO: "+gp);
   Check(h.Eligible,"Solo analisi su client, sistemi legacy, cluster e build non convalidate.");
   Check(h.Role==j.Role,"Ruolo variato. Ripetere l’analisi.");

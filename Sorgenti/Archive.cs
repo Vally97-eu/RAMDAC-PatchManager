@@ -12,8 +12,10 @@ using System.Text.RegularExpressions;
 namespace Ramdac {
 public partial class Dashboard {
  void RepoPage(){
-  var b=Page("Archivio",repo,"Seleziona i profili da preparare sul PC tecnico. Per trasferirli conserva l’impronta dell’indice separatamente. Massimo 5 GB. Una versione archiviata non costituisce un backup.");
-  ButtonFor(b,"Disco…",Volume);ButtonFor(b,"Scarica selezionati",Download);ButtonFor(b,"Esporta",Export);ButtonFor(b,"Importa verificando SHA-256",Import);ButtonFor(b,"Contenuto locale",()=>{Require();PM.OpenFile(PM.Repo);});
+  var b=Page("Archivio",repo,"Vedi i pacchetti compatibili con le installazioni rilevate, inclusi quelli a 32 bit su Windows a 64 bit. Per preparare un altro PC mostra il catalogo completo. La modifica del filtro azzera le spunte.");
+  ButtonFor(b,"Scegli disco",Volume);ButtonFor(b,"Seleziona compatibili",PickCompatible);
+  b.Controls.Add(fullRepo);fullRepo.CheckedChanged+=(s,e)=>{try{if(ready)FillRepo();}catch(Exception x){Error(x);}};
+  ButtonFor(b,"Scarica selezionati",Download);ButtonFor(b,"Esporta",Export);ButtonFor(b,"Importa pacchetti",Import);ButtonFor(b,"Apri archivio",()=>{Require();PM.OpenFile(PM.Repo);});
  }
  void FillRepo(){
   var items=PM.LocalPackages();repo.Items.Clear();
@@ -22,6 +24,7 @@ public partial class Dashboard {
     foreach(string type in (PM.Mozilla(id)||id=="7zip.7zip"||id=="VideoLAN.VLC")?new[]{"exe","msi"}:new[]{PM.Kind(id)}){
      if(!PM.Fits(id,arch)||PM.LocalVendor(id))continue;
      var a=new App{Id=id,Arch=arch,Lang=lang,Kind=type};
+     if(!fullRepo.Checked&&!CompatibleRow(inventory,a))continue;
      var matches=items.Where(p=>p.Code==a.Code&&p.Type==type).OrderByDescending(x=>PM.Ver(x.Version)).ToList();
      Row(repo,a,id,arch,lang,type,matches.Count==0?"—":matches.First().Version,matches.Count+" copie");
     }
@@ -104,7 +107,7 @@ public partial class Dashboard {
   var dialog=new SaveFileDialog{FileName="Diagnostica-"+j.Id+".zip",Filter="Archivio|*.zip"};
   if(dialog.ShowDialog()!=DialogResult.OK)return;
   var data=File.ReadAllLines(PM.StateFile(j,"Eventi.jsonl")).Select(x=>PM.Parse<Entry>(x)).ToList();
-  var summary=new StringBuilder("RAMDAC 0.2 | "+j.OS+" | "+j.State+"\r\n");
+  var summary=new StringBuilder("RAMDAC 0.3 | "+j.OS+" | "+j.State+"\r\n");
   foreach(var e in data){
    string codes=String.Join(" ",Regex.Matches(e.Message,@"(?i)\b(0x[0-9a-f]{8}|KB[0-9]{6,9}|HTTP [0-9]{3}|codice [0-9]{1,6})\b").Cast<Match>().Select(m=>m.Value));
    summary.AppendLine(e.Time+" | "+e.Area+" | "+e.Level+" | "+codes);
@@ -151,7 +154,7 @@ public partial class Dashboard {
     });
     f.Controls.Add(grid);f.Controls.Add(top);f.Controls.Add(bottom);f.ShowDialog(this);
    }
-   offers.Clear();RenderApps();RefreshHistory();
+   offers.Clear();ResetFind();inventory=cur;RenderApps();RefreshHistory();FillRepo();
   }
  }
 }}

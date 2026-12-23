@@ -89,7 +89,7 @@ public class Log {
 public static partial class PM {
  public static readonly Encoding Utf=new UTF8Encoding(false);
  public static string Exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
- public static string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"RAMDAC-PM-Pilot1");
+ public static string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"RAMDAC-PM-03");
  public static string Repo {get{return CachePath();}}
  public static string Hist {get{return Path.Combine(Root,"History");}}
  public static Settings Prefs(){
@@ -113,6 +113,22 @@ public static partial class PM {
  }
  public static bool OwnerOK(string sid){return sid=="S-1-5-18"||sid=="S-1-5-32-544";}
  public static void Plain(string path){Check((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0,"Collegamento non ammesso: "+path);}
+ public static bool SafeRule(FileSystemAccessRule rule){
+  return OwnerOK(rule.IdentityReference.Value)||rule.AccessControlType==AccessControlType.Deny||
+   (rule.FileSystemRights&~(FileSystemRights.ReadAndExecute|FileSystemRights.Synchronize))==0;
+ }
+ public static string OlderPlan(){
+  if(Testing)return "";
+  foreach(string name in new[]{"RAMDAC-PM-Pilot1","RAMDAC-PM-Pilot2"}){
+   string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),name,"InCorso.txt");
+   try{File.GetAttributes(path);return path;}
+   catch(FileNotFoundException){}catch(DirectoryNotFoundException){}
+  }
+  return "";
+ }
+ public static void NoPreviousJob(){
+  string path=OlderPlan();Check(path=="","Rilevata una sessione precedente in "+path+". Concludila o annullala con la versione che l’ha creata prima di intervenire.");
+ }
  public static void Init(bool withCache=true){
   Check(Admin && Environment.Is64BitProcess,"Apri come amministratore su Windows x64.");
   Check(new DriveInfo(Path.GetPathRoot(Root)).DriveType==DriveType.Fixed,"ProgramData non è locale.");
@@ -123,9 +139,13 @@ public static partial class PM {
   }
   Plain(Root);
   var acl=Directory.GetAccessControl(Root);
-  Check(acl.AreAccessRulesProtected&&OwnerOK(acl.GetOwner(typeof(SecurityIdentifier)).Value),"Verificare proprietario e autorizzazioni della cartella dati.");
+  Check(acl.AreAccessRulesProtected&&OwnerOK(acl.GetOwner(typeof(SecurityIdentifier)).Value),"La cartella operativa "+Root+" richiede proprietà di SYSTEM o Administrators e autorizzazioni protette. Chiedi al responsabile IT di controllarla.");
   foreach(FileSystemAccessRule rule in acl.GetAccessRules(true,true,typeof(SecurityIdentifier)))
-   Check(OwnerOK(rule.IdentityReference.Value),"Autorizzazioni inattese: accesso bloccato.");
+   if(!SafeRule(rule)){
+    string who=rule.IdentityReference.Value;
+    try{who=rule.IdentityReference.Translate(typeof(NTAccount)).Value;}catch(IdentityNotMappedException){}
+    throw new InvalidOperationException("Cartella operativa "+Root+". L’account "+who+" dispone di "+rule.FileSystemRights+". Fai verificare i permessi di scrittura dal responsabile IT. I report di lettura sono accanto al programma.");
+   }
   Directory.CreateDirectory(Hist);Plain(Hist);
   if(!withCache)return;
   if(!File.Exists(CacheFile))SecureCache("");

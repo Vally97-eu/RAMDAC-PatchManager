@@ -87,15 +87,15 @@ OK Fine senza riavvio controllata
 OK Nessun match per sola somiglianza
 OK Revoca versione confermata
 OK Runtime separato
-OK Finestra entro l'area di lavoro 1024
-OK Finestra entro l'area di lavoro 800
-OK Finestra entro l'area di lavoro 1920
+OK Finestra entro l’area di lavoro 1024
+OK Finestra entro l’area di lavoro 800
+OK Finestra entro l’area di lavoro 1920
 OK Accesso alle copie dei log senza ereditare le ACL degli originali
-OK Lettura esplicita per l'operatore oltre a SYSTEM e amministratori
-OK Percorso report accanto all'eseguibile
+OK Lettura esplicita per l’operatore oltre a SYSTEM e amministratori
+OK Percorso report accanto all’eseguibile
 OK Rifiuta risalita di percorso report
 OK Rifiuta report di altro server
-OK Costruzione della finestra con nove schede, senza avviare l'inventario
+OK Costruzione della finestra con nove schede, senza avviare l’inventario
 OK Schede diagnostica e catalogo
 OK DSSRV01 7 GB rifiutati
 OK 9 GB rifiutati
@@ -112,8 +112,8 @@ OK Tolleranza avvio 4 minuti
 OK Scadenza 5 minuti
 OK No avvio anticipato
 OK Nessuna deroga al minuto di riavvio
-OK Sole app  margine 11 minuti
-OK Windows  margine 11 minuti insufficiente
+OK Sole app • margine 11 minuti
+OK Windows • margine 11 minuti insufficiente
 OK Massimo ritardo ammesso
 OK Avvio almeno un minuto
 OK Sessione RDP disconnessa con deroga
@@ -152,7 +152,7 @@ OK Origine Java consentita
 OK Mai cambiare famiglia Oracle
 OK Adobe Reader HTTPS
 OK Acrobat non è Reader
-OK Nessuna sostituzione Reader 3264
+OK Nessuna sostituzione Reader 32→64
 OK ID manifest con +
 OK Associazioni senza traversal
 OK Parsing albero GitHub
@@ -173,6 +173,62 @@ OK Stato critico
 OK Acronis tenant errato
 OK Acronis host errato
 OK Acronis destinazione
-SUPERATI: 175
+OK Guida in tutte le schede
+OK 39 pulsanti con spiegazione
+OK Server • ogni azione ha una descrizione a fianco
+OK Windows • ogni azione ha una descrizione a fianco
+OK Applicazioni • ogni azione ha una descrizione a fianco
+OK Piano • ogni azione ha una descrizione a fianco
+OK Archivio • ogni azione ha una descrizione a fianco
+OK Cronologia • ogni azione ha una descrizione a fianco
+OK Registro • ogni azione ha una descrizione a fianco
+OK Storico WU • ogni azione ha una descrizione a fianco
+OK Catalogo • ogni azione ha una descrizione a fianco
+OK Annullamento disattivato a riposo
+OK Nessun secondo elenco o recupero sempre visibile
+OK Inventario senza duplicati
+OK Filtro aggiornamenti
+OK Java riconosciuto come profilo con conferma
+OK Ricerca per produttore
+OK Griglia applicazioni caricata
+OK Filtro senza corrispondenze
+OK Filtro conserva la selezione nascosta
+OK Anteprima esplicita la selezione nascosta
+OK Ordinamento conserva la selezione
+OK Nessuna spunta nascosta dopo aver tolto il filtro
+OK Annullamento del solo riavvio in attesa
+OK Impossibile annullare una installazione in corso
+OK Archivio iniziale compatibile
+OK Indice autorizzato contents/manifests
+OK Indice autorizzato contents/manifests/
+OK Indice autorizzato contents/manifests/a/Adobe
+OK Indice autorizzato git/trees/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?recursive=1
+OK Indice rifiutato contents/manifests-test
+OK Indice rifiutato contents
+OK Indice rifiutato git/trees/main
+OK Indice rifiutato git/trees/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?x=3
+OK Reader x64 nella directory Acrobat
+OK Reader x86 separato da x64
+OK Nessun installer Acrobat generico
+OK Lettura manifest Reader x64
+OK Ordinamento numerico crescente
+OK Ordinamento numerico decrescente
+OK Disponibilità vuote in fondo
+OK Include Java x86 su host x64
+OK Esclude Java x64 estraneo
+OK Filtro Firefox it exe
+OK Filtro Firefox it msi
+OK Filtro Firefox en-US exe
+OK Filtro Firefox en-US msi
+OK Piano ancora valido
+OK Piano scaduto
+OK Riavvio in attesa
+OK Attesa verifica boot
+OK Verifica boot scaduta
+OK Intervento da verificare prima del recupero
+OK Nessun recupero dopo completamento
+OK Consenti lettura
+OK Nessuna scrittura estranea nel motore
+SUPERATI: 231
 Test /test con EXE grafico, exit code 0
-Controllo sintattico dei due script PowerShell completato
+Controllo sintattico dei due script PowerShell e lettura del profilo completati

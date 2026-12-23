@@ -19,7 +19,13 @@ public static partial class PM {
   string host=u.Host,path=u.AbsolutePath.ToLowerInvariant();
   switch(id){
    case "mozdata":return host=="product-details.mozilla.org"&&path=="/1.0/firefox_versions.json";
-   case "index":return host=="api.github.com"&&Regex.IsMatch(path,@"^/repos/microsoft/winget-pkgs/git/trees/[a-f0-9]{40}$")||host=="api.github.com"&&path.StartsWith("/repos/microsoft/winget-pkgs/contents/manifests/")||host=="raw.githubusercontent.com"&&path.StartsWith("/microsoft/winget-pkgs/master/manifests/");
+   case "index":
+    if(host=="api.github.com"){
+     if(Regex.IsMatch(path,@"\A/repos/microsoft/winget-pkgs/git/trees/[a-f0-9]{40}\z"))
+      return u.Query==""||u.Query=="?recursive=1";
+     return u.Query==""&&(path=="/repos/microsoft/winget-pkgs/contents/manifests"||path.StartsWith("/repos/microsoft/winget-pkgs/contents/manifests/",StringComparison.Ordinal));
+    }
+    return host=="raw.githubusercontent.com"&&path.StartsWith("/microsoft/winget-pkgs/master/manifests/",StringComparison.Ordinal)&&u.Query=="";
    case "7zip.7zip":return ((host=="www.7-zip.org"||host=="7-zip.org")&&path.StartsWith("/a/7z"))||(host=="github.com"&&path.StartsWith("/ip7z/7zip/releases/download/"))||(redirect&&host=="release-assets.githubusercontent.com");
    case "Google.Chrome":return host=="dl.google.com"&&path.Contains("/chrome/")&&path.Contains("googlechromestandaloneenterprise");
    case "Mozilla.Firefox":case "Mozilla.Firefox.ESR":return (host=="archive.mozilla.org"||host=="download-installer.cdn.mozilla.net")&&path.StartsWith("/pub/firefox/releases/");
@@ -32,9 +38,9 @@ public static partial class PM {
  static void Fetch(string id,string url,Stream output,long limit){
   Uri u=new Uri(url);
   for(int n=0;n<5;n++){
-   Check(Trusted(id,u,n>0),"Origine o reindirizzamento non autorizzato: "+u.Host);
+   Check(Trusted(id,u,n>0),"Origine o reindirizzamento rifiutato per "+id+" • "+u.Host+(id=="index"?" "+u.AbsolutePath:"")+". Controlla la sorgente senza disattivare le verifiche.");
    var req=(HttpWebRequest)WebRequest.Create(u);
-   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/0.2";req.Timeout=30000;req.ReadWriteTimeout=45000;
+   req.AllowAutoRedirect=false;req.UserAgent="RAMDAC-PatchManager/0.3";req.Timeout=30000;req.ReadWriteTimeout=45000;
    req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
    using(var res=(HttpWebResponse)req.GetResponse()){
     if((int)res.StatusCode>=300&&(int)res.StatusCode<400){u=new Uri(u,res.Headers["Location"]);continue;}
@@ -73,6 +79,7 @@ public static partial class PM {
  }
  public static Package FromYaml(string text,string id,string arch,string ver,string type){
   Check(Field(text,"PackageIdentifier")==id&&Field(text,"PackageVersion")==ver,"Identità manifest diversa dalla richiesta");
+  text=Regex.Replace(text,@"(?m)^[ \t]+-[ \t]+(?=Architecture:)","- ");
   string[] parts=Regex.Split(text,@"(?m)^Installers:\s*\r?$");Check(parts.Length==2,"Formato manifest non gestito");
   var blocks=Regex.Split(parts[1],@"(?m)(?=^-[ \t]+[A-Za-z])");
   foreach(string b in blocks){
@@ -83,6 +90,7 @@ public static partial class PM {
    if(id==RAR&&locale!=""&&locale!="it"&&locale!="it-IT"&&locale!="en"&&locale!="en-US")continue;
    if(Field(parts[0],"Scope")=="user"&&Field(b,"Scope")!="machine")continue;
    if(!Trusted(id,new Uri(u),false))continue;
+   if(Reader(id)&&!ReaderFile(id,new Uri(u).AbsolutePath))continue;
    var pkg=new Package{Id=id,Version=ver,Arch=arch,Type=type,Url=u,Hash=hash};
    Validate(pkg);return pkg;
   }

@@ -13,11 +13,11 @@ public static partial class PM {
  public static string MapId(App a){
   return Digest((a.Vendor+"|"+Regex.Replace(a.Name,@"\b\d+(\.\d+)+\b","").Trim()+"|"+a.Arch).ToLowerInvariant());
  }
- public static string MapFile{get{return Path.Combine(Root,"Associazioni02.json");}}
+ public static string MapFile{get{return Path.Combine(Root,"Associazioni03.json");}}
  public static Dictionary<string,string> Links(){
   return File.Exists(MapFile)?Read<Dictionary<string,string>>(MapFile):new Dictionary<string,string>();
  }
- public static string IndexFile{get{return Path.Combine(Root,"Catalogo02.txt");}}
+ public static string IndexFile{get{return Path.Combine(Root,"Catalogo03.txt");}}
  public static List<string> Index(){
   var local=File.Exists(IndexFile)?File.ReadAllLines(IndexFile).Where(CatalogId):Enumerable.Empty<string>();
   return local.Concat(IDs).Concat(new[]{"Microsoft.Edge","Microsoft.EdgeWebView2Runtime","Microsoft.OneDrive","Microsoft.Teams","Microsoft.PowerToys","Microsoft.VisualStudioCode","Microsoft.WindowsTerminal","Microsoft.Sysinternals.ProcessExplorer","Microsoft.Sysinternals.Autoruns","Microsoft.VCRedist.2013.x86","Microsoft.VCRedist.2013.x64","Oracle.VirtualBox","WinDirStat.WinDirStat","voidtools.Everything","JAMSoftware.TreeSize.Free","FileZilla.Client","FileZilla.Server","Ghisler.TotalCommander","Greenshot.Greenshot","ShareX.ShareX","IrfanSkiljan.IrfanView","FastStone.ImageViewer","GIMP.GIMP","Inkscape.Inkscape","Foxit.FoxitReader","TheDocumentFoundation.LibreOffice","PDF24.Creator","KeePassXCTeam.KeePassXC","DominikReichl.KeePass","Bitwarden.Bitwarden","VideoLAN.VLC","WiresharkFoundation.Wireshark","Apache.OpenOffice","Python.Python.3.12","Win32OpenSSL.Light","Logitech.OptionsPlus","Nextcloud.NextcloudDesktop","Microsoft.AzureCLI","Microsoft.SQLServerManagementStudio","DBBrowserForSQLite.DBBrowserForSQLite","DBeaver.DBeaver.Community","Zabbix.Agent.2","TortoiseSVN.TortoiseSVN","Fortinet.FortiClientVPN","OpenVPNTechnologies.OpenVPN","WireGuard.WireGuard","AnyDeskSoftwareGmbH.AnyDesk","TeamViewer.TeamViewer","Wazuh.WazuhAgent","Mozilla.Thunderbird","Brave.Brave","Opera.Opera","Audacity.Audacity","CPUID.CPU-Z","CrystalDewWorld.CrystalDiskInfo","Dell.CommandUpdate","Telerik.Fiddler.Classic","Zulip.Zulip","EclipseAdoptium.Temurin.17.JRE","Microsoft.DotNet.DesktopRuntime.8"}).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x).ToList();
@@ -28,7 +28,8 @@ public static partial class PM {
  }
  public static void DownloadIndex(string letter,Action<string> progress){
   string baseUrl="https://api.github.com/repos/microsoft/winget-pkgs/";
-  var dirs=Parse<Dictionary<string,object>[]>(Text("index",baseUrl+"contents/manifests/"));
+  Check(Regex.IsMatch(letter,@"\A[a-z0-9*]\z"),"Seleziona un’iniziale valida.");
+  var dirs=Parse<Dictionary<string,object>[]>(Text("index",baseUrl+"contents/manifests"));
   var all=new HashSet<string>(Index(),StringComparer.OrdinalIgnoreCase);
   int complete=0,partial=0;
   foreach(var d in dirs){
@@ -66,11 +67,11 @@ public partial class Dashboard {
  List<string> ids=new List<string>();
  void CatalogPage(){
   var b=Page("Catalogo",cat,"Associazioni di sola consultazione. Scegli l’iniziale dell’editore o * per l’indice GitHub. I suggerimenti sono locali. Nessun comando di terzi viene eseguito.");
-  letters.Items.AddRange("*abcdefghijklmnopqrstuvwxyz0123456789".Select(x=>(object)x.ToString()).ToArray());letters.SelectedIndex=1;b.Controls.Add(letters);
+  letters.Items.AddRange("*abcdefghijklmnopqrstuvwxyz0123456789".Select(x=>(object)x.ToString()).ToArray());letters.SelectedIndex=1;b.Controls.Add(FieldCaption("Iniziale editore"));b.Controls.Add(letters);
   ButtonFor(b,"Aggiorna indice",()=>{Require();string k=(string)letters.SelectedItem;if(k=="*"&&!Ask("L’indice esteso può richiedere centinaia di MB di traffico e tempo. Continuare?"))return;RunJob(()=>{using(PM.Lock()){PM.Free();PM.DownloadIndex(k,Write);}},RenderCatalog);});
-  ButtonFor(b,"Cerca e associa",Link);ButtonFor(b,"Rimuovi",()=>{Require();var a=CatSelection();using(PM.Lock()){PM.Free();var links=PM.Links();links.Remove(PM.MapId(a));PM.Put(PM.MapFile,PM.Json(links));}RenderCatalog();});
+  ButtonFor(b,"Cerca e associa",Link);ButtonFor(b,"Rimuovi associazione",()=>{Require();var a=CatSelection();using(PM.Lock()){PM.Free();var links=PM.Links();links.Remove(PM.MapId(a));PM.Put(PM.MapFile,PM.Json(links));}RenderCatalog();});
   ButtonFor(b,"Controlla associati",SearchLinked);
-  ButtonFor(b,"Manifest web",()=>{var a=CatSelection();string id;PM.Check(mapping.TryGetValue(PM.MapId(a),out id)&&PM.CatalogId(id),"Prima conferma l’associazione.");Process.Start("https://github.com/microsoft/winget-pkgs/tree/master/manifests/"+id.Substring(0,1).ToLowerInvariant()+"/"+id.Replace(".","/").Replace("+","%2B"));});
+  ButtonFor(b,"Apri scheda su GitHub",()=>{var a=CatSelection();string id;PM.Check(mapping.TryGetValue(PM.MapId(a),out id)&&PM.CatalogId(id),"Prima conferma l’associazione.");Process.Start("https://github.com/microsoft/winget-pkgs/tree/master/manifests/"+id.Substring(0,1).ToLowerInvariant()+"/"+id.Replace(".","/").Replace("+","%2B"));});
  }
  App CatSelection(){PM.Check(cat.SelectedItems.Count==1,"Seleziona un’applicazione.");return (App)cat.SelectedItems[0].Tag;}
  void RenderCatalog(){
@@ -112,7 +113,7 @@ public partial class Dashboard {
     if(!versions.TryGetValue(mapping[PM.MapId(a)],out v)){row.SubItems[4].Text="Vedi Registro";continue;}
     row.SubItems[3].Text=v;row.SubItems[4].Text=!PM.Num(a.Version)?"Confronto manuale":PM.Ver(v)>PM.Ver(a.Version)?"Più recente • verificare manualmente":"Nessuna più recente nel catalogo";
    }
-   Write("Controllati "+versions.Count+" abbinamenti diversi su "+names.Count);
+   RefreshSort(cat);Write("Controllati "+versions.Count+" abbinamenti diversi su "+names.Count);
   });
  }
 }

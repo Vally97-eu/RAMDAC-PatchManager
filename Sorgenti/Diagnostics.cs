@@ -18,6 +18,7 @@ public class WEvent {
  public bool Cumulative {get{return Op==1&&Result==2&&Regex.IsMatch(Title,"(?i)cumulative|cumulativ[oa]")&&Regex.IsMatch(Title,"(?i)Windows Server|Windows 10|Windows 11")&&!Regex.IsMatch(Title,@"(?i)\.NET|preview|anteprima|Internet Explorer|Dynamic Update");}}
 }
 public class Diagnosis {
+ public string[] FileNames=new string[0];
  public bool Wua,Cbs,RegistryWU,Files,MSI,Rename,Domain;
  public List<string> Title=new List<string>(),Ids=new List<string>();
  public string Error="";
@@ -47,6 +48,7 @@ public static partial class PM {
    string cc=@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\";
    var f=Registry.GetValue(cc+"Session Manager","PendingFileRenameOperations",null) as string[];
    d.Files=f!=null&&f.Any(x=>!String.IsNullOrWhiteSpace(x));
+   if(d.Files)d.FileNames=f.Where(n=>!String.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
    d.MSI=Exists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\InProgress");
    var a=Convert.ToString(Registry.GetValue(cc+@"ComputerName\ActiveComputerName","ComputerName",""));
    var b=Convert.ToString(Registry.GetValue(cc+@"ComputerName\ComputerName","ComputerName",""));
@@ -101,15 +103,15 @@ public partial class Dashboard {
   var bar=Page("Storico WU",events,"Cronologia locale, fino a 2.000 operazioni. Filtra per KB o titolo. Doppio clic per dettagli. Il client non identifica l’utente che ha richiesto la patch.");
   ButtonFor(bar,"Leggi cronologia",()=>LoadDiag(true));
   ButtonFor(bar,"Motivo riavvio",()=>LoadDiag(false));
-  bar.Controls.Add(filter);bar.Controls.Add(searchHist);
+  bar.Controls.Add(filter);bar.Controls.Add(FieldCaption("Cerca KB o titolo"));bar.Controls.Add(searchHist);
   ButtonFor(bar,"Ultimo cumulativo",()=>{if(wu!=null)Info(PM.LastCumulative(wu));else Info("Leggi prima la cronologia.");});
   filter.CheckedChanged+=(s,e)=>ShowEvents();searchHist.TextChanged+=(s,e)=>ShowEvents();
   events.DoubleClick+=(s,e)=>{if(events.SelectedItems.Count>0){var w=(WEvent)events.SelectedItems[0].Tag;Info(w.When+" • "+w.Title+"\r\n"+w.Client+" • "+w.Action+" • "+w.Status+" • 0x"+w.Hr.ToString("X8"));}};
  }
  void LoadDiag(bool history){
-  Require();RunJob(()=>{diag=PM.Diagnose(true);if(history)wu=PM.HistoryWU();},()=>{
+  PM.Check(PM.Admin,"Apri come amministratore per leggere la diagnostica Windows.");RunJob(()=>{diag=PM.Diagnose(true);if(history)wu=PM.HistoryWU();},()=>{
    ShowEvents();Write(String.Join(" • ",diag.Lines()));
-   if(!history)Confirm("Riavvio • "+Environment.MachineName,String.Join("\r\n\r\n",diag.Lines())+"\r\n\r\nGli installer che restituiscono 3010 sono registrati nel log della singola manutenzione.","");
+   if(!history)Confirm("Riavvio • "+Environment.MachineName,String.Join("\r\n\r\n",diag.Lines())+(diag.Files?"\r\n\r\nPercorsi in attesa di sostituzione, spostamento o rimozione. Questi nomi non identificano con certezza il responsabile.\r\n"+String.Join("\r\n",diag.FileNames):"")+"\r\n\r\nSe un installer ha richiesto il riavvio (3010), trovi il suo nome nel registro dell’intervento.","");
    else Write("Cronologia: "+events.Items.Count+" visibili su "+wu.Count+". Ultimo cumulativo riuscito: "+PM.LastCumulative(wu));
   });
  }

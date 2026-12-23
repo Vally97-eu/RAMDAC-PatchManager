@@ -1,0 +1,77 @@
+﻿using System;
+using System.IO;
+using System.Drawing;
+using System.Linq;
+using System.Diagnostics;
+using System.Windows.Forms;
+using System.Collections.Generic;
+namespace Ramdac {
+public static partial class PM {
+ public static bool CanClose(Plan j,long now){
+  if(j==null||j.Start<=0||j.End<=j.Start||now<j.Start)return false;
+  switch(j.State){
+   case "Pianificata":return now>=j.Start+Math.Max(1,j.Grace)*Minute;
+   case "Riavvio richiesto":return j.Reboot>0&&now>j.Reboot+10*Minute;
+   case "Attesa riavvio":return j.Reboot>0&&now>=j.Reboot+Minute;
+   case "In esecuzione":return true;
+   default:return false;
+  }
+ }
+ public static void CheckInterrupted(string id){
+  Check(File.Exists(Active)&&File.ReadAllText(Active)==id,"Lo stato dell’intervento è cambiato. Aggiorna i dati.");
+  var j=Read<Plan>(Record(id));
+  Check(j.Host==Environment.MachineName&&j.Id==id&&CanClose(j,Now)&&!File.Exists(StateFile(j,"finita")),"Intervento non recuperabile in questo momento.");
+  Check(!Busy(),"Windows sta completando un’altra operazione. Attendi prima di riprovare.");
+  foreach(var c in j.Apps){
+   string n=Path.GetFileNameWithoutExtension(c.Target.FileName);
+   Check(Process.GetProcessesByName(n).Length==0,"È ancora in esecuzione un installer. Ricontrolla più tardi.");
+  }
+  if(j.Deferred){
+   dynamic service=Scheduler();
+   dynamic folder=service.GetFolder("\\");
+   foreach(dynamic item in folder.GetTasks(1)){
+    if(String.Equals((string)item.Name,TaskName(j,"run"),StringComparison.OrdinalIgnoreCase)||String.Equals((string)item.Name,TaskName(j,"boot"),StringComparison.OrdinalIgnoreCase)){
+     int state=(int)item.State;
+     Check(state==1||state==3,"Attività in corso, in coda o stato incerto. Attendi e aggiorna.");
+    }
+   }
+  }
+ }
+ public static string InterruptedText(Plan j){
+  var lines=new List<string>{"Intervento del "+Local(j.Start).ToString("dd/MM/yyyy 'alle' HH:mm")+" su "+j.Host,"Ultimo stato registrato • "+j.State,""};
+  foreach(var c in j.Apps){
+   var done=j.Changed.Any(a=>a.Code==c.Before.Code&&Ver(a.Version)==Ver(c.Target.Version));
+   lines.Add(c.Before.Name+"  →  "+c.Target.Version+"     "+(done?"Versione rilevata dopo l’installazione":"Esito da verificare"));
+  }
+  foreach(var u in j.Updates)lines.Add((String.IsNullOrEmpty(u.KB)?u.Name:u.KB)+"     Esito da verificare nel registro Windows");
+  return String.Join("\r\n",lines);
+ }
+}
+public partial class Dashboard {
+ string laterId="";
+ void ResumeIfNeeded(){
+  if(!ready||busy||!File.Exists(PM.Active))return;
+  try{
+   string id=File.ReadAllText(PM.Active);
+   if(laterId==id)return;
+   Plan j=PM.Read<Plan>(PM.Record(id));
+   if(!PM.CanClose(j,PM.Now))return;
+   using(PM.Lock())PM.CheckInterrupted(id);
+   laterId=id;
+   bool close=false;
+   using(var f=new Form{Text="RAMDAC   /   Intervento incompleto",Font=Font,Size=new Size(740,470),StartPosition=FormStartPosition.CenterParent,MinimizeBox=false}){
+    var description=new Label{Dock=DockStyle.Top,Height=88,Padding=new Padding(14,10,12,4),ForeColor=Navy,Text="Non risulta una conclusione registrata. Prima di archiviare controlla che nessun installer sia ancora attivo. L’archiviazione conserva i log e avvia una nuova analisi. Non ripete installazioni e non riavvia il server."};
+    var report=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text=PM.InterruptedText(j),BackColor=Color.White};
+    var b=Bar();b.Dock=DockStyle.Bottom;
+    ButtonFor(b,"Visualizza registro",()=>Confirm("Registro dell’intervento",File.ReadAllText(PM.StateFile(j,"Sessione.txt")),""));
+    ButtonFor(b,"Archivia e analizza",()=>{if(MessageBox.Show(f,"Hai verificato in Gestione attività che non ci siano installer attivi? L’intervento verrà archiviato come «Da verificare».","Conferma archiviazione",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes){close=true;f.Close();}});
+    ButtonFor(b,"Rimanda",()=>f.Close());f.Controls.Add(report);f.Controls.Add(description);f.Controls.Add(b);f.ShowDialog(this);
+   }
+   if(close){
+    laterId="";RunJob(()=>{PM.Recover(id);PM.Audit();},()=>{tabs.SelectedIndex=5;BeginInvoke(new Action(RefreshHost));});
+   }else Write("Intervento conservato. Per riesaminarlo scegli Server → Aggiorna dati.");
+  }catch(IOException){Write("Il motore è occupato o i dati sono inaccessibili. Ricontrolla tra poco.");}
+  catch(Exception e){Write("Intervento lasciato aperto • "+PM.Err(e));}
+ }
+}
+}

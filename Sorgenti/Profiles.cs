@@ -85,9 +85,15 @@ public static partial class PM {
  public static bool IsSourceForge(string host){
   return host=="sourceforge.net"||host=="downloads.sourceforge.net"||host.EndsWith(".dl.sourceforge.net",StringComparison.Ordinal);
  }
+ public static bool ReaderFile(string id,string path){
+  if(!Reader(id))return false;
+  string directory=id==Reader64?"(?:acrobat|reader)":"reader";
+  string product=id==Reader64?"AcroRdrDCx64":"AcroRdrDC";
+  return Regex.IsMatch(path,@"(?i)\A/pub/adobe/"+directory+@"/win/AcrobatDC/([0-9]+)/"+product+@"\1(?:_MUI|_it_IT|_en_US)\.exe\z");
+ }
  public static bool ExtraSource(string id,string host,string path,bool redirect){
   if(id==Java)return (host=="javadl.oracle.com"&&path.StartsWith("/webapps/download/"))||(redirect&&(host=="download.oracle.com"||host=="javadl.sun.com"||host=="sdlc-esd.oracle.com"));
-  if(Reader(id))return Regex.IsMatch(host,@"^ardownload[0-9]?\.adobe\.com$")&&path.StartsWith("/pub/adobe/reader/win/acrobatdc/")&&path.Contains("acrordr");
+  if(Reader(id))return Regex.IsMatch(host,@"^ardownload[0-9]?\.adobe\.com$")&&ReaderFile(id,path);
   if(id==SCP)return (IsSourceForge(host)&&path.Contains("/winscp/"))||(host=="winscp.net"&&path.Contains("/download/"))||(host=="github.com"&&path.StartsWith("/winscp/winscp/releases/download/"))||redirect&&host=="release-assets.githubusercontent.com";
   if(id==RAR)return (host=="www.rarlab.com"||host=="www.win-rar.com")&&path.Contains("/winrar");
   if(id==Everything)return (host=="www.voidtools.com"||host=="voidtools.com")&&path.StartsWith("/everything");

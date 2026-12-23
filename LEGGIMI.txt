@@ -1,42 +1,52 @@
-﻿RAMDAC   /   SERVER PATCH MANAGER                              0.2 PILOTA
+﻿RAMDAC   /   SERVER PATCH MANAGER                              0.3 PILOTA
 ========================================================================
 
-PASSAGGIO DALLA 0.1
-Concludi o annulla eventuali piani dalla vecchia versione. Chiudila e usa una
-nuova cartella locale NTFS privata. Le due versioni condividono la cronologia
-protetta, le sospensioni e, per impostazione iniziale, l'archivio.
-I nuovi profili prevedono 10 GB. Se sulla macchina è già salvato un profilo
-con riserva 15, conserva le esclusioni nel file di esempio e importalo con
-Server > Profilo. L'importazione sostituisce le preferenze della macchina.
+Prima di usare il programma
+Questa versione può installare software e pianificare riavvii reali. Esegui
+il primo collaudo su una VM di laboratorio ripristinabile. L'EXE x64 è privo
+di firma digitale. Confronta lo SHA-256 dello ZIP con l'impronta ricevuta
+a parte. Per l'uso in azienda fai revisionare, approvare e firmare il codice
+secondo le procedure IT. Mantieni attive le protezioni di Windows e aziendali.
 
-PRIMO AVVIO
-Estrai l'intera cartella su disco locale in una posizione riservata.
-Controlla l'impronta dello ZIP ricevuta separatamente. L'EXE non è firmato.
-Non disattivare SmartScreen, antivirus, controllo applicazioni o policy.
-Per l'uso aziendale passa prima da revisione, collaudo, firma e approvazione IT.
-Non usare questa build per la prima prova su un cliente.
+Passaggio dalla versione precedente
+Concludi gli interventi in corso o annulla i piani ancora in attesa con la
+versione che li ha creati. Chiudi la vecchia versione. Estrai la 0.3 in una
+nuova cartella locale NTFS privata e scrivibile. Non sovrascrivere la 0.2.
+Mantieni i vecchi dati per lo storico e le copie funzionanti.
 
-Usa una VM di laboratorio sacrificabile Windows Server 2019 o 2022 x64,
-con desktop, .NET Framework 4.5+ (preferibilmente 4.8) e certificati validi.
-Esegui RAMDAC-PatchManager.exe come amministratore. Al lancio vengono letti
-inventario, servizi, condivisioni e configurazione e predisposte cartelle dati.
-Non vengono installate patch, creati task o autorizzati riavvii all'avvio.
+La 0.3 usa %ProgramData%\RAMDAC-PM-03. Lascia intatte le cartelle precedenti.
+NON trasferisce automaticamente lo storico, la cache, i profili, le esclusioni,
+le sospensioni o la conferma delle versioni. Prima di fare un piano verifica
+quelle esistenti, riporta nel profilo le esclusioni necessarie e ricontrolla
+le sospensioni. Per trasferire installer usa Esporta e Importa pacchetti
+con l'impronta dell'indice ricevuta separatamente. Non copiare a mano il
+contenuto delle cartelle operative. La riserva minima di sistema è 10 GB.
 
-Per cominciare premi Server > Analisi e report. Consulta Cronologia.
-Apri la cartella Report\<server>\<sessione> accanto all'EXE.
-Usa Server > Riavvio? e Storico WU > Leggi cronologia per la diagnostica.
-Con Archivio > Disco… puoi scegliere un secondo disco NTFS per gli installer.
-Anche in questo caso servono almeno 10 GB liberi sul sistema per installare.
-Il controllo Acronis è facoltativo e in sola lettura. Non inserire password.
-Consulta la guida prima di abilitare eccezioni al riavvio o profili avanzati.
-Apri GUIDA.html per i dettagli e COLLAUDO.txt per le prove sulla VM.
-I test locali non sono una certificazione per la produzione.
+Prima prova senza installare nulla
+Avvia RAMDAC-PatchManager.exe come amministratore su una VM Windows Server
+2019 o 2022 x64 con desktop e .NET Framework 4.5+ (preferibilmente 4.8).
+Il programma predispone le cartelle e legge lo stato del sistema. Le nove
+schede mostrano le istruzioni accanto ai comandi. Vista compatta lascia le
+spiegazioni al passaggio del mouse. Disattivala per riaverle a fianco.
 
-Per Server 2008, 2008 R2, 2012 e 2012 R2 usa Legacy-Audit.ps1 in Windows
-PowerShell 2.0 o successiva. Esegue soltanto un inventario testuale.
-La ricerca delle offerte Windows è opzionale con -CercaWindows.
+In Server consulta Informazioni server e Verifica riavvio. Genera report
+salva un'analisi. In Cronologia selezionala e scegli Apri cartella. I report
+di lettura si trovano in Report\<server>\<sessione> accanto all'eseguibile.
 
-Per un problema consulta prima Sessione.txt e Report.html nella cartella
-%ProgramData%\RAMDAC-PM-Pilot1\History\<sessione>.
-Non inviare log completi fuori dal cliente senza controllare i dati.
-Nessuna telemetria, nessuna email, nessuna dipendenza da Acronis o WinGet.
+In Windows scegli Cerca aggiornamenti. In Applicazioni scegli Cerca online.
+Seleziona un'app, ordina per Disponibile e prova il filtro. Le spunte restano
+valide anche se nascoste. Controlla Piano → Anteprima piano e fermati lì.
+La ricerca delle app non richiede il client WinGet. Per la consultazione delle
+associazioni usa Catalogo. Il controllo Acronis è opzionale e in lettura.
+
+In caso di errore
+Apri Registro per i messaggi della finestra e Cronologia per le sessioni salvate.
+In caso di intervento interrotto controlla i processi prima di archiviarlo.
+Le procedure di ripristino devono essere verificate con il fornitore. Nessun
+downgrade automatico. I report possono contenere dati del cliente.
+
+GUIDA.html descrive i controlli in dettaglio. COLLAUDO.txt contiene le prove
+su VM ancora da fare. TEST.txt documenta le prove locali eseguite e SHA256.txt
+elenca le impronte dei file. Sorgenti\Build.ps1 ricompila e lancia i test.
+Per edizioni precedenti a Windows Server 2016, Legacy-Audit.ps1 svolge il
+solo inventario e aggiunge la ricerca Windows con -CercaWindows.

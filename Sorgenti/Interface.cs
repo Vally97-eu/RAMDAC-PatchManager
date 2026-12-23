@@ -69,15 +69,15 @@ public partial class Dashboard:Form {
  public static void Info(string text){MessageBox.Show(text,"RAMDAC",MessageBoxButtons.OK,MessageBoxIcon.Information);}
  public static ListView Grid(bool checks,params string[] cols){
   var l=new ListView{ShowItemToolTips=true,View=View.Details,FullRowSelect=true,GridLines=false,Dock=DockStyle.Fill,CheckBoxes=checks,HideSelection=false,MultiSelect=false,BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",10)};
-  foreach(var col in cols){var a=col.Split(':');l.Columns.Add(a[0],Int32.Parse(a[1]));}return l;
+  foreach(var col in cols){var a=col.Split(':');l.Columns.Add(a[0],Int32.Parse(a[1]));}Sortable(l);return l;
  }
  public static ListViewItem Row(ListView l,object obj,params string[] items){
   var it=new ListViewItem(items){ToolTipText=String.Join(" • ",items.Where(x=>!String.IsNullOrEmpty(x))),Tag=obj,BackColor=l.Items.Count%2==1?Color.FromArgb(242,247,249):Color.White};l.Items.Add(it);return it;
  }
  TabControl tabs=new TabControl{Dock=DockStyle.Fill,Padding=new Point(10,7)};
- Label head=new Label{Dock=DockStyle.Top,Height=78,BackColor=Navy,ForeColor=Color.White,Padding=new Padding(16,12,0,0),Font=new Font("Segoe UI",11)};
- Label status=new Label{Dock=DockStyle.Bottom,Height=37,Padding=new Padding(10,8,0,0),BackColor=Navy,ForeColor=Color.White};
- ListView apps=Grid(true,"Applicazione:275","Installata:128","Arch.:62","Disponibile:130","Esito:345","Produttore:190","Fonte arch.:170");
+ Label head=new Label{Dock=DockStyle.Top,Height=64,BackColor=Navy,ForeColor=Color.White,Padding=new Padding(16,8,0,0),Font=new Font("Segoe UI",11)};
+ Label status=new Label{Dock=DockStyle.Bottom,AutoEllipsis=true,Height=29,Padding=new Padding(10,4,0,0),BackColor=Navy,ForeColor=Color.White};
+ ListView apps=Grid(true,"Applicazione:215","Installata:115","Arch.:62","Disponibile:118","Esito:157","Modalità:145","Produttore:151","Fonte arch.:150");
  ListView patches=Grid(true,"Aggiornamento:540","KB:135","Classificazione / motivo:325");
  ListView history=Grid(false,"Sessione:255","Stato:210","Sistema:360","Conferma app:145");
  ListView repo=Grid(true,"Profilo:240","Arch.:70","Lingua:95","Formato:90","Ultima locale:160","Stato:300");
@@ -96,33 +96,43 @@ public partial class Dashboard:Form {
  }
  static DateTime MinuteTime(DateTimePicker p){return p.Value.Date.AddHours(p.Value.Hour).AddMinutes(p.Value.Minute);}
  FlowLayoutPanel Page(string name,Control grid,string tip){
-  var pg=new TabPage(name){BackColor=Color.White};var b=Bar();
-  pg.Controls.Add(grid);pg.Controls.Add(new Label{Dock=DockStyle.Top,Text=tip,Height=49,Padding=new Padding(10,5,8,2),ForeColor=Navy});pg.Controls.Add(b);tabs.TabPages.Add(pg);return b;
+  var pg=new TabPage(name){BackColor=Color.White};var b=Bar();pg.Controls.Add(grid);pg.Controls.Add(b);tabs.TabPages.Add(pg);guides.Add(new Guide(pg,b,tip));return b;
  }
  public Dashboard(){
-  Text="RAMDAC   /   Server Patch Manager     •     0.2 pilota";Font=new Font("Segoe UI",10);Size=new Size(1130,760);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
-  head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nApertura in sola lettura. Nessuna installazione automatica.";
+  Text="RAMDAC   /   Server Patch Manager     •     0.3 pilota";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(905,590);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
+  head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
   Controls.Add(tabs);Controls.Add(status);Controls.Add(head);
-  var b=Page("Server",controls,"1. Controlla il server.   2. Seleziona le offerte in Windows e Applicazioni.   3. Rivedi il piano prima di confermare.");
-  ButtonFor(b,"Rileggi",RefreshHost);ButtonFor(b,"Riavvio?",()=>LoadDiag(false));ButtonFor(b,"Profilo",ImportProfile);ButtonFor(b,"Acronis",CheckBackup);ButtonFor(b,"Analisi e report",()=>{Require();RunJob(()=>PM.Audit(),()=>{RefreshHistory();tabs.SelectedIndex=5;Write("Analisi salvata. Seleziona la sessione e apri la cartella.");});});
-  ButtonFor(b,"Annulla piano",()=>{Require();if(Ask("Annullare il piano in attesa o il solo riavvio residuo?")){PM.Cancel();RefreshHost();}});
-  ButtonFor(b,"Recupero",()=>{Require();if(Ask("Hai verificato che nessuna installazione o verifica sia ancora in corso? Il piano non verrà ripreso.")){PM.Recover();RefreshHost();}});
+  ServerPage();
+  FlowLayoutPanel b;
   b=Page("Windows",patches,"Usa la sorgente Windows configurata. Solo aggiornamenti assegnati di sicurezza, critici e definizioni. SQL richiede una selezione esplicita. Scorri a destra per i motivi di esclusione.");
-  ButtonFor(b,"Cerca aggiornamenti",SearchWU);ButtonFor(b,"Seleziona Windows",()=>{foreach(ListViewItem it in patches.Items)it.Checked=((Patch)it.Tag).Group=="Windows";});ButtonFor(b,"Deseleziona",()=>ClearChecked(patches));
+  ButtonFor(b,"Cerca aggiornamenti",SearchWU);ButtonFor(b,"Seleziona patch Windows",()=>{foreach(ListViewItem it in patches.Items){var p=(Patch)it.Tag;it.Checked=p.Allowed&&p.Group=="Windows";}if(patches.CheckedItems.Count==0)Info("Nessuna patch Windows selezionabile. Usa Cerca aggiornamenti e controlla i motivi di esclusione.");});ButtonFor(b,"Deseleziona",()=>ClearChecked(patches));
   patches.ItemCheck+=(s,e)=>{if(!((Patch)patches.Items[e.Index].Tag).Allowed)e.NewValue=CheckState.Unchecked;};
-  b=Page("Applicazioni",apps,"Inventario macchina 32/64 bit. Scegli la fonte. La ricerca online considera solo i profili supportati. Le altre applicazioni restano visibili. Java e gli altri avanzati richiedono selezione esplicita.");
-  ButtonFor(b,"Cerca online",()=>SearchApps(false));ButtonFor(b,"Usa archivio locale",()=>SearchApps(true));ButtonFor(b,"Seleziona offerte",()=>{foreach(ListViewItem it in apps.Items)it.Checked=offers.ContainsKey(((App)it.Tag).Code)&&!PM.Advanced(((App)it.Tag).Id);});ButtonFor(b,"Deseleziona",()=>ClearChecked(apps));
-  ButtonFor(b,"Avanzati…",AdvancedPanel);ButtonFor(b,"Sospensioni",()=>Review(inventory.Where(x=>x.Id!="").ToList(),null));
-  apps.ItemCheck+=(s,e)=>{if(!offers.ContainsKey(((App)apps.Items[e.Index].Tag).Code))e.NewValue=CheckState.Unchecked;};
+  ApplicationsPage();
   SchedulePage();RepoPage();HistoryPage();
   b=Page("Registro",output,"Dettagli della finestra corrente. Le manutenzioni salvano anche TXT, HTML, JSON e log per area nella cronologia.");
-  ButtonFor(b,"Pulisci vista",()=>output.Clear());DiagnosticsPage();CatalogPage();
-  Shown+=(s,e)=>{FitWindow();RefreshHost();};
+  ButtonFor(b,"Pulisci vista",()=>output.Clear());DiagnosticsPage();CatalogPage();GuidedTabs();
+  Shown+=(s,e)=>{if(!PM.Testing){FitWindow();RefreshHost();}};
   FormClosing+=(s,e)=>{if(busy){e.Cancel=true;Info("Operazione in corso. Attendi prima di chiudere.");}};
   var timer=new System.Windows.Forms.Timer{Interval=15000};
-  timer.Tick+=(s,e)=>{if(!ready||busy||String.IsNullOrEmpty(last))return;
-   var path=Path.Combine(PM.Folder(last),"finita");if(File.Exists(path)){string id=last;last="";var j=PM.Read<Plan>(PM.Record(id));if(PM.Results(j))PM.Put(PM.StateFile(j,"letto"),DateTime.Now.ToString());RefreshHost();}};
-  timer.Start();
+  timer.Tick+=(s,e)=>{
+   if(!ready||busy||!Enabled||String.IsNullOrEmpty(last))return;
+   try{
+    string id=last;var path=Path.Combine(PM.Folder(id),"finita");
+    if(File.Exists(path)){
+     var j=PM.Read<Plan>(PM.Record(id));last="";ResetCancel();
+     if(!File.Exists(PM.StateFile(j,"letto"))&&PM.Results(j))PM.Put(PM.StateFile(j,"letto"),DateTime.Now.ToString());
+     RefreshHost();
+    }else if(File.Exists(PM.Active)&&File.ReadAllText(PM.Active)==id){
+     var j=PM.Read<Plan>(PM.Record(id));
+     if(j.State!=cancelState||j.Id!=cancelId)ShowCancel(j);
+     if(ContainsFocus&&PM.CanClose(j,PM.Now)&&laterId!=id){
+      try{using(PM.Lock()){} }catch(IOException){return;}
+      ResumeIfNeeded();
+     }
+    }else {last="";ResetCancel();RefreshHistory();}
+   }catch(IOException){return;}catch(Exception x){last="";ResetCancel();Write("Aggiorna i dati per verificare lo stato. "+PM.Err(x));}
+  };
+  if(!PM.Testing)timer.Start();FormClosed+=(s,e)=>{timer.Stop();timer.Dispose();controls.Dispose();advice.Dispose();};
  }
  void ImportProfile(){
   Require();var d=new OpenFileDialog{Filter="Profilo JSON|*.json"};if(d.ShowDialog()!=DialogResult.OK)return;
@@ -131,7 +141,7 @@ public partial class Dashboard:Form {
   using(PM.Lock()){PM.Free();PM.Put(Path.Combine(PM.Root,"Profilo.json"),PM.Json(p));}
   RefreshHost();
  }
- void Require(){PM.Check(ready,"Apri come amministratore e controlla la cartella dati.");}
+ void Require(){PM.Check(ready,PM.Admin?"Solo consultazione. Vedi Registro per la causa e riprova con Server → Aggiorna dati.":"Apri come amministratore e controlla la cartella dati.");}
  void ClearChecked(ListView list){foreach(ListViewItem i in list.Items)i.Checked=false;}
  void Write(string line){
   if(InvokeRequired){BeginInvoke(new Action<string>(Write),line);return;}
@@ -145,13 +155,16 @@ public partial class Dashboard:Form {
   finally{tabs.Enabled=true;UseWaitCursor=false;busy=false;if(status.Text=="Operazione in corso…")status.Text="Operazione terminata.";}
  }
  void RefreshHost(){
-  offers.Clear();patches.Items.Clear();apps.Items.Clear();controls.Items.Clear();backup.Checked=false;good.Checked=false;
+  last="";ResetCancel();offers.Clear();patches.Items.Clear();apps.Items.Clear();controls.Items.Clear();backup.Checked=false;good.Checked=false;
   ready=false;host=null;wu=null;diag=null;events.Items.Clear();rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;restart.Checked=false;
   RunJob(()=>{
-   if(PM.Admin){PM.Init();preferences=PM.Prefs();ready=true;}
+   if(PM.Admin){
+    try{PM.Init();preferences=PM.Prefs();ready=true;}
+    catch(Exception x){Write("Solo consultazione. Controlla la cartella operativa e il profilo. "+PM.Err(x));}
+   }
    inventory=PM.Inventory();host=PM.Inspect();
   },()=>{
-   head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":"Apri come amministratore")+"\r\n"+host.Summary();
+   head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
    Row(controls,null,"Sistema",host.Name);
    if(ready&&host.GB<preferences.ReserveGB)Row(controls,null,"Spazio insufficiente","Installazioni bloccate • "+host.GB+" GB interi liberi su "+Path.GetPathRoot(Environment.SystemDirectory)+" • richiesti "+preferences.ReserveGB+" GB").ForeColor=Color.Maroon;Row(controls,null,"Sorgente aggiornamenti",host.Source);
    Row(controls,null,"Avvio",System.Management.ManagementDateTimeConverter.ToDateTime(host.Boot).ToString());
@@ -159,20 +172,23 @@ public partial class Dashboard:Form {
    Row(controls,null,"Applicazioni HKLM",inventory.Count+" installazioni • "+inventory.Count(a=>a.Id!="")+" con profilo");
    Row(controls,null,"Fuso orario",TimeZoneInfo.Local.DisplayName);
    Row(controls,null,"Riavvio automatico",!host.Write?"Bloccato per ruolo / sistema":host.Role>=4?"Solo con consenso DC e controlli aggiuntivi":"Solo pianificato • sessioni bloccanti salvo deroga RDP");
-   Row(controls,null,"Riavvio pendente",host.Reboot?"Sì • premi Riavvio? per l’origine e le KB":"No");
+   Row(controls,null,"Riavvio pendente",host.Reboot?"Sì • apri Verifica riavvio per i dettagli":"No");
    if(ready){Row(controls,null,"Archivio attivo",PM.Repo);Row(controls,null,"Report portatili",Path.Combine(Path.GetDirectoryName(PM.Exe),"Report",Environment.MachineName));}
    dcAllow.Visible=host.Role>=4&&host.Write;hvAllow.Visible=host.Hyper&&host.Eligible;rdp.Visible=host.Role==3&&host.Write;
    restart.Enabled=host.Write;
-   Row(controls,null,"Autorizzazioni",ready?"Archivio riservato ad amministratori e SYSTEM":"Solo consultazione");
+   Row(controls,null,"Autorizzazioni",ready?"Cartella operativa • "+PM.Root:"Solo consultazione");
    Row(controls,null,"Operazioni esterne","Verificare manualmente backup, GPO e altri strumenti di gestione.");
    if(ready){
+    try{
+     string prior=PM.OlderPlan();if(prior!=""){Write("Chiudi il piano con la versione precedente • "+prior);Row(controls,null,"Piano precedente",prior);}
+    }catch(Exception ex){Write("Non posso escludere un piano precedente. Verifica prima di installare. "+PM.Err(ex));Row(controls,null,"Piano precedente","Stato incerto. Vedi Registro.");}
     DateTime dt=DateTime.Today.AddHours(preferences.Hour).AddMinutes(preferences.Minute);if(dt<DateTime.Now.AddMinutes(10))dt=dt.AddDays(1);
     start.Value=dt;reboot.Value=dt.AddMinutes(preferences.RestartOffset);end.Value=dt.AddMinutes(preferences.WindowMinutes);
     Row(controls,null,"Profilo","Riserva "+preferences.ReserveGB+" GB  •  Esclusioni: "+String.Join(", ",preferences.Exclude));
     Row(controls,null,"Criteri Windows rilevati",PM.PolicyCheck());
     if(File.Exists(PM.Active)){
      string id=File.ReadAllText(PM.Active);var j=PM.Read<Plan>(PM.Record(id));Row(controls,null,"Manutenzione aperta",id+" • "+j.State);
-     if(j.User==PM.Sid)last=id;
+     if(j.User==PM.Sid)last=id;ShowCancel(j);BeginInvoke(new Action(ResumeIfNeeded));
     }else Row(controls,null,"Manutenzione aperta","Nessuna");
     RefreshHistory();FillRepo();SyncLast();
     if(!asked&&!File.Exists(PM.Active)){
@@ -181,12 +197,8 @@ public partial class Dashboard:Form {
      if(pending!=null)BeginInvoke(new Action(()=>{if(Ask("Sessione "+pending.Id+". Vuoi confermare le versioni attualmente installate o segnalare problemi? Scegli No per rimandare."))Review(pending.Changed,pending);}));
     }
    }
-   RenderApps();Write("Inventario aggiornato. "+host.Summary());
+   ResetFind();RenderApps();Write("Inventario aggiornato. "+host.Summary());
   });
- }
- void RenderApps(){
-  apps.Items.Clear();RenderCatalog();
-  foreach(var a in inventory){Package p;offers.TryGetValue(a.Code,out p);var it=Row(apps,a,a.Name,a.Version,a.Arch,p==null?"":p.Version,a.Status,a.Vendor,a.Evidence);if(p!=null)it.ForeColor=Teal;}
  }
  void SearchWU(){
   Require();patches.Items.Clear();List<Patch> list=null;
@@ -197,19 +209,19 @@ public partial class Dashboard:Form {
  }
  bool localOnly;
  void SearchApps(bool local){
-  Require();offers.Clear();localOnly=local;
+  Require();offers.Clear();apps.Items.Clear();ResetFind();localOnly=local;
   RunJob(()=>{
    inventory=PM.Inventory();var r=PM.Rules();
    foreach(var a in inventory.Where(x=>x.Id!="")){
     try{
      if(preferences.Exclude.Contains(a.Id)){a.Status="Esclusa dal profilo";continue;}var pol=PM.Rule(r,a.Code);
      var pkg=local||PM.LocalVendor(a.Id)?PM.FindLocal(a,""):PM.Lookup(a.Id,a.Arch,a.Lang,PM.Latest(a.Id),PM.Wanted(a));
-     if(pkg==null){a.Status=PM.LocalVendor(a.Id)?"Avanzati • importa installer":"Nessun pacchetto in archivio";continue;}
+     if(pkg==null){a.Status=PM.LocalVendor(a.Id)?"Importa il pacchetto":"Assente in archivio";continue;}
      if(PM.Blocked(pol,pkg.Version)){a.Status="Sospesa o esclusa • disponibile "+pkg.Version;continue;}
      if(PM.Ver(pkg.Version)<=PM.Ver(a.Version)){a.Status=local?"Nessuna più recente in archivio":"Nessuna più recente nel catalogo";continue;}
-     offers.Add(a.Code,pkg);a.Status=(PM.Advanced(a.Id)?"Avanzato • ":"")+(local||PM.LocalVendor(a.Id)?"Locale":new Uri(pkg.Url).Host);
-    }catch(Exception e){a.Status="Da verificare • vedi Registro";Write(a.Name+" • "+PM.Err(e));}
+     offers.Add(a.Code,pkg);a.Status="Aggiornamento disponibile";
+    }catch(Exception e){a.Status="Errore • vedi Registro";Write(a.Name+" • "+PM.Err(e));}
    }
-  },()=>{RenderApps();Write(offers.Count+" offerte applicative • "+inventory.Count(x=>x.Status.StartsWith("Da verificare"))+" ricerche da verificare.");});
+  },()=>{onlineChecked=!local;RenderApps();FillRepo();Write(offers.Count+" offerte applicative • "+inventory.Count(x=>x.Status.StartsWith("Errore"))+" ricerche da verificare.");});
  }
 }}

@@ -1,13 +1,56 @@
 # RAMDAC Server Patch Manager
 
-Repository di test per Windows Server x64. Versione pilota **0.5**.
+**Windows Server x64 · Versione pilota 0.5**
 
-## Prova in laboratorio
+RAMDAC riunisce in un’unica interfaccia gli aggiornamenti di Windows e delle applicazioni. Puoi preparare i pacchetti su un PC tecnico, pianificare l’intervento sul server e seguirne l’avanzamento dai registri in tempo reale.
 
-Scarica [il pacchetto completo](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/RAMDAC-PatchManager-0.5.zip) e confronta la sua impronta con [SHA256.txt](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/SHA256.txt). Estrai in una cartella separata. Leggi [LEGGIMI.txt](LEGGIMI.txt) e [COLLAUDO.txt](COLLAUDO.txt) prima di intervenire. Il programma può modificare il sistema e pianificare riavvii.
+[Scarica v0.5 (ZIP)](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/RAMDAC-PatchManager-0.5.zip) · [SHA-256](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/SHA256.txt) · [Tutte le versioni](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases) · [Novità](CHANGELOG.md)
 
-## Sorgenti e cronologia
+> [!WARNING]
+> L’eseguibile è privo di firma digitale e può installare software e pianificare riavvii reali. Esegui la prima prova su una VM isolata e ripristinabile. Prima dell’uso in produzione completa il [protocollo di collaudo](COLLAUDO.txt) e la revisione prevista dalle procedure IT.
 
-Per ricompilare su Windows esegui Sorgenti\Build.ps1 da PowerShell senza elevazione. TEST.txt documenta le prove della versione distribuita. Le impronte alla radice riguardano il pacchetto originale estratto.
+## Dall’inventario al riavvio
 
-La storia è ricostruita dagli ZIP originali. Ogni tag v0.x identifica la versione corrispondente. Le date dei commit indicano l'importazione.
+| Fase | Cosa puoi fare |
+| --- | --- |
+| Inventario | Consulta le applicazioni installate, gli aggiornamenti disponibili e lo storico di Windows Update. |
+| Preparazione | Seleziona i prodotti dal catalogo, scarica i pacchetti sul PC tecnico ed esporta l’archivio per il server. |
+| Pianificazione | Scegli tra installazione immediata e intervento programmato. Imposta la finestra di manutenzione e autorizza separatamente il riavvio. |
+| Monitoraggio | Segui le singole fasi, consulta i registri CBS e riapri le sessioni dalla cronologia. |
+
+## Prima prova in laboratorio
+
+1. Scarica lo ZIP e il file `SHA256.txt` dai link sopra. Salvali nella stessa cartella e apri PowerShell in quella cartella.
+2. Verifica l’integrità dello ZIP con il comando seguente. Se il controllo fallisce, interrompi la procedura.
+
+   ```powershell
+   $zip = '.\RAMDAC-PatchManager-0.5.zip'
+   $expected = ((Get-Content .\SHA256.txt -Raw).Trim() -split '\s+')[0]
+   if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $expected) {
+       throw 'SHA-256 non corrispondente. Non estrarre il pacchetto.'
+   }
+   'SHA-256 verificato'
+   ```
+
+3. Estrai lo ZIP in una nuova cartella privata e scrivibile su disco locale NTFS. Leggi [LEGGIMI.txt](LEGGIMI.txt) e apri `GUIDA.html` dal pacchetto.
+4. Avvia `RAMDAC-PatchManager.exe` sulla VM e comincia dall’inventario. Prima di installare, verifica la selezione degli aggiornamenti e la finestra di manutenzione.
+
+**Se aggiorni dalla v0.4**, concludi o annulla i piani in attesa con la versione che li ha creati. Chiudi la v0.4 e mantieni separate le due cartelle.
+
+## Compilazione e test
+
+Da una copia verificata dei sorgenti, apri PowerShell nella radice del progetto su Windows x64, senza privilegi elevati.
+
+```powershell
+.\Sorgenti\Build.ps1
+```
+
+Lo [script di compilazione](Sorgenti/Build.ps1) usa il compilatore C# di .NET Framework a 64 bit, genera `RAMDAC-PatchManager.exe` e `TestRunner.exe` in `Sorgenti` ed esegue i test automatici.
+
+[TEST.txt](TEST.txt) documenta **318 prove superate** su Windows client con dati sintetici. Restano da verificare in laboratorio le installazioni reali, i servizi di dominio e i riavvii.
+
+## Versioni e integrità
+
+Ogni release include lo ZIP, il checksum dell’archivio e le note della versione. Il file [SHA256.txt](SHA256.txt) nella radice del progetto si riferisce ai singoli file estratti dal pacchetto originale.
+
+La cronologia da `v0.1` a `v0.5` è stata ricostruita dagli ZIP originali. I tag identificano le versioni e le date dei relativi commit indicano quando sono state importate.

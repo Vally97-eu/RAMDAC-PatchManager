@@ -1,4 +1,6 @@
-# Incarico ALPHA-01 · RAMDAC 02
+# ALPHA-01 · Incarico singolo superato
+
+Per l'esecuzione usare esclusivamente il [mandato congiunto ALPHA-01-02](ALPHA-01-02.md). Il testo seguente documenta la proposta precedente.
 
 **In attesa di autorizzazione esplicita di Andrea per sviluppo e ragionamento Alto.** La presenza di questo file non avvia il lavoro.
 

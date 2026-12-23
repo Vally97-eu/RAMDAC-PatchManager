@@ -1,5 +1,7 @@
 # RAMDAC 0.6.0-alpha.1 · Piano tecnico ALPHA-01
 
+Fase 1 del [mandato congiunto](../../handoff/ALPHA-01-02.md). I limiti sull'interfaccia riguardano il primo punto di controllo. Dopo la sua verifica si applica il [piano alpha.2](alpha.2.md).
+
 **Stato** — proposta per Andrea. Nessuna autorizzazione implicita allo sviluppo o all'uso di Alto. Base analizzata `develop/0.6` a `b40c883`. Confrontare sempre la revisione corrente prima di iniziare.
 
 ## Cosa deve poter verificare Andrea

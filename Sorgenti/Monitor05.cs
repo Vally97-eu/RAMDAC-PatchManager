@@ -49,7 +49,7 @@ namespace Ramdac {
    DateTime until=end>0?PM.Local(end):DateTime.Now;
    var lines=raw.Split('\n').Select(x=>x.TrimEnd('\r')).Where(x=>x.Length>0);
    if(cbs)lines=lines.Where(x=>{DateTime t;return x.Length>=19&&DateTime.TryParseExact(x.Substring(0,19),"yyyy-MM-dd HH:mm:ss",CultureInfo.InvariantCulture,DateTimeStyles.None,out t)&&t>=since&&t<=until;});
-   if(only)lines=lines.Where(x=>cbs?Regex.IsMatch(x,@"\b(Error|Warning|Failed|Failure|Fatal|Errore|Avviso)\b",RegexOptions.IgnoreCase):x.Contains("[AVVISO]")||x.Contains("[ERRORE]"));
+   if(only)lines=lines.Where(x=>cbs?Regex.IsMatch(x,@"\b(Error|Warning|Failed|Failure|Fatal|Errore|Avviso)\b",RegexOptions.IgnoreCase):Regex.IsMatch(x,@"\A(?:\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  )?\[(AVVISO|ERRORE)\](?: |$)"));
    return String.Join("\r\n",lines.Reverse().Take(600).Reverse());
   }
   static string Duration(long ticks){

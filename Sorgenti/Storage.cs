@@ -92,7 +92,7 @@ public static partial class PM {
   acl.SetSecurityDescriptorSddlForm("D:P(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;"+sid+")");
   return acl;
  }
- public static string CopyForReader(Plan j){
+ public static string CopyForReader(Plan j,Outcome result=null){
   string dir=ReportDir(j),src=Folder(j.Id);
   Check(Admin&&Sid!="S-1-5-18"&&Environment.UserInteractive,"Esporta dal programma interattivo.");
   Check(!Path.GetDirectoryName(Exe).Equals(Root,StringComparison.OrdinalIgnoreCase),"Apri l’eseguibile portatile per copiare il report.");
@@ -100,14 +100,18 @@ public static partial class PM {
   Plain(src);SafeDisplayDirectory(Path.GetDirectoryName(Path.GetDirectoryName(dir)));SafeDisplayDirectory(Path.GetDirectoryName(dir));SafeDisplayDirectory(dir);
   foreach(var name in OutputNames){
    string original=Path.Combine(src,name);
-   if(!File.Exists(original))continue;Plain(original);
+   bool render=result!=null&&name=="Report.html";
+   if(!render){if(!File.Exists(original))continue;Plain(original);}
    string copy=Path.Combine(dir,name);
    if(File.Exists(copy))Plain(copy);
    string tmp=Path.Combine(dir,Guid.NewGuid().ToString("N")+".tmp");
    try{
-    using(var input=new FileStream(original,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
     using(var output=new FileStream(tmp,FileMode.CreateNew,FileSystemRights.Write,FileShare.None,65536,FileOptions.SequentialScan,DisplayAccess(Sid))){
-     input.CopyTo(output);output.Flush(true);
+     if(render){
+      byte[] content=Utf.GetBytes(Log.ReportHtml(j,result));
+      output.Write(content,0,content.Length);
+     }else using(var input=new FileStream(original,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))input.CopyTo(output);
+     output.Flush(true);
     }
     if(File.Exists(copy))File.Delete(copy);
     File.Move(tmp,copy);

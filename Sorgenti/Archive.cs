@@ -13,13 +13,14 @@ namespace Ramdac {
 public partial class Dashboard {
  void RepoPage(){
   var b=Page("Archivio",repo,"Seleziona i profili da preparare sul PC tecnico. Per trasferirli conserva l’impronta dell’indice separatamente. Massimo 5 GB. Una versione archiviata non costituisce un backup.");
-  ButtonFor(b,"Scarica selezionati",Download);ButtonFor(b,"Esporta",Export);ButtonFor(b,"Importa verificando SHA-256",Import);ButtonFor(b,"Contenuto locale",()=>{Require();PM.OpenFile(PM.Repo);});
+  ButtonFor(b,"Disco…",Volume);ButtonFor(b,"Scarica selezionati",Download);ButtonFor(b,"Esporta",Export);ButtonFor(b,"Importa verificando SHA-256",Import);ButtonFor(b,"Contenuto locale",()=>{Require();PM.OpenFile(PM.Repo);});
  }
  void FillRepo(){
   var items=PM.LocalPackages();repo.Items.Clear();
   foreach(string id in PM.IDs)foreach(string arch in new[]{"x64","x86"})
    foreach(string lang in PM.Mozilla(id)?new[]{"it","en-US"}:new[]{""})
     foreach(string type in (PM.Mozilla(id)||id=="7zip.7zip"||id=="VideoLAN.VLC")?new[]{"exe","msi"}:new[]{PM.Kind(id)}){
+     if(!PM.Fits(id,arch)||PM.LocalVendor(id))continue;
      var a=new App{Id=id,Arch=arch,Lang=lang,Kind=type};
      var matches=items.Where(p=>p.Code==a.Code&&p.Type==type).OrderByDescending(x=>PM.Ver(x.Version)).ToList();
      Row(repo,a,id,arch,lang,type,matches.Count==0?"—":matches.First().Version,matches.Count+" copie");
@@ -77,7 +78,7 @@ public partial class Dashboard {
  void HistoryPage(){
   var b=Page("Cronologia",history,"Seleziona una sessione per aprire i risultati o confermare le versioni. Il pulsante ZIP produce una diagnostica ridotta senza inventario né log grezzi. Controllala prima di condividerla.");
   ButtonFor(b,"Aggiorna",()=>{Require();RefreshHistory();});ButtonFor(b,"Riepilogo",ShowReport);
-  ButtonFor(b,"Apri cartella",()=>PM.OpenFile(PM.Folder(SelectedJob().Id)));ButtonFor(b,"Diagnostica ZIP",Diagnostic);
+  ButtonFor(b,"Apri cartella",()=>PM.OpenFile(PM.CopyForReader(SelectedJob())));ButtonFor(b,"Diagnostica ZIP",Diagnostic);
   ButtonFor(b,"Conferma / segnala problemi",()=>{var j=SelectedJob();Review(j.Changed,j);});
   history.DoubleClick+=(s,e)=>{try{ShowReport();}catch(Exception x){Error(x);}};
  }
@@ -103,7 +104,7 @@ public partial class Dashboard {
   var dialog=new SaveFileDialog{FileName="Diagnostica-"+j.Id+".zip",Filter="Archivio|*.zip"};
   if(dialog.ShowDialog()!=DialogResult.OK)return;
   var data=File.ReadAllLines(PM.StateFile(j,"Eventi.jsonl")).Select(x=>PM.Parse<Entry>(x)).ToList();
-  var summary=new StringBuilder("RAMDAC 0.1 | "+j.OS+" | "+j.State+"\r\n");
+  var summary=new StringBuilder("RAMDAC 0.2 | "+j.OS+" | "+j.State+"\r\n");
   foreach(var e in data){
    string codes=String.Join(" ",Regex.Matches(e.Message,@"(?i)\b(0x[0-9a-f]{8}|KB[0-9]{6,9}|HTTP [0-9]{3}|codice [0-9]{1,6})\b").Cast<Match>().Select(m=>m.Value));
    summary.AppendLine(e.Time+" | "+e.Area+" | "+e.Level+" | "+codes);

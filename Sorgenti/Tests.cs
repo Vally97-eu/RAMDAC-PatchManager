@@ -4,11 +4,12 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Windows.Forms;
 namespace Ramdac {
-public static class Tests {
+public static partial class Tests {
  static int count;
  static void Assert(bool q,string title){if(!q)throw new Exception("TEST FALLITO: "+title);Console.WriteLine("OK "+title);count++;}
  static void Reject(Action a,string title){bool failed=false;try{a();}catch{failed=true;}Assert(failed,title);}
  public static void RunAll(){
+  PM.Testing=true;
   long t=DateTime.UtcNow.Ticks,m=PM.Minute;
   var j=new Plan{Id=PM.NewId(),Host="VM-TEST",OS="Windows Server SIMULATO",Start=t+2*m,Reboot=t+26*m,End=t+60*m};
   PM.Window(j,t);
@@ -17,7 +18,7 @@ public static class Tests {
   Assert(!PM.OnTime(j.Reboot,j.Reboot-1),"Mai anticipare");
   Assert(!PM.OnTime(j.Reboot,j.Reboot+m),"Orario scaduto");
   Assert(PM.Enough(j,t),"Margine sufficiente");
-  Assert(!PM.Enough(j,t+12*m),"Blocco margine insufficiente");
+  Assert(!PM.Enough(j,t+17*m),"Blocco margine insufficiente");
   Reject(()=>PM.Window(j,j.Start),"Niente recupero tardivo");
   j.End=j.Reboot;Reject(()=>PM.Window(j,t),"Finestra troppo corta");
   Assert(PM.Ver("7.10")>PM.Ver("7.9.9"),"Confronto numerico");
@@ -68,12 +69,12 @@ public static class Tests {
   Reject(()=>new Settings{ReserveGB=3}.Validate(),"Riserva minima");
   Reject(()=>new Settings{WindowMinutes=5}.Validate(),"Limite finestra importata");
   Reject(()=>new Settings{Exclude=new[]{"Fake"}}.Validate(),"Profili arbitrari rifiutati");
-  new Settings().Validate();Assert(PM.Prefs().ReserveGB==15,"Profilo predefinito");
+  new Settings().Validate();Assert(PM.Prefs().ReserveGB==10,"Profilo predefinito");
   foreach(string id in PM.IDs)Assert(!PM.Trusted(id,new Uri("https://fake.invalid/setup.exe"),false),"Origine esclusa per "+id);
   Reject(()=>PM.Validate(new Package{Id="7zip.7zip",Arch="x86",Version="24.08",Type="exe",Url="https://7-zip.org/a/7z2409-x64.exe",Hash=new string('A',64)}),"Versione e file discordanti");
   using(var f=new Dashboard()){
    var tabs=f.Controls.OfType<TabControl>().Single();
-   Assert(tabs.TabPages.Count==7,"Interfaccia: sette sezioni");
+   Assert(tabs.TabPages.Count==9,"Interfaccia: nove sezioni");
    Assert(tabs.TabPages[3].Controls.OfType<FlowLayoutPanel>().SelectMany(x=>x.Controls.OfType<CheckBox>()).All(x=>!x.Checked),"Nessun consenso preimpostato");
   }
   var path=Path.Combine(dir,"a.txt");PM.Put(path,"a");PM.Put(path,"b");Assert(File.ReadAllText(path)=="b","Sostituzione file di stato");
@@ -81,10 +82,11 @@ public static class Tests {
   var control=new HostInfo{Build=14393,Server=true};
   Assert(control.Write,"Profilo 2016");control.Build=20348;Assert(control.Write,"Profilo 2022");
   var s=new Plan{Start=t+m*3,End=t+m*120,Reboot=0};PM.Window(s,t);
-  Assert(!PM.Enough(s,s.End-14*m),"Fine senza riavvio controllata");
+  Assert(!PM.Enough(s,s.End-9*m),"Fine senza riavvio controllata");
   var badApp=new App{Name="Google Chrome",Version="1.0",Vendor="Sconosciuto"};PM.Identify(badApp);Assert(badApp.Id=="","Nessun match per sola somiglianza");
   var p0=new Policy();PM.Mark(p0,"3.0",false);PM.Mark(p0,"3.0",true);Assert(p0.Good==""&&p0.Hold,"Revoca versione confermata");
   Assert(PM.Classification("Visual C++ Windows Server",true,true,false,true,false)=="Escluso","Runtime separato");
+  V2();
   Console.WriteLine("SUPERATI: "+count);
  }
 }}

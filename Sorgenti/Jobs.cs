@@ -14,7 +14,8 @@ public static partial class PM {
  [DllImport("wtsapi32.dll",SetLastError=true,CharSet=CharSet.Unicode)]static extern bool WTSEnumerateSessions(IntPtr server,int reserved,int version,out IntPtr ptr,out int count);
  [DllImport("wtsapi32.dll")]static extern void WTSFreeMemory(IntPtr ptr);
  [DllImport("wtsapi32.dll",SetLastError=true,CharSet=CharSet.Unicode)]static extern bool WTSQuerySessionInformation(IntPtr server,int id,int key,out IntPtr value,out int len);
- static bool HasUsers(){
+ public static bool BlocksSession(int state,int protocol,bool allow){return !(allow&&state==4&&protocol==2);}
+ static bool HasUsers(Plan j,Log log){
   IntPtr ptr;int count;
   Check(WTSEnumerateSessions(IntPtr.Zero,0,1,out ptr,out count),"Sessioni non verificabili");
   try{
@@ -23,7 +24,17 @@ public static partial class PM {
     if(s.Number<=0||s.State==6||s.State==8)continue;
     IntPtr result;int len;
     Check(WTSQuerySessionInformation(IntPtr.Zero,s.Number,5,out result,out len),"Utenti non verificabili");
-    try{if(!String.IsNullOrWhiteSpace(Marshal.PtrToStringUni(result)))return true;}finally{WTSFreeMemory(result);}
+    try{if(!String.IsNullOrWhiteSpace(Marshal.PtrToStringUni(result))){
+     int protocol=-1;
+     if(j.IgnoreDisconnected&&s.State==4){
+      IntPtr data;int bytes;
+      if(WTSQuerySessionInformation(IntPtr.Zero,s.Number,16,out data,out bytes)){
+       try{if(bytes>=2)protocol=Marshal.ReadInt16(data);}finally{WTSFreeMemory(data);}
+      }
+     }
+     if(BlocksSession(s.State,protocol,j.IgnoreDisconnected)){log.Warn("Riavvio","Sessione utente bloccante "+s.Number+" • stato WTS "+s.State);return true;}
+     log.Warn("Riavvio","Deroga autorizzata per sessione RDP disconnessa "+s.Number);
+    }} finally{WTSFreeMemory(result);}
    }
    return false;
   }finally{WTSFreeMemory(ptr);}
@@ -35,13 +46,13 @@ public static partial class PM {
   dynamic service=Scheduler();dynamic def=service.NewTask(0);
   def.RegistrationInfo.Description="RAMDAC | "+j.Id+" | "+action;
   def.Principal.UserId=user;def.Principal.LogonType=show?3:5;def.Principal.RunLevel=1;
-  def.Settings.Enabled=true;def.Settings.StartWhenAvailable=false;def.Settings.MultipleInstances=2;
+  def.Settings.Enabled=true;def.Settings.StartWhenAvailable=!show&&!boot&&j.Grace>1;def.Settings.MultipleInstances=2;
   def.Settings.ExecutionTimeLimit=show?"PT2H":"PT0S";def.Settings.DisallowStartIfOnBatteries=true;
   def.Settings.StopIfGoingOnBatteries=false;def.Settings.AllowDemandStart=false;
   dynamic t=def.Triggers.Create(show?9:boot?8:1);
   if(show)t.UserId=user;
   if(!show&&!boot)t.StartBoundary=Local(j.Start).ToString("yyyy-MM-dd'T'HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture);
-  t.EndBoundary=Local(j.End).AddDays(7).ToString("yyyy-MM-dd'T'HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture);t.Enabled=true;
+  t.EndBoundary=(show||boot?Local(j.End).AddDays(7):Local(j.Start+j.Grace*Minute)).ToString("yyyy-MM-dd'T'HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture);t.Enabled=true;
   def.Settings.DeleteExpiredTaskAfter="PT24H";
   dynamic a=def.Actions.Create(0);a.Path=binary;a.Arguments="/"+action+" "+j.Id;a.WorkingDirectory=Root;
   dynamic folder=service.GetFolder(@"\");
@@ -67,7 +78,7 @@ public static partial class PM {
    try{
     if(j.Reboot>0)Register(j,"boot",binary);
     Register(j,"show",binary);Register(j,"run",binary);
-    l.Info("Sessione","Attività creata. Avvio "+Local(j.Start)+" • riavvio "+(j.Reboot==0?"escluso":Local(j.Reboot).ToString())+" • fine "+Local(j.End));
+    l.Info("Sessione","Attività creata. Tolleranza di avvio "+j.Grace+" min • Avvio "+Local(j.Start)+" • riavvio "+(j.Reboot==0?"escluso":Local(j.Reboot).ToString())+" • fine "+Local(j.End));
     l.Report(j);
    }catch(Exception e){
     j.State="Pianificazione fallita";Save(j);File.Delete(Active);l.Error("Sessione",e);
@@ -92,7 +103,7 @@ public static partial class PM {
  public static void Recover(){
   using(Lock()){
    string id=File.ReadAllText(Active);var j=Read<Plan>(Record(id));
-   Check(j.State!="Pianificata"||Now>j.Start+Minute,"Pianificazione ancora valida. Usare Annulla.");
+   Check(j.State!="Pianificata"||Now>j.Start+Math.Max(1,j.Grace)*Minute,"Pianificazione ancora valida. Usare Annulla.");
    Check(!Busy(),"Installazione in corso.");
    Check(j.State!="Riavvio richiesto"||Now>j.Reboot+10*Minute,"Attendere la verifica dopo il riavvio");
    Put(StateFile(j,"annullato"),"Chiusura manuale");
@@ -113,13 +124,14 @@ public static partial class PM {
   using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
    Check(!File.Exists(StateFile(j,"annullato")),"Riavvio annullato.");
    var h=Inspect();
-   Check(h.Write&&h.Role<4&&h.Boot==j.Boot&&j.Zone==TimeZoneInfo.Local.Id&&!Busy()&&!HasUsers(),"Riavvio sospeso per ruolo, processo o sessione utente anche disconnessa.");
+   Check(CanReboot(j,h)&&h.Boot==j.Boot&&j.Zone==TimeZoneInfo.Local.Id&&!Busy()&&!HasUsers(j,l),"Riavvio sospeso per ruolo, processo o sessione utente anche disconnessa.");
+   Check(!OpenShares(h),"File SMB aperti. Riavvio saltato.");
    Check(h.Reboot,"Windows non conferma più la necessità del riavvio. Verificare manualmente.");
    Check(!j.Running.Except(h.Running,StringComparer.OrdinalIgnoreCase).Any(n=>System.Text.RegularExpressions.Regex.IsMatch(n,@"(?i)^(NTDS|Netlogon|DNS|DHCPServer|MSSQL.*|SQLAgent.*|W3SVC|Acronis.*|LanmanServer|DFSR)$")),"Servizio critico non più attivo. Riavvio sospeso.");
    Check(!j.Shares.Except(h.Shares).Any(),"Condivisione assente. Riavvio sospeso.");
    Check(OnTime(j.Reboot,Now)&&Now<j.End,"Minuto autorizzato scaduto.");
    j.State="Riavvio richiesto";Save(j);l.Info("Riavvio","Richiesta di riavvio non forzato.");l.Report(j);
-   Check(OnTime(j.Reboot,Now),"Minuto autorizzato scaduto.");
+   Check(!Busy()&&!HasUsers(j,l)&&!OpenShares(h)&&OnTime(j.Reboot,Now),"Minuto scaduto o attività utente rilevata.");
    using(var p=Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"shutdown.exe"),"/r /t 0 /d p:2:17"){UseShellExecute=false,CreateNoWindow=true})){
     Check(p.WaitForExit(15000)&&p.ExitCode==0,"Richiesta di riavvio rifiutata.");
    }
@@ -139,13 +151,15 @@ public static partial class PM {
     if(j.Deferred){
      using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
       if(!File.Exists(Active)||File.ReadAllText(Active)!=j.Id||File.Exists(StateFile(j,"annullato"))||Read<Plan>(Record(j.Id)).State!="Pianificata")return;
-      Check(OnTime(j.Start,Now),"Orario di avvio mancato. Nessuna installazione.");
+      Check(MayStart(j,Now),"Orario di avvio mancato. Nessuna installazione.");
       j.State="In esecuzione";Save(j);
      }
     }else{
      Free();Check(j.Reboot==0,"Riavvio immediato vietato");j.State="In esecuzione";Save(j);Put(Active,j.Id);
     }
     l.Info("Sessione","Avvio verifiche su "+j.Host);
+    if(j.BackupNote!="")l.Info("Controlli","Verifica informativa in preparazione: "+j.BackupNote);
+    if(j.IgnoreDisconnected||j.PermitHost||j.PermitDC)l.Warn("Controlli","Deroghe autorizzate: RDP disconnesso="+j.IgnoreDisconnected+" • DC="+j.PermitDC+" • Hyper-V="+j.PermitHost);
     var h=Inspect();CheckHost(j,h);j.Running=h.Running;j.Shares=h.Shares;Save(j);
     l.Info("Controlli",h.Summary()+" • "+h.Source);
     InstallApps(j,l);
@@ -169,7 +183,7 @@ public static partial class PM {
   }
  }
  public static void Worker(string mode,string id){
-  Init();var j=Read<Plan>(Record(id));
+  Init(mode=="/run");var j=Read<Plan>(Record(id));
   Check(id==j.Id&&j.Host==Environment.MachineName&&j.Deferred&&Exe.Equals(Binary(j),StringComparison.OrdinalIgnoreCase)&&Hash(Exe)==j.Hash,"Motore o piano diverso da quello approvato.");
   var l=new Log(Folder(id));
   if(mode=="/show"){

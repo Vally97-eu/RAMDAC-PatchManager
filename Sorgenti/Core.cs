@@ -17,7 +17,7 @@ using Microsoft.Win32;
 
 namespace Ramdac {
 public class App {
- public string Name="", Version="", Vendor="", Arch="", Id="", Lang="", Status="", Key="", Kind="";
+ public string Evidence="",Name="", Version="", Vendor="", Arch="", Id="", Lang="", Status="", Key="", Kind="";
  public string Code {get{return Id+"_"+Arch+"_"+Lang;}}
 }
 public class Package {
@@ -36,13 +36,16 @@ public class Plan {
  public List<Choice> Apps=new List<Choice>();
  public List<string> Running=new List<string>(), Shares=new List<string>();
  public List<App> Changed=new List<App>();
- public int Reserve=15;
+ public int Reserve=10,Grace=5,Role;
+ public bool IgnoreDisconnected,PermitDC,PermitHost,Advanced;
+ public string Cache="",BackupNote="";
+
 }
 public class Settings {
- public int Hour=22,Minute=0,WindowMinutes=180,RestartOffset=90,ReserveGB=15;
+ public int Hour=22,Minute=0,WindowMinutes=180,RestartOffset=90,ReserveGB=10,StartToleranceMinutes=5;
  public string[] Exclude=new string[0];
  public void Validate(){
-  PM.Check(Hour>=0&&Hour<24&&Minute>=0&&Minute<60&&WindowMinutes>=30&&WindowMinutes<=720&&RestartOffset>=20&&RestartOffset<=WindowMinutes-10&&ReserveGB>=15&&ReserveGB<=9999&&Exclude!=null&&Exclude.All(x=>PM.IDs.Contains(x)),"Profilo errato. Controllare le ore, la riserva o i nomi delle esclusioni.");
+  PM.Check(Hour>=0&&Hour<24&&Minute>=0&&Minute<60&&WindowMinutes>=30&&WindowMinutes<=720&&RestartOffset>=20&&RestartOffset<=WindowMinutes-10&&StartToleranceMinutes>=1&&StartToleranceMinutes<=15&&ReserveGB>=10&&ReserveGB<=9999&&Exclude!=null&&Exclude.All(x=>PM.IDs.Contains(x)),"Profilo errato. Controllare le ore, la riserva o i nomi delle esclusioni.");
  }
 }
 public class Entry {public string Time,Area,Level,Message;}
@@ -80,13 +83,14 @@ public class Log {
   }
   PM.Put(Path.Combine(Dir,"Report.html"),b.ToString()+"</html>");
   PM.Put(Path.Combine(Dir,"Eventi.json"),PM.Json(events));
+  PM.Publish(this,j);
  }
 }
 public static partial class PM {
  public static readonly Encoding Utf=new UTF8Encoding(false);
  public static string Exe=System.Reflection.Assembly.GetExecutingAssembly().Location;
  public static string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),"RAMDAC-PM-Pilot1");
- public static string Repo {get{return Path.Combine(Root,"Repository");}}
+ public static string Repo {get{return CachePath();}}
  public static string Hist {get{return Path.Combine(Root,"History");}}
  public static Settings Prefs(){
   string path=Path.Combine(Root,"Profilo.json");
@@ -109,7 +113,7 @@ public static partial class PM {
  }
  public static bool OwnerOK(string sid){return sid=="S-1-5-18"||sid=="S-1-5-32-544";}
  public static void Plain(string path){Check((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0,"Collegamento non ammesso: "+path);}
- public static void Init(){
+ public static void Init(bool withCache=true){
   Check(Admin && Environment.Is64BitProcess,"Apri come amministratore su Windows x64.");
   Check(new DriveInfo(Path.GetPathRoot(Root)).DriveType==DriveType.Fixed,"ProgramData non è locale.");
   Plain(Path.GetDirectoryName(Root));
@@ -122,7 +126,10 @@ public static partial class PM {
   Check(acl.AreAccessRulesProtected&&OwnerOK(acl.GetOwner(typeof(SecurityIdentifier)).Value),"Verificare proprietario e autorizzazioni della cartella dati.");
   foreach(FileSystemAccessRule rule in acl.GetAccessRules(true,true,typeof(SecurityIdentifier)))
    Check(OwnerOK(rule.IdentityReference.Value),"Autorizzazioni inattese: accesso bloccato.");
-  foreach(string d in new[]{Repo,Hist}){Directory.CreateDirectory(d);Plain(d);}
+  Directory.CreateDirectory(Hist);Plain(Hist);
+  if(!withCache)return;
+  if(!File.Exists(CacheFile))SecureCache("");
+  else SecureCache(File.ReadAllText(CacheFile));
  }
  public static IDisposable Lock(){return new FileStream(Path.Combine(Root,"manager.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
  public static void Free(){
@@ -151,11 +158,13 @@ public static partial class PM {
  }
  public static DateTime Local(long v){return new DateTime(v,DateTimeKind.Utc).ToLocalTime();}
  public static void Window(Plan p,long now){
-  Check(p.Start>=now+Minute&&p.Start<=now+7*1440*Minute,"Imposta l’avvio tra un minuto e sette giorni.");
+  Check(p.Grace>=1&&p.Grace<=15,"Tolleranza fuori intervallo");
+  Check(p.Start>=now+Minute&&p.Start<=now+14*1440*Minute,"Imposta l’avvio tra un minuto e quattordici giorni.");
   Check(p.End-p.Start>=30*Minute&&p.End-p.Start<=12*60*Minute,"Durata ammessa: da 30 minuti a 12 ore.");
   Check(p.Reboot==0||(p.Reboot>=p.Start+20*Minute&&p.End>=p.Reboot+10*Minute),"Lascia 20 minuti prima del riavvio e 10 dopo.");
  }
+ public static bool MayStart(Plan j,long now){return j.Grace>=1&&j.Grace<=15&&now>=j.Start&&now-j.Start<j.Grace*Minute&&Enough(j,now);}
  public static bool OnTime(long time,long now){return time>0&&now>=time&&now-time<Minute;}
- public static bool Enough(Plan j,long now){return (j.Reboot>0?j.Reboot:j.End)-now>=15*Minute;}
- public static void Margin(Plan j){Check(Enough(j,Now),"Meno di 15 minuti disponibili. Nessuna nuova installazione.");}
+ public static bool Enough(Plan j,long now){return (j.Reboot>0?j.Reboot:j.End)-now>=((j.Updates.Count>0?15:10)*Minute);}
+ public static void Margin(Plan j){Check(Enough(j,Now),"Tempo residuo insufficiente (15 minuti per Windows, 10 per sole app). Nessuna nuova installazione.");}
 }}

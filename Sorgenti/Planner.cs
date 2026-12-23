@@ -1,0 +1,101 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using System.IO.Compression;
+using System.Net;
+using System.Text;
+using Microsoft.Win32;
+
+namespace Ramdac {
+public partial class Dashboard {
+ void SchedulePage(){
+  var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(17)};
+  var b=Page("Piano",panel,"Il piano usa esclusivamente le righe selezionate. Gli installer delle app vengono preparati adesso. Windows scarica durante la finestra. Orari locali del server.");
+  ButtonFor(b,"Rivedi piano",()=>Preview(false,false));ButtonFor(b,"Installa ora senza riavvio",()=>Preview(true,false));ButtonFor(b,"Pianifica…",()=>Preview(true,true));
+  foreach(var item in new[]{new{Title="Inizio",Picker=start},new{Title="Riavvio",Picker=reboot},new{Title="Fine finestra",Picker=end}}){
+   var row=new FlowLayoutPanel{Height=44,Width=520};row.Controls.Add(new Label{Width=175,Text=item.Title,Padding=new Padding(2,5,0,0)});row.Controls.Add(item.Picker);panel.Controls.Add(row);
+  }
+  reboot.Enabled=false;rdp.Enabled=false;dcAllow.Enabled=false;
+  restart.CheckedChanged+=(s,e)=>{reboot.Enabled=rdp.Enabled=dcAllow.Enabled=restart.Checked;if(!restart.Checked){rdp.Checked=false;dcAllow.Checked=false;}};
+  panel.Controls.Add(restart);panel.Controls.Add(rdp);panel.Controls.Add(dcAllow);panel.Controls.Add(hvAllow);panel.Controls.Add(good);panel.Controls.Add(backup);
+  panel.Controls.Add(new Label{Width=770,Height=135,Padding=new Padding(0,18,0,0),ForeColor=Navy,Text="La modalità immediata non avvia riavvii e usa una finestra di 3 ore. Lascia aperta la finestra.\r\n\r\nRiavvio nel solo minuto richiesto. Sessioni attive e file SMB aperti lo bloccano. Deroga RDP valida solo per sessioni disconnesse su server membro. Nessun recupero fuori orario. I criteri di Windows e gli agenti esterni possono operare autonomamente."});
+ }
+ Plan Draft(bool scheduled){
+  Require();PM.Check(host!=null,"Rileggi il server.");
+  var j=new Plan{Id=PM.NewId(),User=PM.Sid,Host=Environment.MachineName,Boot=host.Boot,Source=host.Source,OS=host.Name,Zone=TimeZoneInfo.Local.Id};
+  j.Reserve=preferences.ReserveGB;j.Grace=preferences.StartToleranceMinutes;j.Role=host.Role;j.Cache=PM.Repo;
+  j.PermitHost=host.Hyper&&hvAllow.Checked;j.IgnoreDisconnected=scheduled&&restart.Checked&&rdp.Checked&&host.Role==3;
+  j.PermitDC=scheduled&&restart.Checked&&host.Role>=4&&dcAllow.Checked;
+  if(backupResult!=null)j.BackupNote=backupResult.CheckTime.ToLocalTime()+" • "+backupResult.Note;
+  j.Updates=patches.CheckedItems.Cast<ListViewItem>().Select(x=>(Patch)x.Tag).ToList();
+  foreach(ListViewItem it in apps.CheckedItems){var a=(App)it.Tag;j.Apps.Add(new Choice{Before=a,Target=offers[a.Code]});}
+  j.Start=scheduled?PM.Stamp(MinuteTime(start)):PM.Now;j.Reboot=scheduled&&restart.Checked?PM.Stamp(MinuteTime(reboot)):0;
+  j.End=scheduled?PM.Stamp(MinuteTime(end)):j.Start+180*PM.Minute;
+  PM.Check(j.Apps.Count+j.Updates.Count>0,"Seleziona almeno un aggiornamento.");
+  return j;
+ }
+ string Summary(Plan j){
+  return j.Host+"   |   "+j.OS+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.PermitDC?"Riavvio DC autorizzato\r\n":"")+(j.PermitHost?"Host Hyper-V con VM spente\r\n":"")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min • riavvio a minuto fisso\r\nRiavvio: "+(j.Reboot>0?PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name));
+ }
+ bool Confirm(string title,string text,string label){
+  using(var f=new Form{Size=new Size(820,525),StartPosition=FormStartPosition.CenterParent,Text=title,Font=Font}){
+   var bar=Bar();bar.Dock=DockStyle.Bottom;bool ok=false;
+   ButtonFor(bar,"Chiudi",()=>f.Close());if(label!="")ButtonFor(bar,label,()=>{ok=true;f.Close();});
+   f.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,Text=text,ScrollBars=ScrollBars.Vertical,BackColor=Color.White});f.Controls.Add(bar);f.ShowDialog(this);return ok;
+  }
+ }
+ void Preview(bool execute,bool scheduled){
+  Plan j=Draft(execute?scheduled:true);
+  if(!execute){Confirm("Anteprima pianificazione",Summary(j),"");return;}
+  PM.Check(backup.Checked,"Verifica il backup e le condizioni del server prima di procedere.");
+  PM.Check(scheduled||!restart.Checked,"Deseleziona il riavvio oppure scegli Pianifica.");
+  if(!Permissions(j,scheduled))return;
+  if(scheduled)PM.Window(j,PM.Now);
+  if(j.Updates.Any(x=>x.Group=="SQL")){if(!Ask("Autorizzi gli aggiornamenti SQL selezionati? Possono arrestare istanze e interrompere i gestionali."))return;j.AllowSql=true;}
+  foreach(var license in j.Updates.Where(x=>x.License!="").Select(x=>x.License).Distinct()){
+   if(!Confirm("Condizioni Microsoft • approvazione necessaria",terms[license],"Accetto per le patch selezionate"))return;
+  }
+  if(!Confirm("Verifica selezione",Summary(j)+"\r\n\r\nLa preparazione scarica e verifica i pacchetti. Seguirà una conferma finale.","Prepara e verifica"))return;
+  bool mark=good.Checked;
+  Directory.CreateDirectory(PM.Folder(j.Id));var log=Live(PM.Folder(j.Id));
+  RunJob(()=>{
+   try{
+    using(PM.Lock()){
+     PM.Free();PM.CheckHost(j,PM.Inspect());log.Info("Sessione","Preparazione per "+j.Host);
+     foreach(var c in j.Apps){
+      var a=c.Before;var old=PM.FindLocal(a,a.Version);
+      if(old==null&&!localOnly&&!PM.LocalVendor(a.Id))try{
+       old=PM.Lookup(a.Id,a.Arch,a.Lang,a.Version,PM.Wanted(a));
+       PM.Prepare(old,log,null);
+      }catch(Exception x){old=null;log.Warn("Software",a.Name+": copia precedente non recuperata. "+PM.Err(x));}
+      if(old==null){c.AllowMissing=true;log.Warn("Software",a.Name+": manca installer precedente.");}else PM.VerifyFile(old,PM.Cached(old));
+      PM.Check(!localOnly||File.Exists(PM.Cached(c.Target)),"Installer locale non trovato");PM.Prepare(c.Target,log,null);
+     }
+    }
+   }catch(Exception e){log.Error("Sessione",e);j.State="Preparazione fallita";PM.Save(j);log.Report(j);throw;}
+  },()=>BeginInvoke(new Action(()=>Authorize(j,scheduled,mark,log))));
+ }
+ void Authorize(Plan j,bool scheduled,bool mark,Log log){
+  string notes=String.Join("\r\n",j.Apps.Select(c=>c.Before.Name+(c.AllowMissing?" • ATTENZIONE, manca la versione precedente":" • installer precedente disponibile")));
+  if(!Confirm("Autorizzazione finale",Summary(j)+"\r\n\r\n"+notes+"\r\nLa copia dell’installer non garantisce il downgrade.\r\n"+(mark?"Versioni iniziali confermate come funzionanti.":"Nessuna conferma di funzionamento.")+"\r\nSei nella versione pilota. Usa una VM di prova.",scheduled?"Programma intervento":"Installa senza riavvio")){
+   j.State="Non autorizzata";PM.Save(j);log.Info("Sessione",j.State);log.Report(j);RefreshHistory();return;
+  }
+  backup.Checked=false;good.Checked=false;restart.Checked=false;rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;
+  if(backupResult!=null)PM.Check(!backupResult.Stop&&(DateTime.UtcNow-backupResult.CheckTime).TotalMinutes<30,"Lettura Acronis scaduta durante la preparazione. Verificare nuovamente.");
+  if(!scheduled){j.Start=PM.Now;j.End=j.Start+180*PM.Minute;}
+  RunJob(()=>{
+   if(mark)using(PM.Lock()){PM.Free();var r=PM.Rules();foreach(var c in j.Apps)PM.Mark(PM.Rule(r,c.Before.Code),c.Before.Version,false);PM.Put(PM.Policies,PM.Json(r));}
+   if(scheduled)PM.Queue(j,log);else PM.Run(j,log);
+  },()=>{
+   if(scheduled){last=j.Id;Info("Piano "+j.Id+" registrato. Avvio: "+PM.Local(j.Start)+". Puoi chiudere il programma.");}
+   else PM.Results(j);
+   BeginInvoke(new Action(RefreshHost));
+  });
+ }
+}}

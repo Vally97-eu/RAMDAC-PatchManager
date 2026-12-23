@@ -3,6 +3,7 @@
   "Minute": 0,
   "WindowMinutes": 180,
   "RestartOffset": 90,
-  "ReserveGB": 15,
+  "ReserveGB": 10,
+  "StartToleranceMinutes": 5,
   "Exclude": []
 }

@@ -12,8 +12,9 @@ namespace Ramdac {
 public class HostInfo {
  public string Name,Boot,Source;public int Build,Role; public bool Server,Cluster,Hyper,Core,Reboot;public long GB;
  public List<string> Running=new List<string>(),Shares=new List<string>();
- public bool Write {get{return Server && (Build==14393||Build==17763||Build==20348||Build==26100)&&!Cluster&&!Hyper;}}
- public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":"Solo analisi");}
+ public bool Eligible {get{return Server&&(Build==14393||Build==17763||Build==20348||Build==26100)&&!Cluster;}}
+ public bool Write {get{return Eligible&&!Hyper;}}
+ public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":Eligible?"Solo con VM spente":"Solo analisi");}
 }
 public static partial class PM {
  public static dynamic Com(string prog){return Activator.CreateInstance(Type.GetTypeFromProgID(prog,true));}
@@ -69,11 +70,15 @@ public static partial class PM {
  }
  public static void CheckHost(Plan j,HostInfo h){
   string gp=PolicyCheck();Check(!gp.Contains("AlwaysAutoRebootAtScheduledTime=1")&&!gp.Contains("SetComplianceDeadline=1")&&!gp.Contains("SetAutoRestartDeadline=1"),"Criteri di riavvio forzato rilevati. Verificare le GPO: "+gp);
-  Check(h.Write,"Solo analisi su client, sistemi legacy, cluster, Hyper-V e build non convalidate.");
-  Check(h.GB>=j.Reserve&&j.Reserve>=15,"Spazio insufficiente, riservare almeno 15 GB.");
+  Check(h.Eligible,"Solo analisi su client, sistemi legacy, cluster e build non convalidate.");
+  Check(h.Role==j.Role,"Ruolo variato. Ripetere l’analisi.");
+  Check(h.Hyper==j.PermitHost,"Controllare ruolo Hyper-V e autorizzazione.");
+  if(h.Hyper)Check(GuestsOff(),"Operazione bloccata. Sono ammesse solo VM spente.");
+  Check(j.Cache==Repo,"Disco dell’archivio cambiato, ricreare il piano.");
+  Check(InstallSpace(h.GB,j.Reserve),"Disco sistema: "+h.GB+" GB interi liberi. Minimo richiesto "+j.Reserve+" GB. Cambiare disco della cache non elimina il requisito.");
   Check(!h.Reboot&&!Busy(),"Riavvio in sospeso o installazione in corso.");
   Check(j.Host==Environment.MachineName&&j.OS==h.Name&&j.Source==h.Source&&j.Boot==h.Boot,"Server, sorgente o avvio cambiati. Ripetere analisi.");
-  Check(j.Reboot==0||h.Role<4,"Riavvio automatico escluso sui controller di dominio.");
+  Check(j.Reboot==0||h.Role<4||j.PermitDC,"Autorizzazione DC mancante.");
   Check(j.Zone==TimeZoneInfo.Local.Id,"Fuso orario cambiato.");
  }
  public static void Verify(Plan j,Log log,HostInfo h){
@@ -87,7 +92,7 @@ public static partial class PM {
   var current=Inventory();
   foreach(App a in j.Changed)if(!current.Any(x=>x.Code==a.Code&&x.Version==a.Version))log.Warn("Software",a.Name+" non corrisponde alla versione rilevata dopo l’installazione.");
   j.Need=h.Reboot;log.Info("Controlli",h.Summary());
-  if(j.Need)log.Warn("Riavvio","Windows segnala ancora un riavvio necessario.");
+  if(j.Need){log.Warn("Riavvio","Windows segnala ancora un riavvio necessario.");ExplainReboot(log);}
  }
  static string Value(RegistryKey k,string n){return Convert.ToString(k.GetValue(n,"",RegistryValueOptions.DoNotExpandEnvironmentNames)).Trim();}
  public static List<App> Inventory(){
@@ -99,7 +104,7 @@ public static partial class PM {
     foreach(var key in list.GetSubKeyNames())using(var k=list.OpenSubKey(key)){
      if(k==null||Value(k,"SystemComponent")=="1")continue;
      var a=new App{Name=Value(k,"DisplayName"),Vendor=Value(k,"Publisher"),Version=Value(k,"DisplayVersion"),Key=key,Arch=view==RegistryView.Registry64?"x64":"x86",Kind=Value(k,"WindowsInstaller")=="1"?"msi":"exe"};
-     if(a.Name.Length==0)continue;Identify(a);result.Add(a);
+     if(a.Name.Length==0)continue;Architecture(a);Identify(a);result.Add(a);
     }
    }
   foreach(var g in result.Where(a=>a.Id!="").GroupBy(a=>a.Code).Where(g=>g.Count()>1).ToList())
@@ -107,17 +112,19 @@ public static partial class PM {
   return result.OrderBy(x=>x.Name).ToList();
  }
  public static void Identify(App a){
-  a.Status="Solo inventario";
+  a.Id="";a.Status="Solo inventario";
+  if(a.Arch=="?"){a.Status="Architettura ambigua • manuale";return;}
+  Extra(a);if(a.Id!=""||a.Status!="Solo inventario")return;
   if(Regex.IsMatch(a.Name,@"(?i)(Java|OpenJDK|JRE|JDK)")){a.Status="Java • manuale";return;}
   if(Regex.IsMatch(a.Name,@"(?i)(SQL|Database|Exchange|VMware|Acronis|Veeam|Defender|Oracle|Visual C\+\+|\.NET|Bitdefender)")){a.Status="Protetto • solo canali dedicati";return;}
   if(!Num(a.Version))return;
   if(Regex.IsMatch(a.Name,@"^7-Zip [0-9.]+( \(?(x64|x86|64-bit|32-bit)( edition)?\)?)?$",RegexOptions.IgnoreCase)&&a.Vendor=="Igor Pavlov")a.Id="7zip.7zip";
   if(a.Name=="Google Chrome"&&(a.Vendor=="Google LLC"||a.Vendor=="Google Inc."))a.Id="Google.Chrome";
   if(a.Name=="VLC media player"&&a.Vendor=="VideoLAN")a.Id="VideoLAN.VLC";
-  if(Regex.IsMatch(a.Name,@"^Notepad\+\+(\s+\((32-bit|64-bit|x64|x86)\))?$")&&a.Vendor=="Notepad++ Team")a.Id="Notepad++.Notepad++";
+  if(Regex.IsMatch(a.Name,@"^Notepad\+\+(\s+\((32-bit x86|64-bit x64|32-bit|64-bit|x64|x86)\))?$")&&(a.Vendor=="Notepad++ Team"||a.Vendor=="Notepad++"))a.Id="Notepad++.Notepad++";
   if(Regex.IsMatch(a.Name,@"^PuTTY release [0-9.]+ \((32|64)-bit\)$")&&a.Vendor=="Simon Tatham")a.Id="PuTTY.PuTTY";
-  var m=Regex.Match(a.Name,@"^Mozilla Firefox( ESR)? \(("+a.Arch+@") (it|en-US)\)$");
-  if(m.Success&&a.Vendor=="Mozilla"){a.Lang=m.Groups[3].Value;a.Id="Mozilla.Firefox"+(m.Groups[1].Success?".ESR":"");}
+  var m=Regex.Match(a.Name,@"^Mozilla Firefox( ESR)?(?: [0-9]+(?:\.[0-9]+){1,3})? \(("+a.Arch+@") (it|en-US)\)$");
+  if(m.Success&&a.Vendor=="Mozilla"&&!Regex.IsMatch(a.Name,@"(?i)nightly|beta")){a.Lang=m.Groups[3].Value;a.Id="Mozilla.Firefox"+(m.Groups[1].Success?".ESR":"");}
   if(a.Id!="")a.Status="Profilo riconosciuto";
  }
  public static string Classification(string name,bool classified,bool assigned,bool manual,bool accepted,bool ui){
@@ -186,6 +193,7 @@ public static partial class PM {
   for(int n=0;n<j.Updates.Count;n++){
    dynamic z=results.GetUpdateResult(n);bool pass=(int)z.ResultCode==2;
    log.Add("Windows",pass?"OK":"ERRORE",j.Updates[n].Name+" • codice "+(int)z.ResultCode+" • HRESULT 0x"+((int)z.HResult).ToString("X8"));ok&=pass;
+   if((bool)z.RebootRequired)log.Info("Riavvio","Il risultato WUA richiede un riavvio per "+j.Updates[n].Name);
   }
   j.Need|=(bool)results.RebootRequired;Save(j);Check(ok,"Installazione Windows incompleta. Verificare i codici nel log.");
  }

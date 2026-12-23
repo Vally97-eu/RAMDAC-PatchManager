@@ -1,4 +1,4 @@
-﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.1 PILOTA
+﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.2 PILOTA
 
 Stato della consegna
 Compilazione C# x64 e prove locali su Windows client. Esito in TEST.txt.
@@ -58,10 +58,46 @@ Controlla accesso di un altro utente e accesso dell'operatore originale.
 Il riepilogo è destinato solo a quest'ultimo. Confronta HTML, TXT e JSON.
 Controlla lo ZIP diagnostico ridotto prima dell'uso. Prova un riavvio
 imprevisto e verifica che il piano non sia rieseguito. Su DC di laboratorio
-controlla manualmente DNS e replica. Su Hyper-V e cluster verifica il blocco.
-Nessun riavvio automatico da parte del tool su DC.
+controlla manualmente DNS e replica. Su cluster verifica il blocco.
+Su Hyper-V prova l'host isolato con una VM avviata, salvata e spenta.
+Solo l'ultimo caso con consenso esplicito deve consentire la manutenzione.
+Nessun riavvio dell'host. Verifica blocco su errore WMI.
+Sul DC senza consenso il riavvio deve restare escluso. Prova con due DC
+di test, replica sana, accesso console, servizi e condivisioni presenti.
+Verifica blocco in presenza di utenti, perdita di condivisione o servizio.
+La deroga per sessioni RDP disconnesse è riservata ai server membri.
+Provala su sessioni di test senza lavoro aperto. Prova anche console attiva,
+file SMB aperto, sessione di tipo ignoto e sessione RDP riconnessa.
+Esegui tutti i test con la pianificazione effettiva oltre ai test sintetici.
 
-07 • Approvazione
+07 • Archivio, report e spazio
+Usa un disco di laboratorio ridimensionabile. Verifica il blocco sotto 10 GB
+su C: e il download su E: NTFS. Verifica la distinzione tra archivio pieno
+e disco insufficiente. Simula l'assenza del disco scelto e cambia disco.
+Controlla con l'account dell'operatore SENZA elevazione che la copia dei
+report sia leggibile. Verifica l'accesso negato a un normale secondo utente.
+Controlla i log accanto all'EXE dopo nuovo accesso e dopo apertura manuale.
+Prova un percorso sola lettura e una directory con autorizzazioni eccessive.
+
+08 • Diagnostica e catalogo
+Confronta Storico WU con la cronologia nativa, con e senza Defender.
+Cerca una KB che richiede il riavvio. Ripeti dopo il riavvio autorizzato.
+Confronta le versioni Firefox con e senza numero nel nome e Notepad++ x64.
+Prova un'associazione errata e rimuovila. Verifica che il solo ID aggiunto
+non produca un installer eseguibile. Controlla se l'indice segnala errori.
+Per ciascun profilo reale prova il produttore, la firma, il canale, la
+versione e il formato previsti. Verifica che Seleziona offerte non includa
+i profili avanzati. Prova VMware Tools solo dalla console dell'hypervisor.
+Verifica che una versione locale non autorizzata venga rifiutata.
+
+09 • Acronis
+Se disponibile, usa un tenant di prova. Confronta ora, fuso, nome e piano con
+la console. Prova token scaduto, tenant errato, omonimi, lettura paginata,
+ultimo tentativo più recente del successo, data mancante e soglia superata.
+Controlla che il segreto non compaia nei log. Verifica manualmente tutte
+le destinazioni e le attività in esecuzione prima di autorizzare il piano.
+
+10 • Approvazione
 Effettua revisione dei sorgenti e delle regole di rete, replica i test con
 la firma e i controlli aziendali, registra chi approva macchina, versione,
 finestra e recupero. Non disabilitare EDR o policy per superare una prova.

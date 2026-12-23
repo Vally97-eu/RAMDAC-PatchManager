@@ -62,8 +62,22 @@ OK Origine esclusa per Mozilla.Firefox.ESR
 OK Origine esclusa per VideoLAN.VLC
 OK Origine esclusa per Notepad++.Notepad++
 OK Origine esclusa per PuTTY.PuTTY
+OK Origine esclusa per WinSCP.WinSCP
+OK Origine esclusa per RARLab.WinRAR
+OK Origine esclusa per Git.Git
+OK Origine esclusa per SumatraPDF.SumatraPDF
+OK Origine esclusa per WinMerge.WinMerge
+OK Origine esclusa per voidtools.Everything
+OK Origine esclusa per Adobe.Acrobat.Reader.32-bit
+OK Origine esclusa per Adobe.Acrobat.Reader.64-bit
+OK Origine esclusa per Oracle.JavaRuntimeEnvironment
+OK Origine esclusa per Microsoft.VCRedist.2015+.x86
+OK Origine esclusa per Microsoft.VCRedist.2015+.x64
+OK Origine esclusa per Microsoft.PowerShell
+OK Origine esclusa per pdfforge.PDFCreator
+OK Origine esclusa per VMware.Tools
 OK Versione e file discordanti
-OK Interfaccia: sette sezioni
+OK Interfaccia: nove sezioni
 OK Nessun consenso preimpostato
 OK Sostituzione file di stato
 OK Esclusione manutenzioni simultanee
@@ -73,6 +87,92 @@ OK Fine senza riavvio controllata
 OK Nessun match per sola somiglianza
 OK Revoca versione confermata
 OK Runtime separato
-SUPERATI: 75
+OK Finestra entro l'area di lavoro 1024
+OK Finestra entro l'area di lavoro 800
+OK Finestra entro l'area di lavoro 1920
+OK Accesso alle copie dei log senza ereditare le ACL degli originali
+OK Lettura esplicita per l'operatore oltre a SYSTEM e amministratori
+OK Percorso report accanto all'eseguibile
+OK Rifiuta risalita di percorso report
+OK Rifiuta report di altro server
+OK Costruzione della finestra con nove schede, senza avviare l'inventario
+OK Schede diagnostica e catalogo
+OK DSSRV01 7 GB rifiutati
+OK 9 GB rifiutati
+OK 10 GB ammessi
+OK Minimo non riducibile sotto 10
+OK Riserva personalizzata
+OK DSSRV05 45 GB ammessi
+OK DSSRV01 E: consente il download
+OK DSSRV01 C: cache bloccata
+OK Cache piena distinta dal disco
+OK Download ridotto entro il limite
+OK Archivio su altro volume
+OK Tolleranza avvio 4 minuti
+OK Scadenza 5 minuti
+OK No avvio anticipato
+OK Nessuna deroga al minuto di riavvio
+OK Sole app  margine 11 minuti
+OK Windows  margine 11 minuti insufficiente
+OK Massimo ritardo ammesso
+OK Avvio almeno un minuto
+OK Sessione RDP disconnessa con deroga
+OK Sessione RDP disconnessa standard
+OK Console disconnessa bloccante
+OK Protocollo ignoto bloccante
+OK Utente RDP attivo sempre bloccante
+OK Ruolo cambiato
+OK DC senza consenso
+OK Servizi DC assenti
+OK Condivisioni DC assenti
+OK Prerequisiti DC locali presenti
+OK Deroga RDP vietata al DC
+OK Hyper-V sempre senza riavvio
+OK Nodi cluster esclusi
+OK DSSRV05 Firefox con versione
+OK DSSRV01 Firefox senza versione
+OK DSSRV05 Notepad++
+OK Architettura errata
+OK Reader italiano x86
+OK No conversione Acrobat Pro
+OK DSSRV01 JRE
+OK DSSRV05 JRE
+OK JRE editore errato
+OK VMware riconosciuto
+OK PDFCreator
+OK Agente Acronis protetto
+OK SAP mai automatico
+OK Hint SAP nome corretto
+OK Hint binario Notepad
+OK Architettura ambigua
+OK Parsing PE x64 binario compilato
+OK Consenso separato software avanzati
+OK Nessun URL esterno per installatori locali
+OK Origine Java consentita
+OK Mai cambiare famiglia Oracle
+OK Adobe Reader HTTPS
+OK Acrobat non è Reader
+OK Nessuna sostituzione Reader 3264
+OK ID manifest con +
+OK Associazioni senza traversal
+OK Parsing albero GitHub
+OK Suggerimento locale
+OK Filtro Defender italiano
+OK Filtro Defender inglese
+OK Esito 1 escluso dai cumulativi riusciti
+OK Esito 2 ammesso
+OK Rimozione esclusa
+OK Cumulativo .NET escluso
+OK Nessuna KB inventata
+OK DSSRV01 KB confermata
+OK File pendenti non equivalenti a richiesta WUA
+OK Backup recente sintetico
+OK Backup oltre soglia
+OK Attività successiva non confermata
+OK Stato critico
+OK Acronis tenant errato
+OK Acronis host errato
+OK Acronis destinazione
+SUPERATI: 175
 Test /test con EXE grafico, exit code 0
 Controllo sintattico dei due script PowerShell completato

@@ -1,5 +1,13 @@
-﻿RAMDAC   /   SERVER PATCH MANAGER                              0.1 PILOTA
+﻿RAMDAC   /   SERVER PATCH MANAGER                              0.2 PILOTA
 ========================================================================
+
+PASSAGGIO DALLA 0.1
+Concludi o annulla eventuali piani dalla vecchia versione. Chiudila e usa una
+nuova cartella locale NTFS privata. Le due versioni condividono la cronologia
+protetta, le sospensioni e, per impostazione iniziale, l'archivio.
+I nuovi profili prevedono 10 GB. Se sulla macchina è già salvato un profilo
+con riserva 15, conserva le esclusioni nel file di esempio e importalo con
+Server > Profilo. L'importazione sostituisce le preferenze della macchina.
 
 PRIMO AVVIO
 Estrai l'intera cartella su disco locale in una posizione riservata.
@@ -14,7 +22,13 @@ Esegui RAMDAC-PatchManager.exe come amministratore. Al lancio vengono letti
 inventario, servizi, condivisioni e configurazione e predisposte cartelle dati.
 Non vengono installate patch, creati task o autorizzati riavvii all'avvio.
 
-Per cominciare premi Server > Analisi completa con report. Consulta Cronologia.
+Per cominciare premi Server > Analisi e report. Consulta Cronologia.
+Apri la cartella Report\<server>\<sessione> accanto all'EXE.
+Usa Server > Riavvio? e Storico WU > Leggi cronologia per la diagnostica.
+Con Archivio > Disco… puoi scegliere un secondo disco NTFS per gli installer.
+Anche in questo caso servono almeno 10 GB liberi sul sistema per installare.
+Il controllo Acronis è facoltativo e in sola lettura. Non inserire password.
+Consulta la guida prima di abilitare eccezioni al riavvio o profili avanzati.
 Apri GUIDA.html per i dettagli e COLLAUDO.txt per le prove sulla VM.
 I test locali non sono una certificazione per la produzione.
 

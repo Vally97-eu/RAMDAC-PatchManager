@@ -66,7 +66,7 @@ public class Log {
   msg=Regex.Replace(msg,@"[\p{Cc}]+"," ").Trim();
   msg=Regex.Replace(msg,@"(?i)(https?://[^\s?]+)\?\S+","$1");
   var e=new Entry{Area=area,Level=level,Message=msg,Time=DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")};
-  string line=String.Format("{0}  [{1}]  {2}  {3}",e.Time,level,area,msg);
+  string line=PM.FormatEntry(e);
   if(Dir!=null){
    File.AppendAllText(Path.Combine(Dir,"Eventi.jsonl"),PM.Json(e)+"\r\n",PM.Utf);
    File.AppendAllText(Path.Combine(Dir,"Sessione.txt"),line+"\r\n",Encoding.UTF8);
@@ -78,22 +78,27 @@ public class Log {
  public void Warn(string a,string msg){Add(a,"AVVISO",msg);}
  public void Error(string a,Exception ex){Add(a,"ERRORE",PM.Err(ex));}
  public void Report(Plan j){
-  var events=File.ReadAllLines(Path.Combine(Dir,"Eventi.jsonl")).Where(x=>x.Trim()!="").Select(x=>PM.Parse<Entry>(x)).ToList();
-  int bad=events.Count(x=>x.Level=="ERRORE"),warn=events.Count(x=>x.Level=="AVVISO");
-  string color=bad>0?"#a72437":warn>0||j.Need?"#8b4e00":"#006758";
+  var result=PM.ReadOutcome(j,Dir,j.State,false);
+  PM.Put(Path.Combine(Dir,"Report.html"),ReportHtml(j,result));
+  PM.Put(Path.Combine(Dir,"Eventi.json"),PM.Json(result.Events));
+  PM.Publish(this,j);
+ }
+ public static string ReportHtml(Plan j,Outcome result){
+  var events=result.Events;
+  string color=result.Severity==Severity.Error?"#a72437":result.Severity==Severity.Warning?"#8b4e00":"#006758";
   var b=new StringBuilder("<!doctype html><html lang=it><meta charset=utf-8><title>RAMDAC | Manutenzione</title><style>body{background:#edf3f6;color:#173044;font:15px Segoe UI,Arial;margin:4% auto;width:92%;max-width:1080px}header{background:#102c40;color:white;padding:28px;border-top:6px solid #21b7a5}h1{font-size:27px}details,section{background:white;padding:17px;margin-top:12px}summary{font-weight:bold;cursor:pointer}p{padding:10px;border-bottom:1px solid #dde7ea;line-height:1.55;overflow-wrap:anywhere}small{color:#496478}.ERRORE{color:#a72437}.AVVISO{color:#8b4e00}@media print{details>*{display:block}}</style>");
   Func<string,string> h=WebUtility.HtmlEncode;
-  b.Append("<header>RAMDAC &nbsp; / &nbsp; PATCH MANAGER &nbsp; · &nbsp; "+h(j.Id)+"<h1>"+h(j.Host)+" &nbsp; · &nbsp; "+h(j.State)+"</h1>"+h(j.OS)+"</header><section style='border-left:6px solid "+color+"'><b>"+bad+" errori &nbsp; · &nbsp; "+warn+" avvisi &nbsp; · &nbsp; "+j.Changed.Count+" applicazioni aggiornate</b><br>Riavvio richiesto secondo l’ultimo controllo: "+(j.Need?"sì":"non rilevato")+"<br>"+h(PM.Status05(j)).Replace("\r\n","<br>")+"<br>Periodo registrato: "+h(events.First().Time)+" — "+h(events.Last().Time)+"<br>La verifica dei servizi non certifica la funzionalità delle applicazioni o la risoluzione di ogni CVE.</section>");
+  b.Append("<header>RAMDAC &nbsp; / &nbsp; PATCH MANAGER &nbsp; · &nbsp; "+h(j.Id)+"<h1>"+h(j.Host)+" &nbsp; · &nbsp; "+h(result.State)+"</h1>"+h(j.OS)+"</header><section style='border-left:6px solid "+color+"'><b>"+h(result.Counts)+" &nbsp; · &nbsp; "+j.Changed.Count+" applicazioni aggiornate</b><br>Riavvio richiesto secondo l’ultimo controllo: "+(j.Need?"sì":"non rilevato")+"<br>"+h(PM.Status05(j)).Replace("\r\n","<br>")+"<br>Periodo registrato: "+(events.Count==0?"non disponibile":h(events.First().Time)+" — "+h(events.Last().Time))+"<br>La verifica dei servizi non certifica la funzionalità delle applicazioni o la risoluzione di ogni CVE.</section>");
+  if(result.State!=j.State)b.Append("<p>Stato salvato nel piano: "+h(j.State)+"</p>");
+  foreach(string note in result.Diagnostics)b.Append("<p>"+h(note)+"</p>");
   foreach(string a in new[]{"Anomalie","Sessione","Windows","Software","Servizi","Controlli","Riavvio"}){
-   var rows=events.Where(x=>a=="Anomalie"?(x.Level=="AVVISO"||x.Level=="ERRORE"):x.Area==a).ToList();
+   var rows=(a=="Anomalie"?result.Anomalies:events.Where(x=>x.Area==a)).ToList();
    if(rows.Count==0)continue;
    b.Append("<details open><summary>"+a+" ("+rows.Count+")</summary>");
    foreach(var x in rows)b.Append("<p class='"+h(x.Level)+"'><small>"+h(x.Time)+" &nbsp; "+h(x.Area)+"</small> &nbsp; <b>"+h(x.Level)+"</b><br>"+h(x.Message)+"</p>");
    b.Append("</details>");
   }
-  PM.Put(Path.Combine(Dir,"Report.html"),b.ToString()+"</html>");
-  PM.Put(Path.Combine(Dir,"Eventi.json"),PM.Json(events));
-  PM.Publish(this,j);
+  return b.ToString()+"</html>";
  }
 }
 public static partial class PM {

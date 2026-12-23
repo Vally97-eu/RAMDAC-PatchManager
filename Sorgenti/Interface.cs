@@ -43,18 +43,42 @@ public static partial class PM {
  }
  public static void OpenFile(string file){Plain(file);Process.Start(new ProcessStartInfo(file){UseShellExecute=true});}
  public static bool Results(Plan j){
-  string dir=Folder(j.Id),txt=File.ReadAllText(StateFile(j,"Sessione.txt"));
-  bool ack=false;
-  using(var f=new Form{Text="RAMDAC | Risultato della manutenzione",StartPosition=FormStartPosition.CenterScreen,Size=new Size(850,580),MinimumSize=new Size(670,400),Font=new Font("Segoe UI",10)}){
-   var b=Dashboard.Bar();b.Dock=DockStyle.Bottom;
-   var top=new Label{Dock=DockStyle.Top,Height=j.Live.Start==0?88:158,Padding=new Padding(14,12,0,0),AutoEllipsis=true,ForeColor=Color.White,BackColor=txt.Contains("[ERRORE]")?Color.Maroon:txt.Contains("[AVVISO]")||j.Need?Color.DarkGoldenrod:Color.Teal,Text=j.Host+"    /    "+j.State+"     •     "+j.Id+"\r\nApplicazioni aggiornate: "+j.Changed.Count+"      |      Patch selezionate: "+j.Updates.Count+"      |      Riavvio richiesto: "+(j.Need?"sì":"non rilevato")+"\r\n"+Status05(j)};
-   var box=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,Text=txt,BackColor=Color.White};
-   Dashboard.ButtonFor(b,"Solo anomalie",()=>box.Text=String.Join("\r\n",File.ReadAllLines(Path.Combine(dir,"Sessione.txt")).Where(x=>x.Contains("[AVVISO]")||x.Contains("[ERRORE]"))));
-   Dashboard.ButtonFor(b,"Tutto",()=>box.Text=txt);
-   if(!Path.GetDirectoryName(Exe).Equals(Root,StringComparison.OrdinalIgnoreCase))Dashboard.ButtonFor(b,"Report HTML",()=>OpenFile(Path.Combine(CopyForReader(j),"Report.html")));
-   Dashboard.ButtonFor(b,"Conferma lettura",()=>{ack=true;f.Close();});
-   f.Controls.Add(box);f.Controls.Add(top);f.Controls.Add(b);f.ShowDialog();
-  }return ack;
+  using(var f=ResultDialog(j))return f.ShowDialog()==DialogResult.OK;
+ }
+ public static Form ResultDialog(Plan j){
+  var result=ReadOutcome(j);
+  var notes=new List<string>(result.Diagnostics);
+  if(result.State!=j.State)notes.Add("Stato salvato nel piano: "+j.State);
+  string export=StateFile(j,"Esportazione.txt");
+  try{
+   if(File.Exists(export)){Plain(Folder(j.Id));Plain(export);notes.Add("Esportazione • "+File.ReadAllText(export));}
+  }catch(Exception e){notes.Add("Diagnostica dell’esportazione non leggibile. "+Err(e));}
+
+  var f=new Form{Text="RAMDAC | Risultato della manutenzione",StartPosition=FormStartPosition.CenterScreen,
+   Size=new Size(850,580),MinimumSize=new Size(560,350),Font=new Font("Segoe UI",10)};
+  var b=Dashboard.Bar();b.Dock=DockStyle.Bottom;
+  var top=new Label{Dock=DockStyle.Top,Height=78,Padding=new Padding(10,8,0,0),AutoEllipsis=true,
+   ForeColor=Color.White,UseMnemonic=false,
+   BackColor=result.Severity==Severity.Error?Color.Maroon:result.Severity==Severity.Warning?Color.SaddleBrown:Color.Teal,
+   Text=result.State+"    /    "+result.Counts+(notes.Count==0?"":"    •    Leggi le note")+"\r\n"+
+    j.Host+"    /    "+j.Id+"\r\nApplicazioni aggiornate: "+j.Changed.Count+"    |    Patch: "+j.Updates.Count+
+    "    |    Riavvio richiesto: "+(j.Need?"sì":"non rilevato")};
+  var box=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,
+   BackColor=Color.White,AccessibleName="Dettagli della sessione"};
+  string heading=String.Join("\r\n",notes.Concat(new[]{Status05(j)}).Where(x=>!String.IsNullOrEmpty(x)));
+  Action<bool> display=only=>{
+   var lines=(only?result.Anomalies:result.Events).Select(FormatEntry);
+   box.Text=(heading==""?"":heading+"\r\n\r\n")+String.Join("\r\n",lines.DefaultIfEmpty(
+    only?"Nessuna anomalia tra gli eventi leggibili.":"Nessun evento leggibile."));
+  };
+  display(false);
+  Dashboard.ButtonFor(b,"Solo anomalie",()=>display(true));
+  Dashboard.ButtonFor(b,"Tutto",()=>display(false));
+  if(!Testing&&!Path.GetDirectoryName(Exe).Equals(Root,StringComparison.OrdinalIgnoreCase))
+   Dashboard.ButtonFor(b,"Report HTML",()=>OpenFile(Path.Combine(CopyForReader(j,result),"Report.html")));
+  Dashboard.ButtonFor(b,"Conferma lettura",()=>{f.DialogResult=DialogResult.OK;f.Close();});
+  f.Controls.Add(box);f.Controls.Add(top);f.Controls.Add(b);
+  return f;
  }
 }
 public partial class Dashboard:Form {
@@ -79,7 +103,7 @@ public partial class Dashboard:Form {
  Label status=new Label{Dock=DockStyle.Bottom,AutoEllipsis=true,Height=29,Padding=new Padding(10,4,0,0),BackColor=Navy,ForeColor=Color.White};
  ListView apps=Grid(true,"Applicazione:215","Installata:115","Arch.:62","Disponibile:118","Esito:157","Modalità:145","Produttore:151","Fonte arch.:150");
  ListView patches=Grid(true,"Aggiornamento:540","KB:135","Classificazione / motivo:325");
- ListView history=Grid(false,"Sessione:255","Stato:210","Sistema:360","Conferma app:145");
+ ListView history=Grid(false,"Sessione:255","Stato:210","Registro:165","Sistema:360","Conferma app:145");
  ListView repo=Grid(true,"Prodotto:244","Versione portatile:169","Copie portatili:132","Cache server:125","Per questo server:250");
  ListView controls=Grid(false,"Verifica:255","Risultato:790");
  TextBox output=new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,ScrollBars=ScrollBars.Vertical,BackColor=Color.White};

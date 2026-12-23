@@ -16,7 +16,7 @@ public partial class Dashboard {
   ButtonFor(b,"Aggiorna",()=>{Require();RefreshHistory();});ButtonFor(b,"Riepilogo",ShowReport);
   ButtonFor(b,"Apri cartella",()=>PM.OpenFile(PM.CopyForReader(SelectedJob())));ButtonFor(b,"Diagnostica ZIP",Diagnostic);
   ButtonFor(b,"Conferma / segnala problemi",()=>{var j=SelectedJob();Review(j.Changed,j);});
-  history.DoubleClick+=(s,e)=>{try{Show05(SelectedJob());}catch(Exception x){Error(x);}};
+  history.ItemActivate+=(s,e)=>{try{Show05(SelectedJob());}catch(Exception x){Error(x);}};
  }
  void RefreshHistory(){
   history.Items.Clear();
@@ -42,7 +42,7 @@ public partial class Dashboard {
  void Diagnostic(){
   var j=SelectedJob();
   var dialog=new SaveFileDialog{FileName="Diagnostica-"+j.Id+".zip",Filter="Archivio|*.zip"};
-  if(dialog.ShowDialog()!=DialogResult.OK)return;
+  if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   var result=PM.ReadOutcome(j);
   var data=result.Events;
   var summary=new StringBuilder("RAMDAC "+Release.Name+" | "+j.OS+" | "+result.State+" | "+result.Counts+"\r\n");
@@ -61,7 +61,7 @@ public partial class Dashboard {
    PM.Free();
    var cur=PM.Inventory();var r=PM.Rules();var found=cur.Where(a=>a.Id!=""&&list.Any(x=>x.Code==a.Code&&x.Version==a.Version)).ToList();
    PM.Check(found.Count>0,"Le versioni sono cambiate. Ripeti l’inventario.");
-   using(var f=new Form{Size=new Size(970,520),MinimumSize=new Size(760,350),StartPosition=FormStartPosition.CenterParent,Text="RAMDAC | Versioni attualmente installate",Font=Font}){
+   using(var f=new Layout06{Size=new Size(970,520),StartPosition=FormStartPosition.CenterParent,Text="RAMDAC | Versioni attualmente installate",Font=Font}){
     var grid=Grid(true,"Programma:270","Attuale:140","Buona confermata:165","Stato:165","Installer buono:150");
     foreach(var a in found){
      var pol=PM.Rule(r,a.Code);var old=pol.Good==""?null:PM.FindLocal(a,pol.Good);

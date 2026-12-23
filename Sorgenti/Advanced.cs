@@ -18,9 +18,7 @@ public partial class Dashboard {
   return new Rectangle(w.Left+(w.Width-width)/2,w.Top+(w.Height-height)/2,width,height);
  }
  void FitWindow(){
-  Rectangle w=Screen.FromControl(this).WorkingArea;
-  MinimumSize=new Size(Math.Min(w.Width-24,820),Math.Min(w.Height-34,490));
-  Bounds=FitBounds(w,Size);
+  Layout06.Fit(this,Screen.FromControl(this).WorkingArea);
   tabs.Multiline=true;
  }
  void SyncLast(){
@@ -63,14 +61,16 @@ public partial class Dashboard {
  }
  void VendorFile(App a){
   var dialog=new OpenFileDialog{Filter=a.Id==PM.VM?"Installer VMware Tools|*.exe":"PDFCreator MSI aziendale|*.msi"};
-  if(dialog.ShowDialog()!=DialogResult.OK)return;
+  if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   string src=dialog.FileName;
-  using(var f=new Form{Text="Pacchetto fornito dal tecnico • "+a.Id,Width=770,Height=335,StartPosition=FormStartPosition.CenterParent,Font=Font}){
-   var hash=new TextBox{Width=690};var ver=new TextBox{Width=220};
+  using(var f=new Layout06{Text="Pacchetto fornito dal tecnico • "+a.Id,Width=770,Height=390,StartPosition=FormStartPosition.CenterParent,Font=Font}){
+   var hash=Layout06.HashInput();var ver=new TextBox{AccessibleName="Versione prevista"};
    var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(8)};
    panel.Controls.Add(new Label{Text="Installa solo pacchetti originali verificati separatamente. Controlla architettura "+a.Arch+" e canale. Inserisci la versione numerica prevista nel registro dopo l’aggiornamento "+a.Version+".",Width=680,Height=58});
    panel.Controls.Add(ver);panel.Controls.Add(new Label{Text="SHA-256 ottenuto da una fonte fidata indipendente",AutoSize=true});panel.Controls.Add(hash);
-   bool ok=false;ButtonFor(panel,"Valida e archivia",()=>{ok=true;f.Close();});f.Controls.Add(panel);f.ShowDialog(this);if(!ok)return;
+   var bar=Bar();bar.Dock=DockStyle.Bottom;
+   bool ok=false;ButtonFor(bar,"Valida e archivia",()=>{ok=true;f.Close();});
+   f.Controls.Add(panel);f.Controls.Add(bar);f.ShowDialog(this);if(!ok)return;
    string type=PM.Kind(a.Id);
    var p=new Package{Id=a.Id,Arch=a.Arch,Lang="",Version=ver.Text.Trim(),Url="https://local.invalid/approved."+type,Type=type,Hash=hash.Text.Trim().ToUpperInvariant()};
    PM.Validate(p);PM.Check(PM.Ver(p.Version)>=PM.Ver(a.Version),"Una versione precedente all’attuale non può essere importata qui.");

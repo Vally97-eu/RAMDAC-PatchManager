@@ -66,7 +66,7 @@ public partial class Dashboard {
    using(PM.Lock())PM.CheckInterrupted(id);
    laterId=id;
    bool close=false;
-   using(var f=new Form{Text="RAMDAC   /   Intervento incompleto",Font=Font,Size=new Size(740,470),StartPosition=FormStartPosition.CenterParent,MinimizeBox=false}){
+   using(var f=new Layout06{Text="RAMDAC   /   Intervento incompleto",Font=Font,Size=new Size(740,470),StartPosition=FormStartPosition.CenterParent,MinimizeBox=false}){
     var description=new Label{Dock=DockStyle.Top,Height=88,Padding=new Padding(14,10,12,4),ForeColor=Navy,Text="Non risulta una conclusione registrata. Prima di archiviare controlla che nessun installer sia ancora attivo. L’archiviazione conserva i log e avvia una nuova analisi. Non ripete installazioni e non riavvia il server."};
     var report=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text=PM.InterruptedText(j),BackColor=Color.White};
     var b=Bar();b.Dock=DockStyle.Bottom;

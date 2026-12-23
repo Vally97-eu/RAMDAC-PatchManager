@@ -96,13 +96,12 @@ public partial class Dashboard {
  }
  void ServerDetails(){
   if(controls.Items.Count==0){Info("Nessuna informazione disponibile. Premi Aggiorna dati e controlla il Registro.");return;}
-  using(var f=new Form{Text="Informazioni server   /   "+Environment.MachineName,Font=Font,StartPosition=FormStartPosition.CenterParent,Size=FitBounds(Screen.FromControl(this).WorkingArea,new Size(1130,600)).Size}){
+  using(var f=new Layout06{Text="Informazioni server   /   "+Environment.MachineName,Font=Font,StartPosition=FormStartPosition.CenterParent,Size=new Size(1130,600)}){
    var view=Grid(false,"Verifica:238","Risultato:780");
    foreach(ListViewItem row in controls.Items)view.Items.Add((ListViewItem)row.Clone());
-   view.DoubleClick+=(s,e)=>{if(view.SelectedItems.Count==1)Info(view.SelectedItems[0].ToolTipText);};
-   view.Resize+=(s,e)=>view.Columns[1].Width=Math.Max(450,view.ClientSize.Width-view.Columns[0].Width-26);
+   view.ItemActivate+=(s,e)=>Layout06.ShowDetails(view);
    var foot=Bar();foot.Dock=DockStyle.Bottom;
-   ButtonFor(foot,"Chiudi",()=>f.Close());foot.Controls.Add(new Label{AutoSize=true,Text="Doppio clic sulla riga per leggere il valore completo.",Padding=new Padding(8,8,0,0)});
+   f.CancelButton=ButtonFor(foot,"Chiudi",f.Close);foot.Controls.Add(new Label{AutoSize=true,Text="Invio o doppio clic per il valore completo.",Padding=new Padding(8,8,0,0)});
    f.Controls.Add(view);f.Controls.Add(foot);f.ShowDialog(this);
   }
  }

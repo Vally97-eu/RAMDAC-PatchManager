@@ -47,11 +47,7 @@ public partial class Dashboard {
   return j.Host+"   |   "+j.OS+"\r\n"+"App selezionate  "+j.Apps.Count+"   •   Patch Windows  "+j.Updates.Count+PickNote()+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.State=="Anteprima"&&(host.Hyper||host.Role>=4)?"Consensi speciali verificati alla preparazione.\r\n":PM.Permissions05(j))+(j.GuestText05==""?"":j.GuestText05+"\r\n")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min\r\nRiavvio: "+(j.Reboot>0?(j.Latest05>0?"dopo gli aggiornamenti, al più tardi nel minuto delle ":"nel minuto delle ")+PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name));
  }
  bool Confirm(string title,string text,string label){
-  using(var f=new Form{Size=new Size(820,525),StartPosition=FormStartPosition.CenterParent,Text=title,Font=Font}){
-   var bar=Bar();bar.Dock=DockStyle.Bottom;bool ok=false;
-   ButtonFor(bar,"Chiudi",()=>f.Close());if(label!="")ButtonFor(bar,label,()=>{ok=true;f.Close();});
-   f.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,Text=text,ScrollBars=ScrollBars.Vertical,BackColor=Color.White});f.Controls.Add(bar);f.ShowDialog(this);return ok;
-  }
+  using(var f=Layout06.Confirmation(Font,title,text,label))return f.ShowDialog(this)==DialogResult.OK;
  }
  void Preview(bool execute,bool scheduled){
   Plan j=Draft(execute?scheduled:true);

@@ -55,8 +55,8 @@ public static partial class PM {
    if(File.Exists(export)){Plain(Folder(j.Id));Plain(export);notes.Add("Esportazione • "+File.ReadAllText(export));}
   }catch(Exception e){notes.Add("Diagnostica dell’esportazione non leggibile. "+Err(e));}
 
-  var f=new Form{Text="RAMDAC | Risultato della manutenzione",StartPosition=FormStartPosition.CenterScreen,
-   Size=new Size(850,580),MinimumSize=new Size(560,350),Font=new Font("Segoe UI",10)};
+  var f=new Layout06{Text="RAMDAC | Risultato della manutenzione",StartPosition=FormStartPosition.CenterScreen,
+   Size=new Size(850,580),Font=new Font("Segoe UI",10)};
   var b=Dashboard.Bar();b.Dock=DockStyle.Bottom;
   var top=new Label{Dock=DockStyle.Top,Height=78,Padding=new Padding(10,8,0,0),AutoEllipsis=true,
    ForeColor=Color.White,UseMnemonic=false,
@@ -94,7 +94,8 @@ public partial class Dashboard:Form {
  public static void Info(string text){MessageBox.Show(text,"RAMDAC",MessageBoxButtons.OK,MessageBoxIcon.Information);}
  public static ListView Grid(bool checks,params string[] cols){
   var l=new ListView{ShowItemToolTips=true,View=View.Details,FullRowSelect=true,GridLines=false,Dock=DockStyle.Fill,CheckBoxes=checks,HideSelection=false,MultiSelect=false,BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",10)};
-  foreach(var col in cols){var a=col.Split(':');l.Columns.Add(a[0],Int32.Parse(a[1]));}Sortable(l);return l;
+  foreach(var col in cols){var a=col.Split(':');l.Columns.Add(a[0],Int32.Parse(a[1]));}
+  Sortable(l);Layout06.AdaptGrid(l);return l;
  }
  public static ListViewItem Row(ListView l,object obj,params string[] items){
   var it=new ListViewItem(items){ToolTipText=String.Join(" • ",items.Where(x=>!String.IsNullOrEmpty(x))),Tag=obj,BackColor=l.Items.Count%2==1?Color.FromArgb(242,247,249):Color.White};l.Items.Add(it);return it;

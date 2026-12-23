@@ -27,7 +27,7 @@ public partial class Dashboard {
   ButtonFor(b,"Gestisci spazio",Space);
   ButtonFor(b,"Apri archivio",()=>{Require();PM.SafeFolder(PM.Portable,true);PM.OpenFile(PM.Portable);});
   ButtonFor(b,"Scegli disco",Volume);
-  repo.DoubleClick+=(s,e)=>{try{RepoDetails();}catch(Exception x){Error(x);}};
+  repo.ItemActivate+=(s,e)=>{try{RepoDetails();}catch(Exception x){Error(x);}};
  }
  void UpdateNetwork(){
   foreach(var key in Inside(tabs).OfType<Button>().Where(x=>new[]{"Cerca online","Scarica selezionati","Aggiorna archivio","Aggiorna indice","Apri scheda su GitHub"}.Contains(x.Text)))key.Enabled=!offline.Checked;
@@ -102,7 +102,7 @@ public partial class Dashboard {
  }
  void Export(){
   Require();var dialog=new FolderBrowserDialog{Description="Destinazione della copia portatile. Sono esclusi report, configurazione e dati dei clienti."};
-  if(dialog.ShowDialog()!=DialogResult.OK)return;
+  if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   bool cache=PM.LocalPackages().Any(x=>!PM.LocalVendor(x.Id))&&Ask("Includere nella copia anche gli installer pubblici della cache protetta di questo server, comprese le versioni precedenti? Verifica licenze e destinazione prima di trasferire i pacchetti.");
   string dest=Path.Combine(dialog.SelectedPath,"RAMDAC-"+PM.NewId()),sha="";
   RunJob(()=>{using(PM.Lock()){
@@ -119,11 +119,14 @@ public partial class Dashboard {
  }
  void Import(){
   Require();var select=new OpenFileDialog{Filter="Indice archivio|Indice.json",InitialDirectory=Directory.Exists(PM.Portable)?PM.Portable:PM.Home04};
-  if(select.ShowDialog()!=DialogResult.OK)return;
+  if(select.ShowDialog(this)!=DialogResult.OK)return;
   string src=select.FileName,expected="";
-  using(var f=new Form{Size=new Size(740,180),Text="Incolla SHA-256 di Indice.json ricevuto separatamente dal tecnico",StartPosition=FormStartPosition.CenterParent}){
-   var field=new TextBox{Dock=DockStyle.Top,Font=Font};var b=Bar();b.Dock=DockStyle.Bottom;
-   ButtonFor(b,"Verifica e importa",()=>{expected=field.Text.Trim().ToUpperInvariant();f.Close();});f.Controls.Add(field);f.Controls.Add(b);f.ShowDialog(this);
+  using(var f=new Layout06{Size=new Size(740,240),Text="Verifica dell’archivio",Font=Font,StartPosition=FormStartPosition.CenterParent}){
+   var field=Layout06.HashInput();field.Dock=DockStyle.Top;field.Height=Font.Height*3+8;
+   var b=Bar();b.Dock=DockStyle.Bottom;
+   ButtonFor(b,"Verifica e importa",()=>{expected=field.Text.Trim().ToUpperInvariant();f.Close();});
+   f.Controls.Add(field);f.Controls.Add(new Label{Dock=DockStyle.Top,Padding=new Padding(8),Text="Incolla l’impronta SHA-256 di Indice.json ricevuta separatamente dal tecnico."});
+   f.Controls.Add(b);f.ShowDialog(this);
   }
   if(expected=="")return;
   int count=0;

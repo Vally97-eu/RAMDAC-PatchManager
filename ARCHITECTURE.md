@@ -17,4 +17,3 @@ Refactoring progressivo con conservazione delle funzioni della 0.5. Prima di cam
 - Inventory06.cs separa acquisizione locale, interpretazione, presentazione e confronto con HostInfo. Windows.cs conserva i controlli operativi.
 - GuideState.cs contiene bozza e preferenze. GuideView.cs dispone i controlli e gestisce navigazione e ridimensionamento. GuideFlow.cs collega fasi, selezioni, riepilogo e sessione. Le schede operative restano accessibili dalla stessa Dashboard. Commands06.cs contiene gli identificativi e Layout06.cs adatta finestre e griglie.
 - Planner.cs mantiene la sequenza di consensi e verifiche. La modalità sintetica non crea le schede operative e non avvia il caricamento Windows. [ADR 0003](docs/adr/0003-guida-nativa.md) e [mappa comandi](docs/reports/COMANDI-02.md).
-

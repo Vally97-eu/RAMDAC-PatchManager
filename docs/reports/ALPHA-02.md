@@ -36,3 +36,14 @@ La vista usa lo stesso percorso di guida con dati simulati o reali. Lo stato del
 
 Resta da provare su VM ripristinabile il percorso operativo con dati locali, senza autorizzare interventi reali durante la valutazione. Collaudare a 100%, 125% e 150%, con barra visibile, tastiera fisica, selettori Windows, RDP e Supremo. Verificare con un collega la comprensione di esiti, tempi di attesa ed effetti sulla connessione. Il pacchetto non è certificato per la produzione.
 
+## Ripresa 2C · 175f8ba26bbd2ad3c316156c5c37ab9ab9c4c4f8
+
+T01–T10 e U01–U10 rieseguiti nella misura automatizzabile descritta sopra. Comando locale `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Verify.ps1 -Version 0.6.0-alpha.2 -Package`. Copia Git pulita, console 15,054 s, grafico 15,328 s e grafico estratto 21,362 s. Codici 0, 537 verifiche per esecuzione. Dettagli e nomi dei casi in Releases/test-0a4c58c92b82/prove. Versione 0.6.0-alpha.2, file e assembly 0.6.0.2 Amd64. Validato il profilo 0.5 con il lettore del programma, senza importazione.
+
+Estrazione in Prova unità locale. Manifest dei cinque file e SHA-256 dello ZIP verificati. In aggiunta al processo /test, apertura automatica di PM.Main con /anteprima dall’assembly estratto in un host STA isolato. Titolo SIMULAZIONE · DEMO-01, radice temporanea, flag di test e uscita 0. Stesso metodo con /esempio nella prima alpha. Il primo tentativo del collaudo con un timer WinForms anticipava la creazione della finestra prima dell’inizializzazione grafica. Ripetuto con chiusura al primo evento Idle. Nessun avvio ordinario.
+
+- ZIP da provare `Releases/0.6.0-alpha.2/RAMDAC-PatchManager-0.6.0-alpha.2.zip`
+- SHA-256 `52A0B50BBAFB9601369BBE8A95EFC09144254AFA8C99667364524B2178DC4249`
+- Ricontrollata anche l’impronta di alpha.1, invariata. In ogni directory sono disponibili MANIFEST.txt e SHA256.txt.
+
+Prossimo passo riservato ad Andrea su VM. Usare [la procedura sicura](../../TESTING.md) e /anteprima. Nessun avvio della alpha.3, pubblicazione o intervento reale.

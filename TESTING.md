@@ -66,4 +66,3 @@ Controllare **SIMULAZIONE · DEMO-01**. Aprire Aggiorna questo server, espandere
 Solo la preferenza di vista è condivisa con la finestra ordinaria, in `%LocalAppData%\RAMDAC-PM\Vista.txt`. Tornare ad Automatica per ripristinare il comportamento iniziale. I casi dimostrativi e /test possono lasciare dati sintetici in `%TEMP%\RPM-Test-*`. Le prove automatiche dello script hanno una radice temporanea propria. Con entrambe le versioni `/esempio` apre un esito isolato. Con Solo anomalie il messaggio INFO con la parola [ERRORE] non deve comparire.
 
 Per le verifiche di questo incarico l’host isolato ha richiesto il parametro di processo `-ExecutionPolicy Bypass` dopo `-NoProfile` sui soli script locali ispezionati. Nessun criterio permanente modificato.
-

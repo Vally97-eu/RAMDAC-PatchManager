@@ -36,4 +36,3 @@ Per ripetere la verifica in questa sandbox si è usato il parametro di processo 
 T10 superato con Verify.ps1 -Version 0.6.0-alpha.1 -Package. Build console, grafico e grafico estratto hanno restituito 0 con 385 prove ciascuno (13,088 s, 13,331 s, 21,413 s). Versione 0.6.0-alpha.1, file e assembly 0.6.0.1 Amd64. Profilo letto e validato. Cinque file verificati con manifest, estrazione in Releases/test-06c58ad1bde6/Prova unità locale.
 
 ZIP locale `Releases/0.6.0-alpha.1/RAMDAC-PatchManager-0.6.0-alpha.1.zip`, SHA-256 `84C35688D6FAE7DBFC61A2322902330A05C4745045A7096CC80FB73BF243ED0B`. Prossima operazione 2A, inventario in sola lettura.
-

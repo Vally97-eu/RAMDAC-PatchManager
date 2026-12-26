@@ -75,7 +75,7 @@ public static partial class PM {
  public static string StateFile(Plan j,string name){return Path.Combine(Folder(j.Id),name);}
  public static void Queue(Plan j,Log l){
   using(Lock()){
-   Free();Window(j,Now);CheckHost(j,Inspect());
+   Free();Window(j,Now);CheckHost(j,Inspect());CheckBackupAt(j,Now);CheckBackupAt(j,j.Start);
    Check(j.Apps.Count+j.Updates.Count>0,"Piano vuoto.");
    Check(!File.Exists(Record(j.Id)),"Identificativo già utilizzato.");
    Check(Admin,"Richiesta elevazione");j.Hash=Hash(Exe);var binary=Binary(j);
@@ -137,6 +137,7 @@ public static partial class PM {
   }
  }
  static void Ready05(Plan j,HostInfo h,Log l){
+  CheckBackupAt(j,Now);
   Check(CanReboot(j,h),"Ruolo, consensi, servizi AD o condivisioni del DC non confermati.");
   Check(h.Boot==j.Boot&&j.Zone==TimeZoneInfo.Local.Id,"Avvio del server o fuso orario cambiato.");
   Check(h.Reboot||j.InstallerRestart05,"Windows e gli installer non confermano più la necessità del riavvio.");
@@ -149,6 +150,10 @@ public static partial class PM {
   var shares=j.Shares.Except(h.Shares,StringComparer.OrdinalIgnoreCase).ToList();
   Check(shares.Count==0,"Condivisioni assenti • "+String.Join(", ",shares));
   Check(OnTime(j.Reboot,Now)&&Now<j.End,"Minuto autorizzato scaduto.");
+ }
+ internal static bool RestartRequested(Plan j,bool pending){
+  return (j.Need||j.InstallerRestart05||pending)&&(j.Changed.Count>0||j.InstallerRestart05||
+   j.Windows06!=null&&j.Windows06.Items.Any(x=>x.State==WindowsState.Installed));
  }
  static bool Reboot(Plan j,Log l){
   if(!j.Need){Reason05(j,l,"Riavvio non necessario.",false);return false;}
@@ -220,13 +225,16 @@ public static partial class PM {
     if(j.IgnoreDisconnected||j.PermitHost||j.PermitDC)l.Warn("Controlli","Deroghe autorizzate: RDP disconnesso="+j.IgnoreDisconnected+" • DC="+j.PermitDC+" • Hyper-V="+j.PermitHost);
     var h=Inspect();CheckHost(j,h);j.Running=h.Running;j.Shares=h.Shares;Save(j);
     l.Info("Controlli",h.Summary()+" • "+h.Source);
+    CheckBackupAt(j,Now);
     InstallApps(j,l);
     if(!j.Need)InstallWindows(j,l);
-    else if(j.Updates.Count>0)l.Warn("Windows","Installazioni Windows rinviate per riavvio.");
+    else StopWindows(j,l,"Installazioni Windows rinviate per riavvio.");
     Step05(j,"Verifiche finali","Controllo degli installer e dei servizi del server");
     Check(Quiet05(j,l),"Windows Update o Windows Installer ancora occupato. Verifica prima di riavviare.");
-    var after=Inspect();j.Need|=after.Reboot;
+    var after=Inspect();
+    j.Need=RestartRequested(j,after.Reboot);
     if(Reboot(j,l))return;
+    if(!j.Need&&after.Reboot)Reason05(j,l,"Riavvio rilevato senza installazioni del piano. Verificare manualmente.",true);
     Step05(j,"Verifiche finali","Confronto servizi, applicazioni e richieste di riavvio");
     bool need=j.Need;Verify(j,l,after);j.Need|=need;
     if(!j.Need&&j.Updates.Count>0){
@@ -240,6 +248,7 @@ public static partial class PM {
     if(Now>j.End)l.Warn("Sessione","Finestra superata, nessun altro intervento.");
    }catch(Exception ex){
     j.Live.Checked=false;
+    StopWindows(j,l,Err(ex));
     l.Error("Sessione",ex);Reason05(j,l,(j.State=="Riavvio richiesto"?"Riavvio non confermato. ":"Riavvio non eseguito. ")+Err(ex),true);l.Warn("Sessione","Nessuna ulteriore installazione o richiesta di riavvio. Verificare i risultati parziali.");
     try{if(j.Running.Count>0){bool requested=j.Need;Verify(j,l,Inspect());j.Need|=requested;}}catch(Exception x){l.Error("Controlli",x);}
    }

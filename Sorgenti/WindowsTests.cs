@@ -1,0 +1,161 @@
+﻿using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+
+namespace Ramdac {
+ // Simula soltanto la superficie COM e la macchina. Esecuzione e salvataggi sono quelli del prodotto.
+ sealed class SimOffer {
+  public string Id,Title,Revision="1",EulaText="";
+  public object Identity {get{return new {UpdateID=Id,RevisionNumber=Int32.Parse(Revision)};}}
+  public object[] Categories={new {CategoryID="0fa1201d-4330-4fa8-8ae9-b877473b6441"}};
+  public string[] KBArticleIDs;
+  public bool AutoSelectOnWebSites=true,IsMandatory=false,BrowseOnly=false,IsDownloaded=true,EulaAccepted=true;
+  public int Impact=0;
+  public bool IsInstalled=false;
+  public object InstallationBehavior {get{return new {CanRequestUserInput=false,Impact=Impact};}}
+  public string[] SupersededUpdateIDs=new string[0];
+  public List<SimOffer> BundledUpdates=new List<SimOffer>();
+  public void AcceptEula(){EulaAccepted=true;}
+  public SimOffer(int id,string kb,string title){
+   Id="00000000-0000-0000-0000-"+id.ToString("D12");Title=title;KBArticleIDs=new[]{kb};
+  }
+  public Patch Selection(){
+   return new Patch{Key=Id+"/"+Revision,Name=Title,KB="KB"+KBArticleIDs[0],Allowed=true,Group="Windows",Exclusive=Impact==2,
+    Terms=EulaText==""?"":PM.Digest(EulaText),License=EulaAccepted?"":PM.Digest(EulaText)};
+  }
+ }
+ sealed class SimWindows : IWindowsAgent {
+  public int Downloads,Installs;
+  public List<SimOffer> Offers=new List<SimOffer>();
+  public List<SimOffer> Updates {get;set;}
+  public List<string> Executed=new List<string>();
+  public List<SimOffer> Installed=new List<SimOffer>();
+  public int ScanCode=2,LocalCode=2;
+  public object Search(bool installed){return new {ResultCode=installed?LocalCode:ScanCode,Updates=installed?Installed:Offers};}
+  public object Collection(){return new List<SimOffer>();}
+  public object Worker(bool install){return this;}
+  public long Utc {get;set;}
+  public void Guard(Plan j){}
+  public bool ForceQuiet {get;set;}
+  public bool AllowSourcePrompts {get;set;}
+  public bool RebootRequiredBeforeInstallation=false,IsBusy=false,IsCompleted=true,RebootRequired=false;
+  public int ResultCode=2;
+  public object BeginDownload(object a,object b,object c){Downloads++;return this;}
+  public Action AfterDownload;
+  public object EndDownload(object job){if(AfterDownload!=null)AfterDownload();return this;}
+  public object BeginInstall(object a,object b,object c){
+   Installs++;Executed.AddRange(Updates.Select(x=>x.Id));return this;
+  }
+  public object EndInstall(object job){return this;}
+  public string BadDownload="",BadInstall="";
+  public object GetUpdateResult(int i){
+   bool bad=Updates[i].Id==(Installs>0?BadInstall:BadDownload);
+   return new {ResultCode=bad?4:2,HResult=bad?unchecked((int)0x80240017):0,RebootRequired=false};
+  }
+  public void CleanUp(){}
+ }
+ public static partial class Tests {
+  static Plan WindowsPlan(params SimOffer[] items){
+   PM.Check(PM.Testing&&PM.Root.StartsWith(Path.GetTempPath(),StringComparison.OrdinalIgnoreCase),"Percorso simulazione");
+   var j=new Plan{Id=PM.NewId(),Host="SIMULATO",State="In esecuzione",End=PM.Now+60*PM.Minute};
+   j.Updates.AddRange(items.Select(x=>x.Selection()));
+   Directory.CreateDirectory(PM.Folder(j.Id));PM.Start05(j);PM.Save(j);return j;
+  }
+  static void WindowsEvidence(){
+   var old=new SimOffer(3,"100","Windows Server");
+   var replaced=new SimOffer(4,"200","Windows Server");
+   var replacer=new SimOffer(5,"201","Windows Server"){SupersededUpdateIDs=new[]{replaced.Id}};
+   var missing=new SimOffer(6,"300","Windows Server");
+   var revision=new SimOffer(7,"400","Windows Server");
+   var terms=new SimOffer(8,"500","Windows Server"){EulaAccepted=false,EulaText="v1"};
+   var title=new SimOffer(9,"600","Windows Server");
+   var j=WindowsPlan(old,replaced,missing,revision,terms,title);
+   old.IsInstalled=true;revision.Revision="2";terms.EulaText="v2";title.Title+="!";
+   var agent=new SimWindows{Offers={replacer,revision,terms,title},Installed={old}};
+   PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent);
+   var rows=j.Windows06.Items;
+   Assert(rows[0].Reason.Contains("Già installato")&&rows[1].Reason.Contains("Superato")&&rows[1].Reason.Contains(replacer.Id)
+    &&rows[2].Reason.Contains("Non più offerto"),"W2 • prove di installazione, superamento e semplice assenza distinte");
+   Assert(rows[3].Reason.Contains("revisione")&&rows[4].Reason.Contains("licenza")&&rows[5].Reason.Contains("titolo")
+    &&!terms.EulaAccepted&&agent.Downloads+agent.Installs==0&&j.Live.Excluded==6,"W2 • revisione, EULA e titolo diversi, nessuna sostituzione");
+  }
+  static void WindowsProtection(){
+   var d=new SimOffer(1,"2267602","Microsoft Defender Antivirus");
+   var cu=new SimOffer(2,"5143582","Windows Server 2019"){EulaAccepted=false,EulaText="v1"};
+   foreach(int code in new[]{3,4}){
+    var j=WindowsPlan(d,cu);var agent=new SimWindows{Offers={cu},ScanCode=code};
+    Reject(()=>PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent),"W3 • ricerca WUA "+code+" interrompe la fase");
+    Assert(j.Live.NotRun==2&&j.Live.Excluded==0&&!cu.EulaAccepted&&agent.Downloads+agent.Installs==0&&
+     PM.WindowsSummary(j).Contains("WUA "+code),"W3 • ricerca incompleta o fallita, nessuna deduzione o licenza");
+   }
+   foreach(bool mixed in new[]{false,true}){
+    var j=WindowsPlan(d);var agent=new SimWindows();
+    if(mixed){j.Apps.Add(new Choice());j.Live.Ok=1;j.InstallerRestart05=true;}
+    PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent);
+    Assert(agent.Downloads+agent.Installs==0&&j.Live.Excluded==1&&j.Live.Ok==(mixed?1:0)&&
+     PM.RestartRequested(j,true)==mixed,"W3 • nessuna offerta residua, riavvio solo per lavoro svolto • app "+mixed);
+   }
+   var tick=new DateTime(2026,1,1,1,0,0,DateTimeKind.Utc);
+   foreach(bool scheduled in new[]{false,true}){
+    var j=WindowsPlan(d,cu);j.Deferred=scheduled;
+    new Backup{CheckTime=tick,Note="prova"}.Attach(j);PM.CheckBackupAt(j,tick.AddMinutes(29).Ticks);
+    var agent=new SimWindows{Offers={cu},Utc=tick.AddMinutes(30).Ticks};
+    Reject(()=>PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent),"W6 • scadenza Acronis con offerta assente, pianificato "+scheduled);
+    Assert(j.Live.Excluded==1&&j.Live.NotRun==1&&agent.Downloads+agent.Installs==0&&!cu.EulaAccepted,
+     "W6 • filtro non aggira il blocco prima della licenza");
+   }
+  }
+  static void WindowsGuards(){
+   var sql=new SimOffer(12,"100","SQL Server 2019"){EulaAccepted=false,EulaText="v1"};
+   var only=new SimOffer(13,"101","Windows Server esclusivo"){Impact=2,EulaAccepted=false,EulaText="v1"};
+   var chain=new SimOffer(14,"102","Windows Server catena"){EulaAccepted=false,EulaText="v1"};
+   var good=new SimOffer(15,"103","Windows Server indipendente"){EulaAccepted=false,EulaText="v1"};
+   var j=WindowsPlan(sql,only,chain,good);j.Updates[0].Group="SQL";
+   chain.BundledUpdates.Add(new SimOffer(16,"104","Windows Server prerequisito"));
+   var agent=new SimWindows{Offers={sql,only,chain,good}};
+   PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent);
+   Assert(agent.Executed.SequenceEqual(new[]{good.Id})&&good.EulaAccepted&&!sql.EulaAccepted&&!only.EulaAccepted&&!chain.EulaAccepted&&
+    j.Windows06.Items[2].State==WindowsState.Uncertain,"W4 • SQL, esclusività e catena modificata filtrati prima della licenza");
+   var gone=new SimOffer(1,"2267602","Microsoft Defender Antivirus");
+   var change=new SimOffer(2,"5143582","Windows Server 2019");
+   var other=new SimOffer(3,"100","Windows Server altro");
+   j=WindowsPlan(gone,change,other);
+   agent=new SimWindows{Offers={change,other},AfterDownload=()=>change.Revision="2"};
+   PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent);
+   Assert(agent.Executed.SequenceEqual(new[]{other.Id})&&j.Windows06.Items[1].Reason.Contains("revisione")&&
+    j.Live.Excluded==2,"W4 • revisione cambiata durante download, installato solo l’indipendente");
+   foreach(bool install in new[]{false,true}){
+    j=WindowsPlan(gone,other);agent=new SimWindows{Offers={other}};
+    if(install)agent.BadInstall=other.Id;else agent.BadDownload=other.Id;
+    Reject(()=>PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent),"W4 • errore WUA intercettato, installazione "+install);
+    Assert(j.Windows06.Items[1].State==WindowsState.Failed&&j.Windows06.Items[1].Reason.Contains("0x80240017")&&
+     j.Live.Excluded==1&&j.Live.Failed==1&&agent.Installs==(install?1:0),"W4 • HRESULT attribuito al secondo elemento dopo esclusione");
+   }
+  }
+  public static void WindowsTests(){
+   var defender=new SimOffer(1,"2267602","Microsoft Defender Antivirus");
+   var cu=new SimOffer(2,"5143582","Windows Server 2019");
+   var j=WindowsPlan(defender,cu);
+   var agent=new SimWindows{Offers={cu}};
+   PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent);
+   Assert(agent.Executed.SequenceEqual(new[]{cu.Id})&&j.Live.Ok==1,"W1 • Defender assente, cumulativo KB5143582 eseguito");
+   var third=new SimOffer(11,"888","Windows Server altro");
+   foreach(var order in new[]{new[]{cu,defender},new[]{cu,defender,third}}){
+    j=WindowsPlan(order);agent=new SimWindows{Offers={third,cu}};
+    string approval=PM.Json(j.Updates);
+    PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent);
+    var saved=PM.Read<Plan>(PM.Record(j.Id));
+    Assert(agent.Executed.SequenceEqual(order.Where(p=>p!=defender).Select(p=>p.Id))&&saved.Live.Excluded==1&&
+     saved.Live.Ok==order.Length-1&&saved.Live.Remaining==0&&PM.Json(saved.Updates)==approval,"W1 • piano intatto e indici effettivi, esclusione centrale o finale");
+    string html=Log.ReportHtml(saved,PM.ReadOutcome(saved));
+    foreach(var item in saved.Windows06.Items){
+     string label=item.Describe(saved);
+     Assert(PM.Status05(saved).Contains(label)&&html.Contains(System.Net.WebUtility.HtmlEncode(label))&&
+      PM.ReadOutcome(saved).Events.Any(x=>x.Message==label),"W1 • "+saved.Updates[item.Position].KB+" in riepilogo, cronologia, log e HTML");
+    }
+   }
+   WindowsEvidence();WindowsProtection();WindowsGuards();
+  }
+ }
+}

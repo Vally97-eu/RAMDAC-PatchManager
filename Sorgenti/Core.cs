@@ -35,10 +35,18 @@ public class Package {
  public string FileName {get{return Code+"_"+Version+"_"+Hash.Substring(0,12)+"."+Type;}}
 }
 public class Choice {public App Before; public Package Target; public bool AllowMissing;}
-public class Patch {public string Name,Key,KB,Group,Reason;public bool Allowed; public string License="";}
+public class Patch {
+ public string Name,Key,KB,Group,Reason;
+ public bool Allowed,Exclusive;
+ public string License="",Terms="",DependencyIssue="";
+ public List<string> Bundle=new List<string>(),Supersedes=new List<string>();
+}
 public class Policy {public string Good="",Bad="";public bool Hold;}
 public class Plan {
  public Pulse05 Live=new Pulse05();
+ public WindowsRun Windows06;
+ public long BackupCheckedUtc,BackupExpiresUtc;
+ public bool BackupBlocked;
  public bool PermitHVRestart,SingleDC,Coordinate05,InstallerRestart05;
  public string GuestText05="";
  public string Domain05="",Pdc05="",Partner05="";

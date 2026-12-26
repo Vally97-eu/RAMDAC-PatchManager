@@ -16,7 +16,23 @@ public class AItem {public AContext context{get;set;}public AStatus aggregate{ge
 public class AContext{public string id{get;set;}public string name{get;set;}public string type{get;set;}public string tenant_id{get;set;}}
 public class APolicy{public string type{get;set;}public string last_run{get;set;}public string last_success_run{get;set;}public string next_run{get;set;}}
 public class AStatus{public string status{get;set;}}
+public static partial class PM {
+ public static void CheckBackupAt(Plan j,long utc){
+  if(String.IsNullOrEmpty(j.BackupNote)&&!j.BackupBlocked&&j.BackupCheckedUtc==0&&j.BackupExpiresUtc==0)return;
+  Check(!j.BackupBlocked&&j.BackupCheckedUtc>0&&utc>=j.BackupCheckedUtc,
+   "Controllo Acronis negativo, incompleto o con data futura. Aggiorna la verifica.");
+  Check(utc-j.BackupCheckedUtc<30*Minute&&utc<j.BackupExpiresUtc,
+   "Verifica Acronis scaduta o non valida all’orario previsto. Ripeti il controllo prima di procedere.");
+ }
+}
 public class Backup {
+ public long ValidUntil=DateTime.MaxValue.Ticks;
+ public void Attach(Plan plan){
+  plan.BackupNote=CheckTime.ToLocalTime()+" • "+Note;
+  plan.BackupCheckedUtc=CheckTime.Ticks;
+  plan.BackupExpiresUtc=Math.Min(ValidUntil,CheckTime.Ticks+30*PM.Minute);
+  plan.BackupBlocked=Stop;
+ }
  public bool Stop;public string Note="";
  public DateTime CheckTime,LastAttempt;public string Context="";
  public static DateTime ParseDate(string v){
@@ -43,6 +59,7 @@ public class Backup {
    var dt=ParseDate(p.last_success_run);var last=ParseDate(p.last_run);
    bool suspect=dt==DateTime.MinValue||dt>now||now-dt>TimeSpan.FromHours(hours)||last==DateTime.MinValue||last>dt;
    a.Stop|=suspect;
+   if(!suspect)a.ValidUntil=Math.Min(a.ValidUntil,dt.Ticks+hours*60L*PM.Minute+1);
    if(last>a.LastAttempt)a.LastAttempt=last;
    if(dt==DateTime.MinValue)a.Note+=" • successo assente o data non valida";
    else if(dt>now)a.Note+=" • data futura, verifica orologio e fuso";

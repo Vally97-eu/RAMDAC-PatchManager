@@ -37,10 +37,7 @@ public partial class Dashboard {
   PM.Check(host.Eligible,"Sistema in sola analisi.");
   PM.Check(PM.InstallSpace(host.GB,j.Reserve),"Spazio sul sistema insufficiente. Liberi "+host.GB+" GB interi, richiesti "+j.Reserve+" GB.");
   PM.Check(!host.Reboot,"Riavvio già richiesto. Apri Server → Verifica riavvio e verifica le KB.");
-  if(backupResult!=null){
-   PM.Check(!backupResult.Stop,"Controllo Acronis negativo o incompleto. Verifica e aggiorna la lettura.");
-   PM.Check((DateTime.UtcNow-backupResult.CheckTime).TotalMinutes<30,"Lettura Acronis scaduta. Aggiorna la verifica.");
-  }
+  PM.CheckBackupAt(j,PM.Now);
   if(!HostConsent05(j))return false;
   if(j.Reboot>0&&host.Role>=4&&!DcConsent05(j))return false;
   if(j.IgnoreDisconnected&&!Ask("Una sessione RDP disconnessa può avere dati non salvati. Confermi la deroga per questo solo intervento?"))return false;

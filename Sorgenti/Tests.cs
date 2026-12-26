@@ -21,6 +21,24 @@ public static partial class Tests {
   log.Report(sample);
   return sample;
  }
+ static void BackupTests(){
+  var now=new DateTime(2026,1,1,12,0,0,DateTimeKind.Utc);
+  var plan=new Plan{Id=PM.NewId(),Start=now.Ticks+PM.Minute};
+  PM.CheckBackupAt(plan,now.Ticks);
+  var reading=new Backup{CheckTime=now,Note="Simulazione"};
+  reading.Attach(plan);
+  PM.CheckBackupAt(plan,now.Ticks);
+  Directory.CreateDirectory(PM.Folder(plan.Id));PM.Save(plan);
+  var resumed=PM.Read<Plan>(PM.Record(plan.Id));
+  Assert(resumed.BackupCheckedUtc==now.Ticks,"W6 lettura persistita, riaperta senza rinnovo");
+  Reject(()=>PM.CheckBackupAt(resumed,now.Ticks+30*PM.Minute),"W6 lettura scaduta al primo minuto escluso");
+  Reject(()=>PM.CheckBackupAt(resumed,now.Ticks-1),"W6 orologio arretrato");
+  reading.Stop=true;reading.Attach(plan);
+  Reject(()=>PM.CheckBackupAt(plan,now.Ticks),"W6 esito negativo");
+  Reject(()=>PM.CheckBackupAt(new Plan{BackupNote="nota precedente"},now.Ticks),"W6 nota storica non equivale a verifica");
+  reading.Stop=false;reading.ValidUntil=now.Ticks+PM.Minute;reading.Attach(plan);
+  Reject(()=>PM.CheckBackupAt(plan,plan.Start),"W6 scadenza della copia prima dei 30 minuti");
+ }
  public static void RunAll(){
   PM.Testing=true;
   long t=DateTime.UtcNow.Ticks,m=PM.Minute;
@@ -95,7 +113,7 @@ public static partial class Tests {
   var badApp=new App{Name="Google Chrome",Version="1.0",Vendor="Sconosciuto"};PM.Identify(badApp);Assert(badApp.Id=="","Nessun match per sola somiglianza");
   var p0=new Policy();PM.Mark(p0,"3.0",false);PM.Mark(p0,"3.0",true);Assert(p0.Good==""&&p0.Hold,"Revoca versione confermata");
   Assert(PM.Classification("Visual C++ Windows Server",true,true,false,true,false)=="Escluso","Runtime separato");
-  V2();V3();V4();V5();
+  V2();V3();V4();V5();BackupTests();
   OutcomeTests();ClosureTests();InventoryTests();GuideTests();LayoutTests();
   Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("0 errori"),"Esempio sintetico • INFO con marcatore nel testo");
   Console.WriteLine("SUPERATI: "+count);

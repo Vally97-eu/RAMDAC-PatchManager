@@ -39,6 +39,8 @@ public class Patch {public string Name,Key,KB,Group,Reason;public bool Allowed; 
 public class Policy {public string Good="",Bad="";public bool Hold;}
 public class Plan {
  public Pulse05 Live=new Pulse05();
+ public long BackupCheckedUtc,BackupExpiresUtc;
+ public bool BackupBlocked;
  public bool PermitHVRestart,SingleDC,Coordinate05,InstallerRestart05;
  public string GuestText05="";
  public string Domain05="",Pdc05="",Partner05="";

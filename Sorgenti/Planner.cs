@@ -33,7 +33,7 @@ public partial class Dashboard {
   j.Reserve=preferences.ReserveGB;j.Grace=preferences.StartToleranceMinutes;j.Role=host.Role;j.Cache=PM.Repo;
   j.PermitHost=host.Hyper&&hvAllow.Checked;j.IgnoreDisconnected=scheduled&&restart.Checked&&rdp.Checked&&host.Role==3&&!host.Hyper;
   j.PermitDC=scheduled&&restart.Checked&&host.Role>=4&&dcAllow.Checked;
-  if(backupResult!=null)j.BackupNote=backupResult.CheckTime.ToLocalTime()+" • "+backupResult.Note;
+  if(backupResult!=null)backupResult.Attach(j);
   j.Updates=patches.CheckedItems.Cast<ListViewItem>().Select(x=>(Patch)x.Tag).ToList();
   foreach(App a in inventory.Where(x=>picked.Contains(x))){j.Apps.Add(new Choice{Before=a,Target=offers[a.Code]});}
   j.Start=scheduled?PM.Stamp(MinuteTime(start)):PM.Now;j.Reboot=scheduled&&restart.Checked?PM.Stamp(MinuteTime(reboot)):0;
@@ -41,10 +41,12 @@ public partial class Dashboard {
   j.End=scheduled?PM.Stamp(MinuteTime(end)):j.Start+180*PM.Minute;
   PM.Check(j.Apps.Count==picked.Count,"La selezione è cambiata. Ripeti la ricerca delle app.");
   PM.Check(j.Apps.Count+j.Updates.Count>0,"Seleziona almeno un aggiornamento.");
+  PM.CheckBackupAt(j,PM.Now);
+  if(scheduled)PM.CheckBackupAt(j,j.Start);
   return j;
  }
  string Summary(Plan j){
-  return j.Host+"   |   "+j.OS+"\r\n"+"App selezionate  "+j.Apps.Count+"   •   Patch Windows  "+j.Updates.Count+PickNote()+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.State=="Anteprima"&&(host.Hyper||host.Role>=4)?"Consensi speciali verificati alla preparazione.\r\n":PM.Permissions05(j))+(j.GuestText05==""?"":j.GuestText05+"\r\n")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min\r\nRiavvio: "+(j.Reboot>0?(j.Latest05>0?"dopo gli aggiornamenti, al più tardi nel minuto delle ":"nel minuto delle ")+PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name));
+  return (j.BackupCheckedUtc>0?"Lettura Acronis valida fino a "+PM.Local(j.BackupExpiresUtc)+" (limite escluso)\r\n":"")+j.Host+"   |   "+j.OS+"\r\n"+"App selezionate  "+j.Apps.Count+"   •   Patch Windows  "+j.Updates.Count+PickNote()+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.State=="Anteprima"&&(host.Hyper||host.Role>=4)?"Consensi speciali verificati alla preparazione.\r\n":PM.Permissions05(j))+(j.GuestText05==""?"":j.GuestText05+"\r\n")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min\r\nRiavvio: "+(j.Reboot>0?(j.Latest05>0?"dopo gli aggiornamenti, al più tardi nel minuto delle ":"nel minuto delle ")+PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name));
  }
  bool Confirm(string title,string text,string label){
   using(var f=Layout06.Confirmation(Font,title,text,label))return f.ShowDialog(this)==DialogResult.OK;
@@ -75,8 +77,9 @@ public partial class Dashboard {
   RunJob(()=>{
    try{
     using(PM.Lock()){
-     PM.Free();PM.BeginSearch();var current=PM.Inspect();CheckRoles06(current);PM.CheckHost(j,current);log.Info("Sessione","Preparazione per "+j.Host);
+     PM.CheckBackupAt(j,PM.Now);PM.Free();PM.BeginSearch();var current=PM.Inspect();CheckRoles06(current);PM.CheckHost(j,current);log.Info("Sessione","Preparazione per "+j.Host);
      foreach(var c in Track05(j.Apps,x=>"Preparazione • "+x.Before.Name)){
+      PM.CheckBackupAt(j,PM.Now);
       var a=c.Before;var old=PM.FindLocal(a,a.Version);
       if(old==null&&localOnly){
        old=PM.MatchLocal(a,PM.PortableList(),a.Version);if(old!=null)PM.StageLocal(old,log);
@@ -87,6 +90,7 @@ public partial class Dashboard {
        try{PM.AddCopy(old,PM.PortableList(),previousFile,log);}catch(Exception copyError){log.Warn("Software","Copia precedente conservata solo nella cache. "+PM.Err(copyError));}
       }catch(Exception x){old=null;log.Warn("Software",a.Name+": copia precedente non recuperata. "+PM.Err(x));}
       if(old==null){c.AllowMissing=true;log.Warn("Software",a.Name+": manca installer precedente.");}else PM.VerifyFile(old,PM.Cached(old));
+      PM.CheckBackupAt(j,PM.Now);
       if(localOnly)PM.StageLocal(c.Target,log);else{
        var cached=PM.Prepare(c.Target,log,null);
        if(!PM.LocalVendor(c.Target.Id))try{PM.AddCopy(c.Target,PM.PortableList(),cached,log);}
@@ -98,17 +102,19 @@ public partial class Dashboard {
   },()=>BeginInvoke(new Action(()=>Authorize(j,scheduled,mark,log))));
  }
  void Authorize(Plan j,bool scheduled,bool mark,Log log){
+  PM.CheckBackupAt(j,PM.Now);
   string notes=String.Join("\r\n",j.Apps.Select(c=>c.Before.Name+(c.AllowMissing?" • ATTENZIONE, manca la versione precedente":" • installer precedente disponibile")));
   if(!Confirm("Autorizzazione finale",Summary(j)+"\r\n\r\n"+notes+"\r\nLa copia dell’installer non garantisce il downgrade. "+(j.Reboot>0?"Il riavvio interrompe RDP e Supremo.":"Nessun riavvio automatico.")+"\r\n"+(mark?"Versioni iniziali confermate come funzionanti.":"Nessuna conferma di funzionamento.")+"\r\nSei nella versione pilota. Usa una VM di prova.",scheduled?"Programma intervento":"Installa senza riavvio")){
    j.State="Non autorizzata";PM.Save(j);log.Info("Sessione",j.State);log.Report(j);RefreshHistory();return;
   }
   CheckRoles06(host);
+  PM.CheckBackupAt(j,PM.Now);
   backup.Checked=false;good.Checked=false;restart.Checked=false;rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;
-  if(backupResult!=null)PM.Check(!backupResult.Stop&&(DateTime.UtcNow-backupResult.CheckTime).TotalMinutes<30,"Lettura Acronis scaduta durante la preparazione. Verificare nuovamente.");
   session06="Intervento "+j.Id+" · "+(scheduled?"registrazione in corso":"avvio in corso");
   Navigate06(7);
   if(!scheduled){j.Start=PM.Now;j.End=j.Start+180*PM.Minute;Link05(j);}
   RunJob(()=>{
+   PM.CheckBackupAt(j,PM.Now);
    if(mark)using(PM.Lock()){PM.Free();var r=PM.Rules();foreach(var c in j.Apps)PM.Mark(PM.Rule(r,c.Before.Code),c.Before.Version,false);PM.Put(PM.Policies,PM.Json(r));}
    if(scheduled)PM.Queue(j,log);else PM.Run(j,log);
   },()=>{

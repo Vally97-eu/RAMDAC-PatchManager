@@ -1,0 +1,8 @@
+# RPM 0.6.0-alpha.3 · consegna R2 a R3
+
+## Ripresa
+
+Base locale `f7f9f84`, develop/0.6. Sorgenti invariati rispetto al manifest alpha.2 (`175f8ba`). Mandato ripreso su autorizzazione esplicita di Andrea dopo la sospensione. Opzione C, nessuna importazione da Ferri.
+
+- Riproduzione su copia isolata della base. InstallWindows con Defender assente ha lanciato 0x80131509 prima del cumulativo in due esecuzioni simulate. A 800×460 i cinque pulsanti larghi 784 erano in colonna (Y 38, 78, 118, 158, 198). Aprendo Windows la guida spariva. Dopo l’evento di selezione dell’indice zero restavano visibili le schede.
+- W6 · primo controllo isolato. Sei verifiche aggiunte alle 537 della base, 543 superate in copia con campi del piano. Prossimo passo, integrare i punti di controllo con i simulatori Windows e applicazioni.

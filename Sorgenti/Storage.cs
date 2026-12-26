@@ -36,12 +36,32 @@ public static partial class PM {
   resolved=dir;
  }
  public static void SetVolume(string v){
-  using(Lock()){Free();var old=resolved;try{SecureCache(v);Put(CacheFile,v);}catch{resolved=old;throw;}}
+  using(Lock()){Free();Check(!Overlap(Portable,VolumeName(v)),"Separa la cache dall’archivio portatile.");var old=resolved;try{SecureCache(v);Put(CacheFile,v);}catch{resolved=old;throw;}}
+ }
+ public const long ArchiveQuota=5*GiB;
+ public static long PortableBytes(string folder){
+  SafeFolder(folder,false);
+  return Directory.GetFiles(folder).Sum(file=>{Plain(file);return new FileInfo(file).Length;});
+ }
+ public static long PortableBudget(string path,long free,long used,string systemRoot,int reserve){
+  bool system=Path.GetPathRoot(path).Equals(systemRoot,StringComparison.OrdinalIgnoreCase);
+  // Include lo spazio per il prossimo indice, oltre ai file già presenti e ai temporanei.
+  return Budget(free-MaxIndexBytes,checked(used+MaxIndexBytes),system,reserve);
+ }
+ public static long PortableBudget(string folder){
+  var d=new DriveInfo(Path.GetPathRoot(folder));
+  return PortableBudget(folder,d.AvailableFreeSpace,PortableBytes(folder),Path.GetPathRoot(Environment.SystemDirectory),Prefs().ReserveGB);
+ }
+ public static string SpaceSummary(string folder){
+  var d=new DriveInfo(Path.GetPathRoot(folder));
+  long size=Directory.Exists(folder)?PortableBytes(folder):0;
+  return folder+" • "+(size/1048576.0).ToString("F1")+" MiB su "+(ArchiveQuota/GiB)+" GiB, inclusi i temporanei • "+
+   (d.AvailableFreeSpace/(double)GiB).ToString("F2")+" GiB liberi su "+d.Name;
  }
  public static long Budget(long free,long size,bool system,int reserve){
-  Check(size>=0&&size<5*GiB,"Archivio pieno. Limite 5 GB, occupati "+(size/1048576)+" MB. Cambiare disco o verificare le copie.");
+  Check(size>=0&&size<ArchiveQuota,"Archivio pieno. Limite 5 GiB, impegnati "+(size/1048576)+" MiB. Cambiare disco o verificare le copie.");
   int floor=system?Math.Max(10,reserve):1;
-  long budget=Math.Min(5*GiB-size,free-floor*GiB);
+  long budget=Math.Min(ArchiveQuota-size,free-floor*GiB);
   Check(budget>=1048576,"Disco archivio: "+(free/(double)GiB).ToString("F2")+" GB liberi, riserva "+floor+" GB. Scegli un altro disco in Archivio.");
   return Math.Min(1200L*1048576,budget);
  }
@@ -130,8 +150,32 @@ public static partial class PM {
 }
 public partial class Dashboard {
  void Volume(){
+  if(demo06)return;
+  if(!ready){CacheVolume();return;}
+  using(var f=new Layout06{Text="Archivio • Scegli destinazione",Size=new System.Drawing.Size(720,350),StartPosition=FormStartPosition.CenterParent,Font=Font}){
+   var bar=Bar();bar.Dock=DockStyle.Bottom;
+   f.CancelButton=ButtonFor(bar,"Annulla",f.Close);
+   Action<string> change=path=>{
+    PM.SelectPortable(path);f.Close();FillRepo();
+    Write("Archivio portatile • "+PM.Portable+". Le copie esistenti restano nella cartella originale.");
+   };
+   ButtonFor(bar,"Scegli cartella",()=>{
+    using(var dialog=new FolderBrowserDialog{Description="Cartella dedicata all’archivio portatile su disco locale fisso"}){
+     if(dialog.ShowDialog(f)==DialogResult.OK)change(dialog.SelectedPath);
+    }
+   });
+   ButtonFor(bar,"Accanto al programma",()=>change(""));
+   ButtonFor(bar,"Disco cache protetta",()=>{f.Close();CacheVolume();});
+   var info="Archivio portatile\r\n"+PM.Portable+"\r\n\r\n"+
+    "Scegli una cartella dedicata per preparare i pacchetti. Le copie esistenti non vengono spostate. "+
+    "Puoi trasferirle con Esporta archivio e Importa archivio.\r\n\r\nCache protetta per le installazioni\r\n"+PM.Repo;
+   f.Controls.Add(new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,Text=info,AccessibleName="Percorsi attuali"});
+   f.Controls.Add(bar);f.ShowDialog(this);
+  }
+ }
+ void CacheVolume(){
   if(!ready){PM.Init(false);}
-  using(var f=new Layout06{Text="Archivio locale • Sposta destinazione",Width=660,Height=335,StartPosition=FormStartPosition.CenterParent,Font=Font}){
+  using(var f=new Layout06{Text="Cache protetta • Scegli disco",Width=660,Height=335,StartPosition=FormStartPosition.CenterParent,Font=Font}){
    var list=new ListBox{Dock=DockStyle.Fill,AccessibleName="Disco di destinazione"};
    var keys=new List<string>{""};
    list.Items.Add("Predefinito • ProgramData");

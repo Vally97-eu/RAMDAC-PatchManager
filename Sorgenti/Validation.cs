@@ -23,9 +23,8 @@ public static partial class Tests {
   samplePlan.Host="SERVER-ESTERNO";samplePlan.Id="20261222-124623-abcd1234";
   Reject(()=>PM.ReportDir(samplePlan),"Rifiuta report di altro server");
   using(var ui=new Dashboard()){
-   var testTabs=ui.Controls.OfType<System.Windows.Forms.TabControl>().Single();
-   Assert(testTabs.TabPages.Cast<System.Windows.Forms.TabPage>().Any(tab=>tab.Text=="Server"),"Sezione Server senza avviare l’inventario");
-   Assert(new[]{"Storico WU","Catalogo"}.All(name=>testTabs.TabPages.Cast<System.Windows.Forms.TabPage>().Any(tab=>tab.Text==name)),"Schede diagnostica e catalogo");
+   Assert(ui.HasSection06("server"),"Sezione Server senza avviare l’inventario");
+   Assert(ui.HasSection06("wu")&&ui.HasSection06("catalog"),"Sezioni diagnostica e catalogo");
   }
   Assert(!PM.InstallSpace(7,10),"DSSRV01 7 GB rifiutati");
   Assert(!PM.InstallSpace(9,10),"9 GB rifiutati");

@@ -58,8 +58,8 @@ public partial class Dashboard {
  {"Apri scheda su GitHub","Apre nel browser il riferimento pubblico del prodotto."}
  };
  class Guide {
-  public TabPage Page;public FlowLayoutPanel Bar;public string Tip;
-  public Guide(TabPage page,FlowLayoutPanel bar,string tip){Page=page;Bar=bar;Tip=tip;}
+  public Panel Page;public FlowLayoutPanel Bar;public string Tip;
+  public Guide(Panel page,FlowLayoutPanel bar,string tip){Page=page;Bar=bar;Tip=tip;}
  }
  Button cancelJob;
  Label cancelWhy;
@@ -77,9 +77,9 @@ public partial class Dashboard {
   var room=new Panel{Dock=DockStyle.Fill};
   var b=Page("Server",room,"Controlla il server. Cerca le patch in Windows e le versioni in Applicazioni. In Piano controlla la selezione prima di confermare.");
   ButtonFor(b,"Informazioni server",ServerDetails);
-  ButtonFor(b,"Aggiorna dati",()=>{laterId="";RefreshHost();});
+  ButtonFor(b,"Aggiorna dati",()=>{if(AllowReset06(true,true)){laterId="";RefreshHost();}});
   ButtonFor(b,"Verifica riavvio",()=>LoadDiag(false));
-  ButtonFor(b,"Genera report",()=>{Require();RunJob(()=>PM.Audit(),()=>{RefreshHistory();tabs.SelectedIndex=5;Write("Analisi salvata. Seleziona la sessione e apri la cartella.");});});
+  ButtonFor(b,"Genera report",()=>{Require();RunJob(()=>PM.Audit(),()=>{RefreshHistory();BeginInvoke(new Action(()=>OpenSection06("history")));Write("Analisi salvata. Seleziona la sessione e apri la cartella.");});});
   ButtonFor(b,"Controlla backup Acronis",CheckBackup);
   ButtonFor(b,"Importa configurazione",ImportProfile);
   ButtonFor(b,"Esporta configurazione",()=>{
@@ -115,11 +115,10 @@ public partial class Dashboard {
   return hints[n];
  }
  void GuidedTabs(){
-  tabs.Multiline=true;
   foreach(Guide g in guides)WireGuide(g);
  }
  void WireGuide(Guide g){
-  bool server=g.Page==tabs.TabPages[0];
+  bool server=g.Page.Name=="server";
   var bar=g.Bar;var pg=g.Page;
   var buttons=bar.Controls.OfType<Button>().ToArray();
   var pad=new Panel{Dock=server?DockStyle.Fill:DockStyle.Top,AutoScroll=true,BackColor=Color.FromArgb(241,246,248),Height=150};

@@ -105,7 +105,7 @@ public partial class Dashboard {
   bar.Controls.Add(FieldCaption("Cerca"));bar.Controls.Add(findCatalog);bar.Controls.Add(unknown);bar.Controls.Add(quotaLabel);
   ButtonFor(bar,"Aggiungi all’archivio",()=>{
    Require();var a=CatSelection();PM.Check(!unknown.Checked&&a.Id!=""&&!PM.LocalVendor(a.Id),"Seleziona un prodotto con profilo scaricabile nel catalogo principale.");
-   fullRepo.Checked=true;tabs.SelectedIndex=4;
+   fullRepo.Checked=true;OpenSection06("archive");
    foreach(ListViewItem it in repo.Items)if((string)it.Tag==PM.Product(a.Id)){it.Checked=true;it.Selected=true;it.EnsureVisible();}
    Write("Prodotto selezionato. Controlla le spunte e scegli Scarica selezionati.");
   });

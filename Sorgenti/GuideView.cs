@@ -37,13 +37,8 @@ public partial class Dashboard {
   view06.SelectedIndex=preference06.Index;
   top06.Padding=new Padding(3);top06.TabIndex=0;guide06.TabIndex=1;tabs.TabIndex=2;
   ButtonFor(top06,"&Attività",()=>Navigate06(0)).Name="home";
-  ButtonFor(top06,"&Guida",()=>{if(section06)Navigate06(draft06.Step);else guide06.SelectNextControl(null,true,true,true,true);}).Name="guide";
-  if(!demo){
-   sections06=Select06("Accesso diretto alle sezioni",new[]{"Sezioni"}.Concat(tabs.TabPages.Cast<TabPage>().Select(t=>t.Text)).ToArray());
-   sections06.SelectionChangeCommitted+=(s,e)=>{if(sections06.SelectedIndex>0)Section06(sections06.SelectedIndex-1);};
-   tabs.SelectedIndexChanged+=(s,e)=>{if(section06)sections06.SelectedIndex=tabs.SelectedIndex+1;};
-   top06.Controls.Add(sections06);
-  }
+  ButtonFor(top06,"&Guida",()=>{if(section06)ReturnGuide06();else guide06.SelectNextControl(null,true,true,true,true);}).Name="guide";
+  InitSections06();
   top06.Controls.Add(FieldCaption("&Vista"));top06.Controls.Add(view06);
   top06.Controls.Add(FieldCaption(demo?"SIMULAZIONE":"Ctrl+D · dettagli riga"));
   view06.SelectedIndexChanged+=(s,e)=>{
@@ -73,7 +68,7 @@ public partial class Dashboard {
   bool side=standard&&ClientSize.Width>=unit*40&&ClientSize.Height>=unit*20;
   rail06.Visible=side;rail06.Width=unit*9;
   phase06.Height=unit+16;
-  phase06.Text=Machine06+"   /   "+(draft06.Step==0?"Attività":draft06.Step+" di 8 · "+stages06[draft06.Step])+"   /   "+(standard?"Standard":"Compatta");
+  phase06.Text=Machine06+"   /   "+(section06?sectionNames06[current06]:draft06.Step==0?"Attività":draft06.Step+" di 8 · "+stages06[draft06.Step])+"   /   "+(standard?"Standard":"Compatta");
   FitContent06();
  }
  protected override void WndProc(ref Message message){
@@ -101,19 +96,13 @@ public partial class Dashboard {
    }
   }finally{fitting06=false;}
  }
- void Section06(int page){
-  if(busy||demo06)return;
-  draft06.Invalidate();
-  section06=true;guide06.Visible=false;tabs.Visible=true;tabs.SelectedIndex=page;
-  sections06.SelectedIndex=page+1;tabs.Focus();
- }
  static void Clear06(Control parent){
   while(parent.Controls.Count!=0)parent.Controls[0].Dispose();
  }
  void Navigate06(int step){
-  if(busy)return;
+  if(Blocked06())return;
+  if(section06)CloseSection06();
   if(step!=6)draft06.Invalidate();
-  if(section06&&step>=3&&step<=6)step=3;
   section06=false;tabs.Visible=false;guide06.Visible=true;
   if(sections06!=null)sections06.SelectedIndex=0;
   draft06.Step=step;
@@ -125,6 +114,8 @@ public partial class Dashboard {
     Text=(i==step?"▶ ":"  ")+i+"  "+stages06[i],ForeColor=i==step?Teal:Navy,
     AutoSize=true,Margin=new Padding(5,6,0,5)});
    Pages06(step);
+   foreach(Control c in content06.Controls.Cast<Control>().Concat(foot06.Controls.Cast<Control>()))
+    c.Enter+=(sender,args)=>lastFocus06=(Control)sender;
    // DockStyle.Top usa l’ordine inverso dello z-order.
    for(int i=0;i<content06.Controls.Count;i++)content06.Controls[i].TabIndex=i;
    var rows=content06.Controls.Cast<Control>().ToArray();

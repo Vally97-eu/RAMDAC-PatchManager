@@ -42,27 +42,26 @@ public partial class Dashboard {
    (overview06==null?"":"\r\n"+overview06.Conflict(host)+(draft06.Details&&draft06.Step==1?"\r\n"+overview06.Details:""));
  }
  bool archiveGuide06;
- void BeginArchive06(){
+ void BeginArchive06(Func<bool> confirm){
+  if(Blocked06())return;
+  if((patches.CheckedItems.Count>0||draft06.Updates.Count>0||picked.Count>0)&&!confirm())return;
   archiveGuide06=true;
-  ClearChecked(patches);patches.Items.Clear();terms.Clear();
-  draft06.Updates.Clear();
+  ClearChecked(patches);patches.Items.Clear();terms.Clear();samples06.Clear();
+  draft06.Updates.Clear();picked.Clear();offers.Clear();localOnly=true;
   draft06.Windows="Windows · escluso dal percorso archivio";
   draft06.Apps="Applicazioni · importa e verifica le copie, poi scegli Cerca applicazioni in archivio";
   offline.Checked=true;
-  draft06.Step=2;
-  Section06(4);
-  status.Text="Importa e verifica l’archivio. Premi Guida per scegliere i pacchetti locali.";
+  Navigate06(2);OpenSection06("archive");
+  status.Text="Importa e verifica l’archivio. Torna alla guida per scegliere i pacchetti locali.";
  }
  void Pages06(int step){
   if(step==0){
    inventoryText06=Note06("");ShowInventory06();
    Action06("local","Aggiorna questo server   →   Ricerca e piano guidato",()=>Navigate06(1));
-   if(!demo06){
-    Action06("prepare","Prepara aggiornamenti   →   Archivio e catalogo",()=>Section06(4));
-    Action06("offline","Installa da archivio   →   Importa e verifica integrità",()=>{if(patches.CheckedItems.Count==0||Ask("Il percorso offline esclude le patch Windows. Rimuovere le spunte Windows e passare all’archivio?"))BeginArchive06();});
-    Action06("scheduled","Interventi programmati   →   Stato, annullamento e recupero",()=>Section06(0));
-    Action06("history","Cronologia e report   →   Esiti e registri",()=>Section06(5));
-   }else Note06("Anteprima locale · solo percorso guidato. Dati fittizi, nessuna operazione di sistema.");
+   Action06("prepare","Prepara archivio portatile",()=>OpenSection06("archive"));
+   Action06("offline","Installa offline",()=>BeginArchive06(()=>Ask("Passare all’archivio e rimuovere le spunte Windows e applicazioni?")));
+   Action06("scheduled","Pianificazione",()=>OpenSection06("server"));
+   Action06("history","Cronologia",()=>OpenSection06("history"));
    sessionText06=Note06(session06);
    Action06("refresh","Rileggi inventario",ReadInventory06,true);
    if(!demo06&&monitorId06!="")Action06("monitor","Ultima sessione",OpenMonitor06,true);
@@ -74,7 +73,7 @@ public partial class Dashboard {
     inventoryText06=Note06("");ShowInventory06();
     Option06("Dettagli avanzati e fonti",draft06.Details,x=>{draft06.Details=x;ShowInventory06();});
     Action06("refresh","Rileggi inventario",ReadInventory06);
-    if(!demo06)Action06("server","Server, profili e backup Acronis",()=>Section06(0));
+    Action06("server","Server, profili e backup Acronis",()=>OpenSection06("server"));
     break;
    case 2:
     windowsText06=Note06(draft06.Windows);
@@ -82,6 +81,10 @@ public partial class Dashboard {
     appsText06=Note06(draft06.Apps);
     Action06("online","Cerca applicazioni online",()=>Search06(false,false)).Enabled=!offline.Checked;
     Action06("localapps","Cerca applicazioni in archivio",()=>Search06(false,true));
+    Action06("archive","Archivio · importa, verifica o scegli il disco",()=>OpenSection06("archive"));
+    Action06("catalog","Catalogo software",()=>OpenSection06("catalog"));
+    Action06("windows","Windows · offerte e storico",()=>OpenSection06("windows"));
+    if(demo06&&offline.Checked)Action06("exitlocal","Esci dalla modalità locale",()=>{offline.Checked=false;archiveGuide06=false;Navigate06(2);});
     if(offline.Checked)Note06("Solo archivio locale. Per cambiare modalità apri Archivio.");
     if(demo06)Option06("Simula errore della ricerca Windows",simulatedFailure06,x=>simulatedFailure06=x);
     break;
@@ -100,7 +103,7 @@ public partial class Dashboard {
     sessionText06=Note06(session06);
     if(demo06)Action06("reconnect",draft06.Reboot?"Simula riconnessione":"Simula fine attività",()=>{simulatedPending06=true;Navigate06(8);},true);
     else {
-     Action06("sessions","Apri cronologia",()=>Section06(5),true);
+     Action06("sessions","Apri cronologia",()=>OpenSection06("history"),true);
      Action06("monitor","Avanzamento e registri",OpenMonitor06,true);
     }
     return;
@@ -110,7 +113,7 @@ public partial class Dashboard {
      if(simulatedPending06)Action06("verify","Verifica esito simulato",VerifyDemo06,true);
     }else{
      sessionText06=Note06(session06);
-     Action06("sessions","Cronologia e report",()=>Section06(5),true);
+     Action06("sessions","Cronologia e report",()=>OpenSection06("history"),true);
     }
     return;
   }
@@ -136,6 +139,7 @@ public partial class Dashboard {
    if(windows)SearchWU();else SearchApps(local);
    return;
   }
+  if(!AllowReset06(windows,!windows))return;
   if(windows){
    samples06.Clear();draft06.Updates.Clear();
    if(simulatedFailure06){SourceStatus06(true,"ricerca fallita · sorgente simulata non disponibile");return;}
@@ -144,7 +148,7 @@ public partial class Dashboard {
   }else{
    draft06.Applications.Clear();
    inventory=new List<App>{new App{Name="Editor di prova",Id="demo",Version="1.0"}};
-   offers[inventory[0].Code]=new Package{Version="1.1"};
+   offers[inventory[0].Code]=new Package{Id="demo",Version="1.1",Hash=new string('0',64)};
    localOnly=local;
   }
   SourceStatus06(windows,"una proposta ammessa"+(local?" in archivio":""));
@@ -171,7 +175,7 @@ public partial class Dashboard {
     });
   }
   if(!updates.Any(p=>p.Allowed)&&offers.Count==0)Note06("Nessuna proposta selezionabile. Controlla l’esito delle ricerche.");
-  if(!demo06)Action06("apps","Applicazioni · dettagli, esclusioni e sospensioni",()=>Section06(2));
+  Action06("apps","Applicazioni · dettagli, esclusioni e sospensioni",()=>OpenSection06("apps"));
  }
  void Time06(string label,DateTimePicker original){
   Note06(label);
@@ -194,12 +198,12 @@ public partial class Dashboard {
    if(restart.Checked)Time06("Riavvio",reboot);
   }
   Option06(backup.Text,backup.Checked,value=>backup.Checked=value);
-  if(!demo06)Action06("plan","Piano · consensi speciali, versioni e orari",()=>Section06(3));
+  Action06("plan","Piano · consensi speciali, versioni e orari",()=>OpenSection06("plan"));
  }
  string Signature06(){
   var d=draft06;
   return PM.Json(new object[]{d.Scheduled,d.Start,d.Restart,d.End,d.Reboot,d.Backup,
-    d.Updates.OrderBy(x=>x.Key),d.Applications.OrderBy(a=>a.Code).Select(a=>new {a.Code,a.Version,TargetHash=offers[a.Code].Hash,TargetVersion=offers[a.Code].Version,Source=offers[a.Code].Url}),
+    d.Updates.OrderBy(x=>x.Key),d.Applications.OrderBy(a=>a.Code).Select(a=>new {a.Code,a.Version,Target=offers.ContainsKey(a.Code)?offers[a.Code]:null}),
     good.Checked,early05.Checked,rdp.Checked,dcAllow.Checked,hvAllow.Checked,localOnly,offline.Checked});
  }
  void CheckDraft06(){

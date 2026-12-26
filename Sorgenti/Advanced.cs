@@ -19,7 +19,6 @@ public partial class Dashboard {
  }
  void FitWindow(){
   Layout06.Fit(this,Screen.FromControl(this).WorkingArea);
-  tabs.Multiline=true;
  }
  void SyncLast(){
   foreach(var row in history.Items.Cast<ListViewItem>().Take(30)){

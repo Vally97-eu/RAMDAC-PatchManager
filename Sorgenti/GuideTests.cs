@@ -36,11 +36,22 @@ public partial class Dashboard {
  internal void TestSections06(Action<bool,string> check){
   PM.Check(PM.Testing&&!demo06,"Solo prova isolata");
   testWindow06=true;ShowInTaskbar=false;Opacity=0;Show();ClientSize=new System.Drawing.Size(800,460);
-  for(int n=0;n<tabs.TabCount;n++){
-   Section06(n);
-   check(tabs.Visible&&tabs.SelectedIndex==n&&view06.CanSelect&&top06.Visible,"U03 accesso diretto · "+tabs.TabPages[n].Text);
-   Navigate06(0);
+  check(!Inside(this).OfType<TabControl>().Any()&&guides.Count==9,"N1 area interna senza barra schede");
+  var home=content06.Controls["local"];
+  home.Focus();
+  foreach(var g in guides){
+   sections06.SelectedItem=g.Page.Text;
+   CommitSection06();
+   check(g.Page.Visible&&tabs.Visible&&guide06.Visible&&sections06.SelectedItem.ToString()==g.Page.Text&&top06.Visible,"U03 N1 destinazione · "+g.Page.Name);
+   sections06.SelectedIndex=0;CommitSection06();
+   check(!section06&&home.Focused&&content06.Controls["local"]==home,"N1 ritorno alla stessa attività · "+g.Page.Name);
+   OpenSection06(g.Page.Name);
+   ((Button)return06.Controls["resume"]).PerformClick();
+   check(home.Focused&&!tabs.Visible,"N1 ritorno esplicito · "+g.Page.Name);
   }
+  OpenSection06("server");busy=true;sections06.SelectedIndex=0;CommitSection06();busy=false;
+  check(section06&&sections06.SelectedItem.ToString()=="Server"&&status.Text.Contains("Attendi"),"N2 cambio bloccato spiegato e destinazione ripristinata");
+  ReturnGuide06();
   foreach(string key in new[]{"local","prepare","offline","scheduled","history"}){
    var control=content06.Controls[key];
    check(control.CanSelect&&control.TabStop&&control.Focus(),"U03 focus attività · "+key);
@@ -75,7 +86,9 @@ public partial class Dashboard {
   check(draft06.Step==8&&sessionText06.Text.Contains("Verifica incompleta"),"U09 chiusura senza registri, nessun falso successo");
   var item=Row(patches,new Patch{Allowed=true,Name="Esempio"}, "Esempio");
   item.Checked=true;
-  BeginArchive06();
+  BeginArchive06(()=>false);
+  check(item.Checked&&!offline.Checked&&draft06.Step==8,"N2 annulla passaggio senza perdita delle spunte");
+  BeginArchive06(()=>true);
   check(!item.Checked&&patches.Items.Count==0&&offline.Checked&&draft06.Step==2,"U07 archivio separato dalle selezioni Windows precedenti");
   offline.Checked=false;
   Navigate06(0);
@@ -97,7 +110,12 @@ public partial class Dashboard {
     ClientRectangle.Contains(top06.Bounds)&&guide06.ClientRectangle.Contains(foot06.Bounds),
     "U04 area client "+ClientSize+" fase "+draft06.Step+" · contenuto "+content06.ClientSize);
   };
-  check(tabs.TabCount==0&&!ready&&sections06==null&&overview06.Summary.Contains("DEMO-01"),"U10 anteprima senza schede operative né inizializzazione privilegiata");
+  check(guides.Count==0&&!ready&&sections06.Items.Count==10&&overview06.Summary.Contains("DEMO-01"),"U10 anteprima senza schede operative né inizializzazione privilegiata");
+  foreach(var id in sectionNames06.Keys){
+   OpenSection06(id);
+   check(tabs.Visible&&guides.Count==0&&sectionBody06[id].Visible,"N1 anteprima sintetica · "+id);
+   ReturnGuide06();
+  }
   size(800,460);size(1024,628);
   view06.SelectedIndex=1;
   check(!rail06.Visible,"U06 Compatta prevale sullo spazio ampio");
@@ -132,6 +150,12 @@ public partial class Dashboard {
   size(800,460);size(1024,628);
   next();size(800,460);size(1024,628);next();size(800,460);size(1024,628);
   check(checkedSummary06.Contains("RDP")&&checkedSummary06.Contains("Editor")&&submissions06==0,"U08 riepilogo prima del consenso");
+  var approve=foot06.Controls["approve"];
+  approve.Focus();OpenSection06("plan");ReturnGuide06();
+  check(draft06.Step==6&&approve.Focused&&approve==foot06.Controls["approve"],"N2 consultazione conserva conferma e focus");
+  OpenSection06("plan");start.Value=start.Value.AddMinutes(1);ReturnGuide06();
+  check(draft06.Step==3&&!draft06.Take(Signature06()),"N2 modifica sostanziale obbliga a nuova verifica");
+  next();next();next();
   click("back");click("back");
   check(submissions06==0,"U08 rinuncia senza invio");
   start.Value=start.Value.AddMinutes(1);

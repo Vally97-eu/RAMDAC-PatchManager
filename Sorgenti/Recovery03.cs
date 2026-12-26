@@ -75,7 +75,7 @@ public partial class Dashboard {
     ButtonFor(b,"Rimanda",()=>f.Close());f.Controls.Add(report);f.Controls.Add(description);f.Controls.Add(b);f.ShowDialog(this);
    }
    if(close){
-    laterId="";RunJob(()=>{PM.Recover(id);PM.Audit();},()=>{tabs.SelectedIndex=5;BeginInvoke(new Action(RefreshHost));});
+    laterId="";RunJob(()=>{PM.Recover(id);PM.Audit();},()=>{BeginInvoke(new Action(()=>OpenSection06("history")));BeginInvoke(new Action(RefreshHost));});
    }else Write("Intervento conservato. Per riesaminarlo scegli Server → Aggiorna dati.");
   }catch(IOException){Write("Il motore è occupato o i dati sono inaccessibili. Ricontrolla tra poco.");}
   catch(Exception e){Write("Intervento lasciato aperto • "+PM.Err(e));}

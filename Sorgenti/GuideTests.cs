@@ -39,17 +39,21 @@ public partial class Dashboard {
   check(!Inside(this).OfType<TabControl>().Any()&&guides.Count==9,"N1 area interna senza barra schede");
   var home=content06.Controls["local"];
   home.Focus();
+  Action commit=()=>typeof(ComboBox).GetMethod("OnSelectionChangeCommitted",
+   System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).Invoke(sections06,new object[]{EventArgs.Empty});
   foreach(var g in guides){
    sections06.SelectedItem=g.Page.Text;
-   CommitSection06();
+   commit();
    check(g.Page.Visible&&tabs.Visible&&guide06.Visible&&sections06.SelectedItem.ToString()==g.Page.Text&&top06.Visible,"U03 N1 destinazione · "+g.Page.Name);
-   sections06.SelectedIndex=0;CommitSection06();
+   sections06.SelectedIndex=0;commit();
    check(!section06&&home.Focused&&content06.Controls["local"]==home,"N1 ritorno alla stessa attività · "+g.Page.Name);
+   sections06.SelectedItem=g.Page.Text;commit();
+   check(ProcessMnemonic('g')&&home.Focused&&!tabs.Visible,"N1 tasto di accesso Guida · "+g.Page.Name);
    OpenSection06(g.Page.Name);
    ((Button)return06.Controls["resume"]).PerformClick();
    check(home.Focused&&!tabs.Visible,"N1 ritorno esplicito · "+g.Page.Name);
   }
-  OpenSection06("server");busy=true;sections06.SelectedIndex=0;CommitSection06();busy=false;
+  OpenSection06("server");busy=true;sections06.SelectedIndex=0;commit();busy=false;
   check(section06&&sections06.SelectedItem.ToString()=="Server"&&status.Text.Contains("Attendi"),"N2 cambio bloccato spiegato e destinazione ripristinata");
   ReturnGuide06();
   foreach(string key in new[]{"local","prepare","offline","scheduled","history"}){
@@ -119,6 +123,20 @@ public partial class Dashboard {
   size(800,460);size(1024,628);
   view06.SelectedIndex=1;
   check(!rail06.Visible,"U06 Compatta prevale sullo spazio ampio");
+  var local=content06.Controls["local"];
+  var prepare=content06.Controls["prepare"];
+  var offlineCard=content06.Controls["offline"];
+  foreach(int w in new[]{1024,800,680,679,510,800}){
+   size(w,w==1024?628:460);
+   check(local==content06.Controls["local"]&&local.Bottom<=prepare.Top&&
+    (w>=680?prepare.Top==offlineCard.Top&&prepare.Right<offlineCard.Left&&local.Right==offlineCard.Right:
+    prepare.Left==offlineCard.Left&&prepare.Bottom<offlineCard.Top),"N3 N4 griglia e colonna a "+w);
+  }
+  view06.SelectedIndex=2;
+  size(800,460);
+  check(rail06.Visible&&prepare.Bottom<offlineCard.Top,"N3 Standard a 800 con percorso e lista");
+  size(1024,628);
+  check(rail06.Visible&&prepare.Bottom<offlineCard.Top,"N3 Standard a 1024 con percorso e lista");
   view06.SelectedIndex=2;
   size(510,360);
   check(!rail06.Visible&&phase06.Text.Contains("Standard")&&view06.SelectedIndex==2,"U06 percorso sopra la guida senza perdita della preferenza");

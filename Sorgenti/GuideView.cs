@@ -40,7 +40,7 @@ public partial class Dashboard {
   ButtonFor(top06,"&Guida",()=>{if(section06)ReturnGuide06();else guide06.SelectNextControl(null,true,true,true,true);}).Name="guide";
   InitSections06();
   top06.Controls.Add(FieldCaption("&Vista"));top06.Controls.Add(view06);
-  top06.Controls.Add(FieldCaption(demo?"SIMULAZIONE":"Ctrl+D · dettagli riga"));
+  top06.Controls.Add(FieldCaption(demo?"SIMULAZIONE":"Ctrl+D · dettagli"));
   view06.SelectedIndexChanged+=(s,e)=>{
    string note=preference06.Set(view06.SelectedIndex);
    Arrange06();
@@ -64,6 +64,7 @@ public partial class Dashboard {
   float dpi;
   using(var g=CreateGraphics())dpi=g.DpiX;
   bool standard=preference06.Standard(ClientSize.Width,ClientSize.Height,dpi);
+  standardHome06=standard;scale06=dpi/96f;
   int unit=Font.Height;
   bool side=standard&&ClientSize.Width>=unit*40&&ClientSize.Height>=unit*20;
   rail06.Visible=side;rail06.Width=unit*9;
@@ -86,7 +87,8 @@ public partial class Dashboard {
   fitting06=true;
   try{
    int width=content06.ClientSize.Width-24-SystemInformation.VerticalScrollBarWidth;
-   foreach(Control c in content06.Controls){
+   if(draft06.Step==0)FitHome06();
+   else foreach(Control c in content06.Controls){
     if(c is Label||c is CheckBox)c.MaximumSize=new Size(width,0);
     else if(c is Button)c.Width=width;
    }

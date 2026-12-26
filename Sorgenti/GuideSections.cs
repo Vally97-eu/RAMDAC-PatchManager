@@ -26,7 +26,7 @@ public partial class Dashboard {
   sections06=Select06("Sezioni della guida",new[]{"Torna alla guida"}.Concat(sectionNames06.Values).ToArray());
   sections06.Width=Font.Height*9;
   sections06.SelectionChangeCommitted+=(s,e)=>CommitSection06();
-  top06.Controls.Add(sections06);
+  top06.Controls.Add(FieldCaption("&Sezioni"));top06.Controls.Add(sections06);
   return06.Dock=DockStyle.Bottom;return06.Visible=false;return06.Padding=new Padding(3);
   ButtonFor(return06,"&Torna alla guida",ReturnGuide06).Name="resume";
   ButtonFor(return06,"&Catalogo",()=>OpenSection06("catalog")).Name="catalog";

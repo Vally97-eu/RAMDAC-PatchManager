@@ -55,18 +55,7 @@ public partial class Dashboard {
   status.Text="Importa e verifica l’archivio. Torna alla guida per scegliere i pacchetti locali.";
  }
  void Pages06(int step){
-  if(step==0){
-   inventoryText06=Note06("");ShowInventory06();
-   Action06("local","Aggiorna questo server   →   Ricerca e piano guidato",()=>Navigate06(1));
-   Action06("prepare","Prepara archivio portatile",()=>OpenSection06("archive"));
-   Action06("offline","Installa offline",()=>BeginArchive06(()=>Ask("Passare all’archivio e rimuovere le spunte Windows e applicazioni?")));
-   Action06("scheduled","Pianificazione",()=>OpenSection06("server"));
-   Action06("history","Cronologia",()=>OpenSection06("history"));
-   sessionText06=Note06(session06);
-   Action06("refresh","Rileggi inventario",ReadInventory06,true);
-   if(!demo06&&monitorId06!="")Action06("monitor","Ultima sessione",OpenMonitor06,true);
-   return;
-  }
+  if(step==0){Home06();return;}
   if(step<7)Action06("back","&Indietro",()=>Navigate06(step-1),true);
   switch(step){
    case 1:

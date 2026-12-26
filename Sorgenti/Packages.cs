@@ -93,17 +93,19 @@ public static partial class PM {
   Check(start.Success,"Manifest senza installer leggibili.");
   var blocks=Regex.Split(parts[1],@"(?m)(?=^"+start.Groups[1].Value+@"-[ \t]+[A-Za-z])");
   Package selected=null;
+  var reasons=new HashSet<string>();
   foreach(string b in blocks){
-   if(Field(b,"Architecture")!=arch||InstallerField(b,parts[0],"NestedInstallerType")!="")continue;
+   if(Field(b,"Architecture")!=arch)continue;
+   if(InstallerField(b,parts[0],"NestedInstallerType")!=""){reasons.Add("pacchetto annidato");continue;}
    string scope=InstallerField(b,parts[0],"Scope");
-   if(scope!=""&&scope!="machine")continue;
+   if(scope!=""&&scope!="machine"){reasons.Add("installazione non di macchina");continue;}
    string format=InstallerField(b,parts[0],"InstallerType");
-   if(format!=""&&!(type=="msi"?new[]{"msi","wix"}:new[]{"exe","burn","inno","nullsoft"}).Contains(format))continue;
+   if(format!=""&&!(type=="msi"?new[]{"msi","wix"}:new[]{"exe","burn","inno","nullsoft"}).Contains(format)){reasons.Add("formato non compatibile");continue;}
    string u=Field(b,"InstallerUrl"),hash=Field(b,"InstallerSha256").ToUpperInvariant();
    Uri uri;
-   if(!Uri.TryCreate(u,UriKind.Absolute,out uri)||!Trusted(id,uri,false)||!LinkOK(id,type,uri))continue;
+   if(!Uri.TryCreate(u,UriKind.Absolute,out uri)||!Trusted(id,uri,false)||!LinkOK(id,type,uri)){reasons.Add("origine o formato non ammessi");continue;}
    string locale=InstallerField(b,parts[0],"InstallerLocale");
-   if(!InstallerLanguage(id,uri.AbsolutePath,locale,language))continue;
+   if(!InstallerLanguage(id,uri.AbsolutePath,locale,language)){reasons.Add("lingua diversa o non determinabile");continue;}
    var pkg=new Package{Id=id,Version=ver,Arch=arch,Type=type,Url=u,Hash=hash};
    Validate(pkg);
    Check(selected==null||selected.Hash==pkg.Hash&&selected.Url==pkg.Url,
@@ -111,7 +113,8 @@ public static partial class PM {
    selected=pkg;
   }
   if(selected!=null)return selected;
-  throw new Exception("Nessun installer "+arch+" "+type+" autorizzabile in questo manifest.");
+  if(reasons.Count==0)reasons.Add("architettura non disponibile");
+  throw new InvalidOperationException("Nessun installer "+arch+" "+type+" autorizzabile • "+String.Join(", ",reasons)+". Verifica manuale necessaria.");
  }
  public static Package Lookup(string id,string arch,string lang,string version,string type){
   Check(Fits(id,arch)&&!LocalVendor(id)&&IDs.Contains(id)&&Num(version)&&(arch=="x64"||arch=="x86")&&(type=="exe"||type=="msi"),"Profilo non valido");
@@ -185,7 +188,7 @@ public static partial class PM {
  public static Package FindLocal(App a,string v){
   return LocalPackages().Where(x=>x.Code==a.Code&&(v==""||Ver(x.Version)==Ver(v))&&Compatible(a,x)).OrderByDescending(x=>Ver(x.Version)).FirstOrDefault();
  }
- public static bool Compatible(App a,Package p){return IDs.Contains(a.Id)&&a.Code==p.Code&&Fits(a.Id,p.Arch)&&p.Type==Wanted(a)&&
+ public static bool Compatible(App a,Package p){return IDs.Contains(a.Id)&&a.Id==p.Id&&a.Arch==p.Arch&&a.Lang==p.Lang&&Fits(a.Id,p.Arch)&&p.Type==Wanted(a)&&
    (!Reader(p.Id)||InstallerLanguage(p.Id,p.Url,"",AppLanguage(a)));}
  public static string Prepare(Package p,Log l,string from){
   string dest=Cached(p);

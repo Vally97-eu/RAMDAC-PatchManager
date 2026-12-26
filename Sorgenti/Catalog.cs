@@ -23,8 +23,15 @@ public static partial class PM {
   return local.Concat(PublicIds()).Concat(IDs).Concat(new[]{"Microsoft.Edge","Microsoft.EdgeWebView2Runtime","Microsoft.OneDrive","Microsoft.Teams","Microsoft.PowerToys","Microsoft.VisualStudioCode","Microsoft.WindowsTerminal","Microsoft.Sysinternals.ProcessExplorer","Microsoft.Sysinternals.Autoruns","Microsoft.VCRedist.2013.x86","Microsoft.VCRedist.2013.x64","Oracle.VirtualBox","WinDirStat.WinDirStat","voidtools.Everything","JAMSoftware.TreeSize.Free","FileZilla.Client","FileZilla.Server","Ghisler.TotalCommander","Greenshot.Greenshot","ShareX.ShareX","IrfanSkiljan.IrfanView","FastStone.ImageViewer","GIMP.GIMP","Inkscape.Inkscape","Foxit.FoxitReader","TheDocumentFoundation.LibreOffice","PDF24.Creator","KeePassXCTeam.KeePassXC","DominikReichl.KeePass","Bitwarden.Bitwarden","VideoLAN.VLC","WiresharkFoundation.Wireshark","Apache.OpenOffice","Python.Python.3.12","Win32OpenSSL.Light","Logitech.OptionsPlus","Nextcloud.NextcloudDesktop","Microsoft.AzureCLI","Microsoft.SQLServerManagementStudio","DBBrowserForSQLite.DBBrowserForSQLite","DBeaver.DBeaver.Community","Zabbix.Agent.2","TortoiseSVN.TortoiseSVN","Fortinet.FortiClientVPN","OpenVPNTechnologies.OpenVPN","WireGuard.WireGuard","AnyDeskSoftwareGmbH.AnyDesk","TeamViewer.TeamViewer","Wazuh.WazuhAgent","Mozilla.Thunderbird","Brave.Brave","Opera.Opera","Audacity.Audacity","CPUID.CPU-Z","CrystalDewWorld.CrystalDiskInfo","Dell.CommandUpdate","Telerik.Fiddler.Classic","Zulip.Zulip","EclipseAdoptium.Temurin.17.JRE","Microsoft.DotNet.DesktopRuntime.8"}).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x=>x).ToList();
  }
  public static IEnumerable<string> Paths(string data){
-  foreach(Match m in Regex.Matches(data,"\"path\"\\s*:\\s*\"[^\"\\r\\n]*/([A-Za-z0-9.+_-]+)\\.installer\\.yaml\""))
-    if(CatalogId(m.Groups[1].Value))yield return m.Groups[1].Value;
+  return InstallerIds(new[]{Parse<CatalogEntry>(data)});
+ }
+ static IEnumerable<string> InstallerIds(IEnumerable<CatalogEntry> entries){
+  const string suffix=".installer.yaml";
+  foreach(var entry in entries){
+   if(entry.type!=null&&entry.type!="blob"||!entry.path.EndsWith(suffix,StringComparison.Ordinal))continue;
+   string id=entry.path.Substring(0,entry.path.Length-suffix.Length).Split('/').Last();
+   if(CatalogId(id))yield return id;
+  }
  }
  class CatalogTree {
   public string sha{get;set;}
@@ -65,9 +72,8 @@ public static partial class PM {
    string data=request(baseUrl+"git/trees/"+sha+"?recursive=1");
    var tree=new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=TreeLimit,RecursionLimit=32}.Deserialize<CatalogTree>(data);
    Check(tree!=null&&tree.sha==sha&&tree.truncated==false&&tree.tree!=null,"Risposta WinGet parziale o inattesa per "+name+". Indice precedente conservato.");
-   const string suffix=".installer.yaml";
-   var ids=tree.tree.Where(x=>x.type=="blob"&&x.path.EndsWith(suffix,StringComparison.Ordinal))
-    .Select(x=>x.path.Substring(0,x.path.Length-suffix.Length).Split('/').Last()).Where(CatalogId).Distinct().ToList();
+   Check(tree.tree.All(x=>x!=null&&!String.IsNullOrEmpty(x.type)&&!String.IsNullOrEmpty(x.path)),"Gruppo WinGet incompleto. Indice precedente conservato.");
+   var ids=InstallerIds(tree.tree).Distinct().ToList();
    Check(ids.Count>0,"Gruppo WinGet non interpretabile: "+name+". Indice precedente conservato.");
    all.UnionWith(ids);
    markers.Add(marker,sha);complete++;
@@ -171,7 +177,7 @@ public partial class Dashboard {
      var a=new App{Id=id,Name=product};
      var note=PM.LocalVendor(id)?new CatalogResult{Description="Pacchetto fornito dal tecnico"}:catalog.Peek(id);
      var current=inventory.Where(x=>id==x.Id).Select(x=>x.Version+" "+x.Arch+" "+PM.AppLanguage(x)).ToList();
-     string mode=PM.LocalVendor(id)?"Installer manuale":current.Count==0?"Prima installazione • solo preparazione":
+     string mode=PM.LocalVendor(id)?"Installer manuale":current.Count==0?"Variante non rilevata • Prima installazione solo manuale":
       PM.Advanced(id)?"Aggiornamento • consenso separato":"Verifica compatibilità in Applicazioni";
      Row(cat,a,product,String.Join(", ",current),id,note.Version,mode,note.Description);
     }

@@ -141,7 +141,8 @@ public sealed class CatalogSession {
   long now=time();
   VersionNote item,copy;
   bool valid=saved.TryGetValue(id,out item)&&item.Time<=now;
-  bool portable=shared.TryGetValue(id,out copy)&&copy.Time<=now&&(!valid||copy.Time>item.Time);
+  // Una copia trasferita è solo informativa, anche quando dichiara una data più recente.
+  bool portable=shared.TryGetValue(id,out copy)&&copy.Time<=now&&(!valid||now-item.Time>=Lifetime&&copy.Time>item.Time);
   if(portable)item=copy;
   else if(!valid)return new CatalogResult{Description="Versione assente • "+Source(id)};
   bool fresh=!portable&&now-item.Time<Lifetime;

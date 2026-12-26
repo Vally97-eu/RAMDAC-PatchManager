@@ -14,6 +14,10 @@ public static partial class Tests {
   Reject(()=>PM.FromYaml(header.Replace("InstallerType: exe","InstallerType: msi")+x86,"7zip.7zip","x86","24.09","exe"),"C2 • tipo dichiarato diverso dall’estensione");
   Reject(()=>PM.FromYaml(header+x86.Replace("- Architecture","- Scope: user\n  Architecture"),"7zip.7zip","x86","24.09","exe"),"C2 • nessun installer utente");
   Reject(()=>PM.FromYaml(header.Replace("Installers:","InstallerLocale: de-DE\nInstallers:")+x86,"7zip.7zip","x86","24.09","exe"),"C2 • lingua ereditata non prevista");
+  string languageReason="";
+  try{PM.FromYaml(header+x86.Replace("- Architecture","- InstallerLocale: de-DE\n  Architecture"),"7zip.7zip","x86","24.09","exe");}
+  catch(Exception e){languageReason=e.Message;}
+  Assert(languageReason.Contains("lingua"),"C2 • motivo specifico per lingua non determinabile nel profilo");
   Assert(PM.FromYaml(header+x86+x86,"7zip.7zip","x86","24.09","exe").Arch=="x86"&&Environment.Is64BitProcess,"C2 • variante x86 su RPM x64, duplicati identici");
   var reader=TestApp("Adobe Acrobat Reader - Italiano","24.1","Adobe","x86");
   var pack=new Package{Id=PM.Reader32,Version="25.1",Arch="x86",Type="exe",Hash=new string('A',64),
@@ -110,9 +114,15 @@ public static partial class Tests {
   Assert(!blocked.Usable&&blocked.Description.Contains("quota esaurita")&&blocked.Version=="120.0"&&calls==2,"C1 • quota esaurita senza interrogazione");
   clock+=60;
   Assert(search(fetch).Find(id).Usable&&calls==3,"C1 • ripresa alla scadenza con orologio controllato");
+  var publicFile=Path.Combine(PM.CatalogDir,"Versioni.json");
+  clock+=5;
+  PM.Put(publicFile,PM.Json(new Dictionary<string,VersionNote>{{id,new VersionNote{Version="999.0",Time=clock}}}));
+  var trusted=search(fetch).Find(id);
+  Assert(trusted.Usable&&trusted.Version=="120.0"&&trusted.Description.Contains("cache")&&calls==3,
+   "C1 • una copia portatile più recente non sostituisce la cache validata né consuma quota");
   PM.Put(file,"{}");
   var transport=new CatalogSession(true,()=>clock,fetch,Console.WriteLine).Find(id);
-  Assert(!transport.Usable&&transport.Version=="120.0"&&transport.Description.Contains("portatile")&&calls==3,"C1 • copia portatile solo informativa dopo riapertura");
+  Assert(!transport.Usable&&transport.Version=="999.0"&&transport.Description.Contains("portatile")&&calls==3,"C1 • copia portatile solo informativa dopo riapertura");
   string first=new string('a',40),second=new string('b',40);
   var folders=PM.Json(new[]{new{name="a",sha=first,type="dir"},new{name="b",sha=second,type="dir"}});
   Func<string,bool,string> tree=(sha,partial)=>PM.Json(new{sha=sha,truncated=partial,tree=new[]{

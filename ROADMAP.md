@@ -1,6 +1,6 @@
 # RAMDAC 0.6 · Piano di lavoro
 
-**Prossima decisione** — [piano alpha.3](docs/specs/0.6/alpha.3.md) e [mandato per RAMDAC 02](docs/handoff/ALPHA-03.md) in attesa di approvazione. Catalogo, archivio, WU-01 e UI-02–04. La [alpha.2](docs/reports/ALPHA-02.md) è pubblicata come pre-release. Le quattro segnalazioni restano aperte fino alla verifica.
+**Alpha.3 sospesa per decisione di Andrea.** Conservare il [piano](docs/specs/0.6/alpha.3.md) e il [mandato per RAMDAC 02](docs/handoff/ALPHA-03.md) senza avviare lo sviluppo. RAMDAC 03 confronta prosecuzione, fork e integrazione selettiva. La ripresa richiede una nuova decisione di Andrea. La [alpha.2](docs/reports/ALPHA-02.md) resta la pre-release di riferimento. WU-01 e UI-02–04 restano aperti.
 
 1. **UI-01 completato** — Andrea ha provato la [seconda iterazione](docs/reports/UI-01.md) e ha espresso un giudizio positivo. Scelta la [vista adattiva](docs/specs/0.6/interfaccia.md).
 2. **Integrazione** — guida nativa e inventario nella seconda alpha locale. Vedi [rapporto](docs/reports/ALPHA-02.md). Restano da verificare DPI Windows, RDP e Supremo in laboratorio.

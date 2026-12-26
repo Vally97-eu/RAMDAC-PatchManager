@@ -48,7 +48,8 @@ public static partial class PM {
     using(var input=res.GetResponseStream()){
      byte[] b=new byte[65536];int k;long total=0;
      while((k=input.Read(b,0,b.Length))>0){total+=k;Check(total<=limit,"Download oltre il massimo consentito di "+(limit/1048576)+" MB, controllare spazio e quota.");output.Write(b,0,k);}
-     Check(total>0,"Risposta vuota");return;
+     Check(total>0,"Risposta vuota");
+     Check(res.ContentLength<0||total==res.ContentLength,"Risposta parziale, dati scartati.");return;
     }
    }
   }throw new Exception("Troppi reindirizzamenti");
@@ -66,7 +67,7 @@ public static partial class PM {
    string v=Parse<Dictionary<string,object>>(info)[key].ToString().Replace("esr","");
    Check(Num(v),"Versione Mozilla non interpretabile");return v;
   }
-  string json=Text("index","https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/"+Relative(id));
+  string json=Once("index","https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/"+Relative(id));
   var dirs=Parse<Dictionary<string,object>[]>(json);
   Check(dirs.Length<1000,"Elenco versioni troncato");
   var versions=dirs.Where(d=>(string)d["type"]=="dir").Select(d=>(string)d["name"]).Where(Num).OrderByDescending(Ver).ToList();
@@ -75,26 +76,45 @@ public static partial class PM {
  static string TextMozilla(){return Once("mozdata","https://product-details.mozilla.org/1.0/firefox_versions.json");}
  static string Field(string text,string field){
   var m=Regex.Matches(text,@"(?m)^[ \t]*(?:-[ \t]+)?"+field+@":[ \t]*([^\r\n]+)");
+  Check(m.Count<=1,"Manifest ambiguo: campo ripetuto "+field+".");
   return m.Count==1?m[0].Groups[1].Value.Trim().Trim('"','\''):"";
  }
+ static string InstallerField(string entry,string common,string field){
+  string value=Field(entry,field);
+  return value==""?Field(common,field):value;
+ }
  public static Package FromYaml(string text,string id,string arch,string ver,string type){
+  return FromYaml(text,id,arch,ver,type,"");
+ }
+ static Package FromYaml(string text,string id,string arch,string ver,string type,string language){
   Check(Field(text,"PackageIdentifier")==id&&Field(text,"PackageVersion")==ver,"Identità manifest diversa dalla richiesta");
-  text=Regex.Replace(text,@"(?m)^[ \t]+-[ \t]+(?=Architecture:)","- ");
-  string[] parts=Regex.Split(text,@"(?m)^Installers:\s*\r?$");Check(parts.Length==2,"Formato manifest non gestito");
-  var blocks=Regex.Split(parts[1],@"(?m)(?=^-[ \t]+[A-Za-z])");
+  string[] parts=Regex.Split(text,@"(?m)^Installers:[ \t]*\r?$");Check(parts.Length==2,"Formato manifest non gestito");
+  var start=Regex.Match(parts[1],@"(?m)^( *)-[ \t]+[A-Za-z]");
+  Check(start.Success,"Manifest senza installer leggibili.");
+  var blocks=Regex.Split(parts[1],@"(?m)(?=^"+start.Groups[1].Value+@"-[ \t]+[A-Za-z])");
+  Package selected=null;
+  var reasons=new HashSet<string>();
   foreach(string b in blocks){
-   if(Field(b,"Architecture")!=arch||Field(b,"Scope")=="user"||Field(b,"NestedInstallerType")!="")continue;
+   if(Field(b,"Architecture")!=arch)continue;
+   if(InstallerField(b,parts[0],"NestedInstallerType")!=""){reasons.Add("pacchetto annidato");continue;}
+   string scope=InstallerField(b,parts[0],"Scope");
+   if(scope!=""&&scope!="machine"){reasons.Add("installazione non di macchina");continue;}
+   string format=InstallerField(b,parts[0],"InstallerType");
+   if(format!=""&&!(type=="msi"?new[]{"msi","wix"}:new[]{"exe","burn","inno","nullsoft"}).Contains(format)){reasons.Add("formato non compatibile");continue;}
    string u=Field(b,"InstallerUrl"),hash=Field(b,"InstallerSha256").ToUpperInvariant();
-   if(u==""||!LinkOK(id,type,new Uri(u)))continue;
-   string locale=Field(b,"InstallerLocale");
-   if(id==RAR&&locale!=""&&locale!="it"&&locale!="it-IT"&&locale!="en"&&locale!="en-US")continue;
-   if(Field(parts[0],"Scope")=="user"&&Field(b,"Scope")!="machine")continue;
-   if(!Trusted(id,new Uri(u),false))continue;
-   if(Reader(id)&&!ReaderFile(id,new Uri(u).AbsolutePath))continue;
+   Uri uri;
+   if(!Uri.TryCreate(u,UriKind.Absolute,out uri)||!Trusted(id,uri,false)||!LinkOK(id,type,uri)){reasons.Add("origine o formato non ammessi");continue;}
+   string locale=InstallerField(b,parts[0],"InstallerLocale");
+   if(!InstallerLanguage(id,uri.AbsolutePath,locale,language)){reasons.Add("lingua diversa o non determinabile");continue;}
    var pkg=new Package{Id=id,Version=ver,Arch=arch,Type=type,Url=u,Hash=hash};
-   Validate(pkg);return pkg;
+   Validate(pkg);
+   Check(selected==null||selected.Hash==pkg.Hash&&selected.Url==pkg.Url,
+    "Manifest ambiguo: più installer per la stessa variante. Verifica manuale necessaria.");
+   selected=pkg;
   }
-  throw new Exception("Nessun installer "+arch+" "+type+" autorizzabile in questo manifest.");
+  if(selected!=null)return selected;
+  if(reasons.Count==0)reasons.Add("architettura non disponibile");
+  throw new InvalidOperationException("Nessun installer "+arch+" "+type+" autorizzabile • "+String.Join(", ",reasons)+". Verifica manuale necessaria.");
  }
  public static Package Lookup(string id,string arch,string lang,string version,string type){
   Check(Fits(id,arch)&&!LocalVendor(id)&&IDs.Contains(id)&&Num(version)&&(arch=="x64"||arch=="x86")&&(type=="exe"||type=="msi"),"Profilo non valido");
@@ -105,12 +125,12 @@ public static partial class PM {
    string suffix=(arch=="x64"?"win64":"win32")+"/"+lang+"/Firefox Setup "+v+"."+type;
    string sum=Once(id,root+"SHA256SUMS");
    var m=Regex.Match(sum,@"(?m)^([a-fA-F0-9]{64})[ \t]+\*?"+Regex.Escape(suffix)+@"\r?$");
-   Check(m.Success,"Checksum ufficiale Firefox non trovato.");
+   Check(m.Success&&!m.NextMatch().Success,"Checksum ufficiale Firefox assente o ambiguo.");
    var p=new Package{Id=id,Version=version,Lang=lang,Arch=arch,Type=type,Url=root+suffix.Replace(" ","%20"),Hash=m.Groups[1].Value.ToUpperInvariant()};
    Validate(p);return p;
   }
   string path=Relative(id)+"/"+version+"/"+id.Replace("+","%2B")+".installer.yaml";
-  return FromYaml(Once("index","https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/"+path),id,arch,version,type);
+  return FromYaml(Once("index","https://raw.githubusercontent.com/microsoft/winget-pkgs/master/manifests/"+path),id,arch,version,type,lang);
  }
  public static void Validate(Package p){
   Check(IDs.Contains(p.Id)&&Num(p.Version)&&(p.Arch=="x86"||p.Arch=="x64")&&(Mozilla(p.Id)?p.Lang=="it"||p.Lang=="en-US":p.Lang=="")&&
@@ -168,7 +188,8 @@ public static partial class PM {
  public static Package FindLocal(App a,string v){
   return LocalPackages().Where(x=>x.Code==a.Code&&(v==""||Ver(x.Version)==Ver(v))&&Compatible(a,x)).OrderByDescending(x=>Ver(x.Version)).FirstOrDefault();
  }
- public static bool Compatible(App a,Package p){return a.Code==p.Code&&p.Type==Wanted(a);}
+ public static bool Compatible(App a,Package p){return IDs.Contains(a.Id)&&a.Id==p.Id&&a.Arch==p.Arch&&a.Lang==p.Lang&&Fits(a.Id,p.Arch)&&p.Type==Wanted(a)&&
+   (!Reader(p.Id)||InstallerLanguage(p.Id,p.Url,"",AppLanguage(a)));}
  public static string Prepare(Package p,Log l,string from){
   string dest=Cached(p);
   string sign;
@@ -197,15 +218,15 @@ public static partial class PM {
   foreach(var c in j.Apps){
    Step05(j,"Verifica applicazione",c.Before.Name);
    var p=c.Target;var a=c.Before;Check(!Prefs().Exclude.Contains(p.Id),"Profilo escluso");Margin(j);CheckHost(j,Inspect());
-   Check(Compatible(a,p)&&Ver(p.Version)>Ver(a.Version)&&!Blocked(Rule(Rules(),a.Code),p.Version),"Profilo, versione o sospensione non consentono l’aggiornamento.");
-   Check(Inventory().Any(x=>x.Code==a.Code&&x.Key==a.Key&&x.Version==a.Version&&x.Kind==a.Kind),"Inventario variato: "+a.Name);
-   Check(!Advanced(p.Id)||j.Advanced,"Richiesto consenso avanzato");Check(!LocalVendor(p.Id)||!j.Deferred,"Solo modalità assistita immediata");
+   RequireApplication(c,j.Advanced,j.Deferred,j.Apps.Count+j.Updates.Count);
+   Check(!Blocked(Rule(Rules(),a.Code),p.Version),"Aggiornamento sospeso o versione esclusa.");
+   Check(Inventory().Any(x=>x.Key==a.Key&&x.Version==a.Version&&x.Kind==a.Kind&&Compatible(x,p)),"Inventario o variante cambiati: "+a.Name);
    Check(!SpecialProcesses(p.Id).Any(x=>Process.GetProcessesByName(x).Length>0),"Chiudere l’applicazione "+a.Name);
    var old=FindLocal(a,a.Version);if(old!=null)VerifyFile(old,Cached(old));else Check(c.AllowMissing,"Pacchetto precedente assente.");
    string path=Cached(p);log.Info("Software",p.Id+" • "+VerifyFile(p,path));
    string args=Switches(p),exe=path;
    if(p.Type=="msi"){exe=Path.Combine(Environment.SystemDirectory,"msiexec.exe");args="/i \""+path+"\" /qn /norestart REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable";}
-   Margin(j);j.Live.App=true;Step05(j,"Installazione applicazione",a.Name+" → "+p.Version);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
+   Margin(j);CheckBackupAt(j,Now);j.Live.App=true;Step05(j,"Installazione applicazione",a.Name+" → "+p.Version);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
    using(var proc=Process.Start(new ProcessStartInfo(exe,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Repo})){
     Check(proc.WaitForExit(1800000),"Tempo installer superato. Processo non terminato forzatamente. Controllarlo manualmente.");
     if(proc.ExitCode!=0&&proc.ExitCode!=3010){j.Live.App=false;j.Live.Failed++;}

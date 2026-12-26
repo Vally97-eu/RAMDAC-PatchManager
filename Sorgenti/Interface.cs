@@ -291,20 +291,22 @@ public partial class Dashboard:Form {
   RunJob(()=>{
    inventory=PM.Inventory();var r=PM.Rules();PM.BeginSearch();
    var sources=PM.LocalPackages();if(local)sources.AddRange(PM.PortableList());
+   var catalog=local?null:PM.CatalogSearch(false,Write);
+   foreach(var app in inventory.Where(x=>x.Id==""))Write(app.Name+" • "+app.Status);
    foreach(var a in Track05(inventory.Where(x=>x.Id!=""),x=>"Controllo "+x.Name)){
     try{
-     if(preferences.Exclude.Contains(a.Id)){a.Status="Esclusa dal profilo";continue;}var pol=PM.Rule(r,a.Code);
-     var pkg=local||PM.LocalVendor(a.Id)?PM.MatchLocal(a,sources,""):PM.Lookup(a.Id,a.Arch,a.Lang,PM.Latest(a.Id),PM.Wanted(a));
-     if(pkg!=null&&(local||PM.LocalVendor(a.Id))){string file=File.Exists(PM.Cached(pkg))?PM.Cached(pkg):PM.SourcePath(pkg);PM.VerifyFile(pkg,file);}
-     if(pkg==null){a.Status=PM.LocalVendor(a.Id)?"Importa il pacchetto":"Assente in archivio";continue;}
-     if(PM.Blocked(pol,pkg.Version)){a.Status="Sospesa o esclusa • disponibile "+pkg.Version;continue;}
-     if(PM.Ver(pkg.Version)<=PM.Ver(a.Version)){a.Status=local?"Nessuna più recente in archivio":"Nessuna più recente nel catalogo";continue;}
-     offers.Add(a.Code,pkg);a.Status="Aggiornamento disponibile";
-    }catch(Exception e){a.Status="Errore • vedi Registro";Write(a.Name+" • "+PM.Err(e));}
+     if(preferences.Exclude.Contains(a.Id))a.Status="Esclusa dal profilo";
+     else{
+      var pkg=PM.ApplicationOffer(a,PM.Rule(r,a.Code),local||PM.LocalVendor(a.Id)?sources:null,catalog);
+      if(pkg!=null)offers.Add(a.Code,pkg);
+     }
+    }catch(Exception e){a.Status="Errore • "+PM.Err(e);}
+    Write(a.Name+" • "+a.Status);
    }
   },()=>{onlineChecked=!local;RenderApps();FillRepo();
-   int errors=inventory.Count(x=>x.Status.StartsWith("Errore"));
-   SourceStatus06(false,(local?"archivio · ":"online · ")+(offers.Count==0&&errors==0?"nessun aggiornamento":offers.Count+" offerte")+(errors>0?" · "+errors+" errori, vedi Registro":""));
-   Write(offers.Count+" offerte applicative • "+inventory.Count(x=>x.Status.StartsWith("Errore"))+" ricerche da verificare.");},e=>SourceStatus06(false,"ricerca fallita · "+PM.Err(e)));
+   int errors=inventory.Count(x=>x.Status.StartsWith("Errore")||x.Status.StartsWith("Da verificare"));
+   SourceStatus06(false,(local?"archivio · ":"online · ")+offers.Count+" offerte selezionabili"+
+    (errors>0?" · "+errors+" da verificare":"")+" · motivi in Applicazioni");
+   Write(offers.Count+" offerte applicative • "+errors+" ricerche da verificare.");},e=>SourceStatus06(false,"ricerca fallita · "+PM.Err(e)));
  }
 }}

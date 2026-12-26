@@ -80,12 +80,13 @@ public partial class Dashboard {
      PM.CheckBackupAt(j,PM.Now);PM.Free();PM.BeginSearch();var current=PM.Inspect();CheckRoles06(current);PM.CheckHost(j,current);log.Info("Sessione","Preparazione per "+j.Host);
      foreach(var c in Track05(j.Apps,x=>"Preparazione • "+x.Before.Name)){
       PM.CheckBackupAt(j,PM.Now);
+      PM.RequireApplication(c,j.Advanced,scheduled,j.Apps.Count+j.Updates.Count);
       var a=c.Before;var old=PM.FindLocal(a,a.Version);
       if(old==null&&localOnly){
        old=PM.MatchLocal(a,PM.PortableList(),a.Version);if(old!=null)PM.StageLocal(old,log);
       }
       if(old==null&&!localOnly&&!PM.LocalVendor(a.Id))try{
-       old=PM.Lookup(a.Id,a.Arch,a.Lang,a.Version,PM.Wanted(a));
+       old=PM.Lookup(a.Id,a.Arch,PM.AppLanguage(a),a.Version,PM.Wanted(a));
        var previousFile=PM.Prepare(old,log,null);
        try{PM.AddCopy(old,PM.PortableList(),previousFile,log);}catch(Exception copyError){log.Warn("Software","Copia precedente conservata solo nella cache. "+PM.Err(copyError));}
       }catch(Exception x){old=null;log.Warn("Software",a.Name+": copia precedente non recuperata. "+PM.Err(x));}

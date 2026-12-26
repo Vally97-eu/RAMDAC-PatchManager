@@ -85,6 +85,25 @@ public static partial class PM {
  public static bool IsSourceForge(string host){
   return host=="sourceforge.net"||host=="downloads.sourceforge.net"||host.EndsWith(".dl.sourceforge.net",StringComparison.Ordinal);
  }
+ // Il codice storico di Reader non contiene la lingua. Non cambiare chiavi di piani e sospensioni.
+ public static string AppLanguage(App a){
+  if(Reader(a.Id)){
+   if(a.Name.EndsWith(" - Italiano",StringComparison.OrdinalIgnoreCase))return "it";
+   if(a.Name.IndexOf(" - English",StringComparison.OrdinalIgnoreCase)>=0)return "en-US";
+  }
+  return a.Lang;
+ }
+ static bool InstallerLanguage(string id,string path,string locale,string desired){
+  if(locale=="it-IT")locale="it";
+  if(locale=="en")locale="en-US";
+  if(Reader(id)){
+   string file=path.EndsWith("_it_IT.exe",StringComparison.OrdinalIgnoreCase)?"it":
+    path.EndsWith("_en_US.exe",StringComparison.OrdinalIgnoreCase)?"en-US":"";
+   if(file!="")return desired==file&&(locale==""||locale==file);
+   return path.EndsWith("_MUI.exe",StringComparison.OrdinalIgnoreCase)&&(locale==""||locale==desired);
+  }
+  return locale==""||locale==desired;
+ }
  public static bool ReaderFile(string id,string path){
   if(!Reader(id))return false;
   string directory=id==Reader64?"(?:acrobat|reader)":"reader";

@@ -84,26 +84,102 @@ public static partial class PM{
    }
   }
  }
+ public static string VersionFile{get{return Path.Combine(Root,"Versioni04.json");}}
  public static Dictionary<string,VersionNote> KnownVersions(){
-  try{return Read<Dictionary<string,VersionNote>>(Path.Combine(Root,"Versioni04.json"))??new Dictionary<string,VersionNote>();}catch{return new Dictionary<string,VersionNote>();}
+  return !File.Exists(VersionFile)?new Dictionary<string,VersionNote>():
+   Read<Dictionary<string,VersionNote>>(VersionFile).Where(x=>CatalogId(x.Key)&&x.Value!=null&&Num(x.Value.Version)&&x.Value.Time>0)
+    .ToDictionary(x=>x.Key,x=>x.Value);
+ }
+ public static CatalogSession CatalogSearch(bool local,Action<string> warning){
+  return new CatalogSession(local||OfflineApps,ApiBudget.Seconds,RemoteLatest,warning);
  }
  public static string Latest(string id){
-  Check(CatalogId(id)&&!LocalVendor(id),"Versione online non disponibile per questo prodotto.");
-  var versions=KnownVersions();VersionNote old;long now=ApiBudget.Seconds();
-  if(versions.TryGetValue(id,out old)&&Num(old.Version)&&now>=old.Time&&now-old.Time<3600)return old.Version;
-  Check(!OfflineApps,"Ricerca online disattivata.");
-  var v=RemoteLatest(id);versions[id]=new VersionNote{Version=v,Time=now};
-  Put(Path.Combine(Root,"Versioni04.json"),Json(versions));
-  if(IDs.Contains(id)){
-   try{SafeFolder(CatalogDir,true);Put(Path.Combine(CatalogDir,"Versioni.json"),Json(versions.Where(x=>IDs.Contains(x.Key)).ToDictionary(x=>x.Key,x=>x.Value)));}
-   catch(IOException){}catch(UnauthorizedAccessException){}
-  }
-  return v;
+  // L'archivio può scaricare solo da una verifica in corso o da una voce locale ancora valida.
+  var result=CatalogSearch(OfflineApps,null).Find(id);
+  Check(result.Usable,result.Description);
+  return result.Version;
  }
- static readonly Dictionary<string,string> mem=new Dictionary<string,string>();
+ static readonly Dictionary<string,Lazy<string>> mem=new Dictionary<string,Lazy<string>>();
  public static void BeginSearch(){mem.Clear();}
  static string Once(string id,string url){
-  string value;if(!mem.TryGetValue(url,out value)){value=Text(id,url);if(mem.Count<120)mem[url]=value;}return value;
+  Lazy<string> response;
+  if(!mem.TryGetValue(url,out response)){
+   response=new Lazy<string>(()=>Text(id,url));
+   if(mem.Count<120)mem[url]=response;
+  }
+  return response.Value;
+ }
+}
+
+public sealed class CatalogResult {
+ public string Version="",Description="";
+ public bool Usable;
+}
+
+public sealed class CatalogSession {
+ const int Lifetime=3600;
+ readonly bool offline;
+ readonly Func<long> time;
+ readonly Func<string,string> request;
+ readonly Action<string> warning;
+ readonly Dictionary<string,VersionNote> saved,shared;
+ readonly Dictionary<string,CatalogResult> attempts=new Dictionary<string,CatalogResult>();
+ readonly bool writable;
+
+ public CatalogSession(bool local,Func<long> clock,Func<string,string> fetch,Action<string> warn){
+  offline=local;time=clock;request=fetch;warning=warn??delegate{};
+  try{saved=PM.KnownVersions();writable=true;}
+  catch(Exception e){saved=new Dictionary<string,VersionNote>();warning("Cache locale illeggibile • "+PM.Err(e));}
+  try{shared=PM.ReadPublicVersions(PM.CatalogDir);}
+  catch(Exception e){shared=new Dictionary<string,VersionNote>();warning("Catalogo portatile illeggibile • "+PM.Err(e));}
+ }
+ static string Source(string id){return PM.Mozilla(id)?"Mozilla":"WinGet";}
+ static string Date(VersionNote note){
+  return new DateTime(1970,1,1,0,0,0,DateTimeKind.Utc).AddSeconds(note.Time).ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+ }
+ public CatalogResult Peek(string id){
+  long now=time();
+  VersionNote item,copy;
+  bool valid=saved.TryGetValue(id,out item)&&item.Time<=now;
+  bool portable=shared.TryGetValue(id,out copy)&&copy.Time<=now&&(!valid||copy.Time>item.Time);
+  if(portable)item=copy;
+  else if(!valid)return new CatalogResult{Description="Versione assente • "+Source(id)};
+  bool fresh=!portable&&now-item.Time<Lifetime;
+  return new CatalogResult{Version=item.Version,Usable=fresh,Description=Source(id)+(portable?" • copia portatile ":" • cache ")+Date(item)+
+   (fresh?"":" • non aggiornata, solo consultazione")};
+ }
+ public CatalogResult Find(string id){
+  PM.Check(PM.CatalogId(id)&&!PM.LocalVendor(id),"Versione online non disponibile per questo prodotto.");
+  CatalogResult result;
+  if(attempts.TryGetValue(id,out result))return result;
+  result=Peek(id);
+  if(!result.Usable&&!offline){
+   try{
+    long now=time();var quota=PM.Quota();
+    if(!PM.Mozilla(id)&&quota.Blocked(now))throw new InvalidOperationException(quota.Describe(now));
+    string version=request(id);
+    PM.Check(PM.Num(version),"Versione assente o parziale, verifica il catalogo.");
+    var note=new VersionNote{Version=version,Time=now};
+    result=new CatalogResult{Version=version,Usable=true,Description=Source(id)+" • online "+Date(note)};
+    Save(id,note);
+   }catch(Exception e){result.Description+=" • "+PM.Err(e);}
+  }
+  attempts[id]=result;
+  return result;
+ }
+ void Save(string id,VersionNote note){
+  if(writable)try{
+   saved[id]=note;
+   PM.Put(PM.VersionFile,PM.Json(saved));
+  }catch(Exception e){warning("Cache locale non aggiornata • "+PM.Err(e));}
+  if(!PM.IDs.Contains(id))return;
+  try{
+   // Mantenere anche le altre voci importate. I file portatili non alimentano la cache operativa.
+   PM.SafeFolder(PM.CatalogDir,true);
+   var versions=PM.ReadPublicVersions(PM.CatalogDir);
+   versions[id]=note;
+   PM.Put(Path.Combine(PM.CatalogDir,"Versioni.json"),PM.Json(versions));
+  }catch(Exception e){warning("Copia portatile non aggiornata • "+PM.Err(e));}
  }
 }
 }

@@ -48,7 +48,8 @@ public static partial class PM {
     using(var input=res.GetResponseStream()){
      byte[] b=new byte[65536];int k;long total=0;
      while((k=input.Read(b,0,b.Length))>0){total+=k;Check(total<=limit,"Download oltre il massimo consentito di "+(limit/1048576)+" MB, controllare spazio e quota.");output.Write(b,0,k);}
-     Check(total>0,"Risposta vuota");return;
+     Check(total>0,"Risposta vuota");
+     Check(res.ContentLength<0||total==res.ContentLength,"Risposta parziale, dati scartati.");return;
     }
    }
   }throw new Exception("Troppi reindirizzamenti");
@@ -66,7 +67,7 @@ public static partial class PM {
    string v=Parse<Dictionary<string,object>>(info)[key].ToString().Replace("esr","");
    Check(Num(v),"Versione Mozilla non interpretabile");return v;
   }
-  string json=Text("index","https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/"+Relative(id));
+  string json=Once("index","https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/"+Relative(id));
   var dirs=Parse<Dictionary<string,object>[]>(json);
   Check(dirs.Length<1000,"Elenco versioni troncato");
   var versions=dirs.Where(d=>(string)d["type"]=="dir").Select(d=>(string)d["name"]).Where(Num).OrderByDescending(Ver).ToList();

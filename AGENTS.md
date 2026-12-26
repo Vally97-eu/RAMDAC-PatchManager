@@ -281,5 +281,7 @@ Contesto unico con GLOSSARY.md e docs/adr/. Leggi docs/agents/domain.md.
 
 ### Ruoli
 
+Ramdac è la società. Il prodotto si chiama Ramdac Patch Manager (RPM). Usare questi nomi nelle nuove schermate, nei report e nella documentazione. Conservare gli identificatori tecnici da cui dipendono dati, pianificazioni e pacchetti esistenti. Per la strategia di sviluppo leggere docs/adr/0004-integrazione-selettiva.md.
+
 RAMDAC 01 segue docs/agents/progettazione.md. RAMDAC 02 segue docs/agents/sviluppo.md.
 Consulta ROADMAP.md e la consegna pertinente prima di intervenire. Per UI-01 usa docs/handoff/UI-01.md e docs/specs/0.6/interfaccia.md.

@@ -1,11 +1,21 @@
-# RAMDAC 0.6 · Piano di lavoro
+# Ramdac Patch Manager (RPM) · Piano di lavoro 0.6
 
-**Alpha.3 sospesa per decisione di Andrea.** Conservare il [piano](docs/specs/0.6/alpha.3.md) e il [mandato per RAMDAC 02](docs/handoff/ALPHA-03.md) senza avviare lo sviluppo. RAMDAC 03 confronta prosecuzione, fork e integrazione selettiva. La ripresa richiede una nuova decisione di Andrea. La [alpha.2](docs/reports/ALPHA-02.md) resta la pre-release di riferimento. WU-01 e UI-02–04 restano aperti.
+**[Opzione C approvata](docs/adr/0004-integrazione-selettiva.md). Alpha.3 sospesa** fino a nuova autorizzazione di Andrea. La [alpha.2](docs/reports/ALPHA-02.md) resta la pre-release di riferimento. WU-01 e UI-02–04 restano aperti.
 
 1. **UI-01 completato** — Andrea ha provato la [seconda iterazione](docs/reports/UI-01.md) e ha espresso un giudizio positivo. Scelta la [vista adattiva](docs/specs/0.6/interfaccia.md).
 2. **Integrazione** — guida nativa e inventario nella seconda alpha locale. Vedi [rapporto](docs/reports/ALPHA-02.md). Restano da verificare DPI Windows, RDP e Supremo in laboratorio.
-3. **Sequenza proposta** — alpha.1 architettura e test, alpha.2 interfaccia e inventario, alpha.3 catalogo e archivio, alpha.4 aggiornamenti e pianificazione, alpha.5 riavvii, diagnostica e report.
-4. **Validazione** — beta integrata e collaudo in laboratorio, poi candidata al rilascio. ZIP portatile come distribuzione principale. Nessuna dichiarazione di idoneità alla produzione senza verifiche.
+
+## Tappe proposte dopo la alpha.2
+
+| Versione | Obiettivo | Prova per avanzare |
+| --- | --- | --- |
+| [Alpha.3](docs/specs/0.6/alpha.3.md) | [Incarico R2](docs/handoff/ALPHA-03.md). Offerte, archivio, protezioni e simulatori, poi catalogo e guida adattiva. | Matrice tecnica, confronto visivo e revisione indipendente R3. |
+| Alpha.4 | Aggiornamenti e pianificazione. Separare progressivamente validazione del piano, esiti e offerte Windows. Incrociare ruolo installato, servizio e accessibilità dell'inventario. | Piano modificato da riautorizzare. Distinguere DC virtualizzato, host senza VM, chiave residua e WMI negato. |
+| Alpha.5 | Persistenza, recupero, riavvii, diagnostica e report. Provare prima i meccanismi esistenti, prevedere migrazione reversibile se cambia il formato. | Interruzioni simulate senza doppia esecuzione, perdita dell'esito o rilascio di blocchi altrui. |
+| Beta | Laboratorio automatizzato su VM ripristinabili autorizzate. Iniziare dagli installer comuni e verificare versione finale, cronologia e ripristino. | Collaudo integrato con DPI, RDP e Supremo. Verifiche separate per Windows Update e riavvio reale. |
+| RC e stabile | Chiudere le regressioni, ripetere il collaudo sullo ZIP candidato e documentare compatibilità e limiti. | R3 riesamina i rilievi. Andrea decide il rilascio sulla base delle prove. |
+
+**Evoluzione trasversale dalla alpha.4.** Separare regole, integrazione Windows, interfaccia e avvio a piccoli passi con test di parità. Dopo le regole del piano, isolare archivio e catalogo, poi persistenza e presentazione. Nessun obbligo di quattro progetti compilati separatamente. Dopo il primo laboratorio valutare profili estendibili per prodotto con fonte, variante, firma, parametri e verifica finale. Rinviare plugin generici e supporto x86 del sistema operativo finché manca una necessità concreta.
 
 Preservare installazione offline, profili, backup Acronis, stato Hyper-V e dominio, monitoraggio CBS, report e storico. Mantenere l'indipendenza da Chocolatey.
 

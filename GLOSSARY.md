@@ -1,4 +1,7 @@
-# Glossario RAMDAC
+# Glossario di Ramdac Patch Manager
+
+- **Ramdac** — società che sviluppa il software.
+- **Ramdac Patch Manager (RPM)** — nome del prodotto e relativa abbreviazione. Usare il nome esteso alla prima occorrenza.
 
 - **Intervento** — insieme di operazioni approvate per un server, immediate o pianificate.
 - **Piano** — selezione delle operazioni, finestra di manutenzione e autorizzazioni prima dell'esecuzione.

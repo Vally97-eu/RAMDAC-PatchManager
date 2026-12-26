@@ -1,4 +1,6 @@
-# RAMDAC Server Patch Manager
+# Ramdac Patch Manager (RPM)
+
+Ramdac sviluppa RPM per gestire gli aggiornamenti di Windows Server e delle applicazioni. Le versioni già distribuite conservano i nomi originali dei file.
 
 **Windows Server x64 · 0.6.0-alpha.2 di laboratorio**
 

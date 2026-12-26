@@ -1,6 +1,12 @@
-# RAMDAC 0.6.0-alpha.3 · Piano tecnico
+# Ramdac Patch Manager (RPM) 0.6.0-alpha.3 · Piano tecnico
 
-**Proposta da approvare**. Base pubblica v0.6.0-alpha.2, pianificazione locale su develop/0.6 da c67fd7c. [Mandato operativo](../../handoff/ALPHA-03.md) · [Guida approvata](interfaccia.md) · [Comandi di partenza](../../reports/COMANDI-02.md).
+**[Opzione C approvata](../../adr/0004-integrazione-selettiva.md). Sviluppo sospeso.** Base pubblica v0.6.0-alpha.2 su develop/0.6. [Mandato operativo](../../handoff/ALPHA-03.md) · [Guida approvata](interfaccia.md) · [Comandi di partenza](../../reports/COMANDI-02.md).
+
+## Priorità tecniche di R3
+
+Prima mettere alla prova la selezione Windows, la coerenza dell'archivio e le protezioni interessate. Poi completare catalogo e interfaccia. Tutte le quattro segnalazioni restano vincolanti. Evitare ristrutturazioni generali. Riutilizzare le regole esistenti prima di estrarne di nuove.
+
+Per i percorsi modificati, confrontare anteprima, conferma, esecuzione immediata, pianificata e recupero. Usare la stessa regola per ogni condizione applicabile e rileggere i dati volatili al momento dell'azione. Esempio: una verifica Acronis valida alla conferma ma scaduta all'avvio va rivalutata secondo la politica esistente. Filtrare offerte non deve aggirare un blocco globale. Al recupero verificare quanto già eseguito prima di autorizzare nuovi effetti.
 
 Il tecnico deve poter preparare i pacchetti sul PC tecnico, trasferirli e verificarli offline sul server rimanendo nella guida. Un'offerta sparita non deve impedire gli altri interventi indipendenti. Conservare WinForms x64, ZIP portatile, profili e formati precedenti. Nessuna migrazione di piattaforma o nuova dipendenza obbligatoria.
 
@@ -33,6 +39,10 @@ Produrre confronti affiancati prototipo e WinForms con dati fittizi, stessa area
 
 ## 4 · Catalogo e archivio portatile
 
+Distinguere prodotto rilevato, variante identificata, aggiornamento disponibile, compatibilità, autorizzazione e percorso manuale. Registrare la motivazione di ogni esclusione. Una versione più recente non dimostra compatibilità o consenso.
+
+Separare pacchetto scaricato, verificato e utilizzabile. Preparare file e indice senza sovrascrivere l'insieme attivo. Pubblicare il nuovo indice locale solo dopo la verifica di tutti i file referenziati. In caso di interruzione fra sostituzione dei file e attivazione dell'indice, alla riapertura deve risultare leggibile un insieme completo vecchio o nuovo. Non eliminare la copia precedente prima di avere confermato il nuovo insieme. Un errore di un pacchetto non invalida gli altri integri se l'indice resta attendibile.
+
 - Ripartire da Catalog.cs, Network04.cs, Packages.cs e Profiles.cs. Conservare il catalogo WinGet senza Chocolatey. Riutilizzare cache e quota, deduplicare richieste identiche e mostrare data e origine. Su rete assente, 403 o 429 consentire consultazione dell'ultima copia valida senza dichiararla aggiornata. Non sovrascriverla con risultati parziali.
 - Selezionare per prodotto, architettura dell'applicazione, lingua e variante. Preferire MSI o EXE secondo profilo e distinguere aggiornamento, prima installazione, intervento manuale e console dedicata. In caso ambiguo spiegare la scelta senza installare automaticamente. Verificare Java, Reader, VMware Tools, Acronis e Visual C++ senza promettere nuove fonti non validate.
 - Integrare Portable.cs, Archive04.cs e Storage.cs nella guida. Consentire download senza installazione, riuso pacchetti verificati, scelta percorso, esportazione, copia della cartella e importazione offline. Percorso predefinito accanto all'eseguibile. Separare archivio trasportabile e area operativa privilegiata. Non modificare le ACL dell'utente.
@@ -41,6 +51,8 @@ Produrre confronti affiancati prototipo e WinForms con dati fittizi, stessa area
 
 ## 5 · Prove di accettazione
 
+Eseguire prove ripetibili con macchina simulata, orologio controllabile e stato persistente temporaneo riaperto in una nuova istanza. Per i casi di riavvio del programma registrare anche il numero di invocazioni dell'installer. Riutilizzare i simulatori disponibili. Separare i risultati dalle prove su server.
+
 | ID | Caso | Evidenza minima |
 | --- | --- | --- |
 | W1 | Defender KB2267602 assente, cumulativo KB5143582 confermato. Invertire ordine e ripetere con esclusione centrale. | Solo voci confermate nella raccolta simulata. Identità e risultati corretti in ogni vista. |
@@ -48,6 +60,8 @@ Produrre confronti affiancati prototipo e WinForms con dati fittizi, stessa area
 | W3 | Nessuna offerta residua, piano misto, scansione fallita o incompleta | Nessun download vuoto o riavvio spurio. Errore globale esplicito. |
 | W4 | SQL non autorizzato, esclusività, dipendenza incerta, cambiamento durante download | Nessun aggiramento, errore attribuito alla voce corretta. |
 | W5 | Recupero e verifica dopo riavvio simulato | Somma degli esiti uguale al totale approvato, nessun rilancio, storico alpha.2 leggibile. |
+| W6 | Far scadere la verifica del backup fra conferma e avvio mentre una voce scompare | Politica riesaminata in tutti i percorsi applicabili, nessuna autorizzazione implicita. |
+| W7 | Interruzione dopo l'installazione prima del salvataggio finale | Verificare identità e revisione installata. Nessun secondo avvio automatico se l'esito è incerto. |
 | N1 | Ogni destinazione da menu e ritorno con mouse e tastiera | Nessuna voce inerte o scheda legacy, focus e percorso ripristinati. |
 | N2 | Avanzati, annullamento offline, modifica reale e navigazione occupata | Bozza coerente, nuova conferma solo quando necessaria, nessun doppio invio. |
 | N3 | Compatta e Standard a 800 × 460 e 1024 × 628 logici | Quattro coppie di immagini e valutazione visiva documentata, inclusa griglia a 800. |
@@ -56,10 +70,14 @@ Produrre confronti affiancati prototipo e WinForms con dati fittizi, stessa area
 | C2 | x86 su x64, varianti, profilo manuale e pacchetto ambiguo | Nessuna selezione incompatibile o installazione inattesa. |
 | C3 | Esportazione e importazione senza rete, copia corrotta o interrotta | Riuso verificato, rifiuto motivato e recupero della copia integra. |
 | C4 | C con 7 GB e D con 200 GB, quota piena e pulizia simulata | Copia valutata su D, temporanei conteggiati, versioni protette. |
+| C5 | Fermare la copia prima e dopo l'attivazione dell'indice, poi riaprire offline | Indice e file coerenti per ogni interruzione. Nessun riferimento mancante o hash discordante. |
+| C6 | Prodotto rilevato con versione nuova incompatibile, poi compatibile senza consenso | Motivi distinti, nessuna installazione automatica. Ripetere per i cinque profili indicati. |
 | R1 | Build pulita, suite preesistente, estrazione ZIP e anteprima | Traccia delle verifiche, hash e versione corretti, nessuna azione reale. |
 
 Rieseguire T01–T10 e U01–U10 applicabili. Le 537 verifiche storiche dell'alpha.2 sono una base di confronto. Spiegare ogni sostituzione. Usare simulatori per Windows Update, aggiornamenti software, guasti e riavvio. Separare i collaudi umani su VM, DPI, RDP e Supremo. Nessun dato cliente nei documenti, nelle immagini o nei test.
 
 ## 6 · Consegna prevista
+
+Usare Ramdac Patch Manager come nome visibile, RPM come abbreviazione e Ramdac come società. Verificare titolo, informazioni, guida, report e metadati. Conservare nomi tecnici e percorsi compatibili con le attività esistenti.
 
 Versione informativa 0.6.0-alpha.3, file 0.6.0.3. Usare Verify.ps1 e aggiornare le eventuali liste di versioni supportate. Solo dopo verifiche essenziali superate produrre in Releases/0.6.0-alpha.3 lo ZIP locale, MANIFEST.txt e SHA256.txt. Verificare il binario estratto in /test e l'isolamento di /anteprima. Aggiornare guida, changelog, architettura, TESTING.md, mappa comandi e docs/reports/ALPHA-03.md. Riportare commit dei sorgenti, prove effettive, limiti e collegamenti alle immagini. Chiudere solo i casi dimostrati. Sottoporre a RAMDAC 03 prima di proporre la pubblicazione.

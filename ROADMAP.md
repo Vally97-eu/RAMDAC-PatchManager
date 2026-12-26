@@ -21,3 +21,13 @@ Preservare installazione offline, profili, backup Acronis, stato Hyper-V e domin
   - Nel caso Defender più cumulativo, procedere con il cumulativo ancora autorizzato e applicabile se indipendente. Non sostituire automaticamente il pacchetto mancante con una nuova revisione. Conservare il piano approvato e i controlli globali.
   - Se nessuna voce resta eseguibile, chiudere con motivazione esplicita, senza installazioni o riavvii automatici inutili. Se la scansione fallisce, non dedurre che gli aggiornamenti siano già installati.
   - Verificare con dati sintetici i casi precedenti e la coerenza di riepilogo, cronologia e report, con una motivazione per ogni voce esclusa.
+
+## Da fare · Continuità dell'interfaccia
+
+- [ ] **UI-02 · Mantenere la guida adattiva nelle attività secondarie e nelle impostazioni avanzate.**
+
+  Nella alpha.2 il riuso previsto dei pannelli della 0.5 comporta un cambio completo di navigazione. In GuideView.cs, Section06 nasconde la guida e mostra le vecchie schede. GuideFlow.cs usa questo percorso per preparazione e installazione da archivio, interventi programmati, cronologia e varie opzioni avanzate.
+
+  Obiettivo proposto — mantenere la guida Compatta o Standard e aprire direttamente la funzione richiesta. Integrare le opzioni avanzate nel contesto della fase. Rendere esplicito il ritorno al punto di partenza. Conservare le scelte compatibili e richiedere nuova conferma quando cambia il piano.
+
+  Verificare ogni percorso in entrambe le viste a 800 × 600 e 1024 × 768, anche da tastiera. Nessuna funzione persa, passaggio alle vecchie schede o cancellazione silenziosa della selezione.

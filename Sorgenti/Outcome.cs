@@ -13,22 +13,29 @@ public sealed class Outcome {
  public Severity Severity {get; private set;}
  public int Errors {get; private set;}
  public int Warnings {get; private set;}
- public string Counts {get{return Errors+" errori · "+Warnings+" avvisi";}}
+ string patchCounts="";
+ public string Counts {get{return Errors+" errori · "+Warnings+" avvisi"+patchCounts;}}
  public IList<Entry> Events {get; private set;}
  public IList<string> Diagnostics {get; private set;}
  public IEnumerable<Entry> Anomalies {get{return Events.Where(e=>e.Level=="AVVISO"||e.Level=="ERRORE");}}
 
  internal static Outcome Decide(Plan plan,string state,bool closing,bool confirmed,bool reliable,List<Entry> events,List<string> notes){
   var result=new Outcome{State=state,Events=events.AsReadOnly(),Diagnostics=notes.AsReadOnly()};
+  if(plan.Windows06!=null){
+   var rows=plan.Windows06.Items;
+   result.patchCounts=" · Windows "+rows.Count(x=>x.State==WindowsState.Installed)+" installati ora, "+
+    rows.Count(x=>x.State==WindowsState.Failed)+" falliti, "+rows.Count(x=>x.State==WindowsState.Excluded)+" esclusi, "+
+    rows.Count(x=>x.State==WindowsState.NotRun)+" non eseguiti, "+rows.Count(x=>x.State==WindowsState.Uncertain)+" da verificare";
+  }
   result.Errors=events.Count(e=>e.Level=="ERRORE");
   result.Warnings=events.Count(e=>e.Level=="AVVISO");
   if(state=="Completata"||state=="Con avvisi"||state=="Con errori"){
-   bool pending=plan.Live.Waiting||plan.Live.Start!=0&&(!plan.Live.Checked||!closing&&plan.Live.End==0);
+   bool pending=plan.Live.Uncertain>0||plan.Live.NotRun>0||plan.Live.Waiting||plan.Live.Start!=0&&(!plan.Live.Checked||!closing&&plan.Live.End==0);
    if(pending)notes.Add("Verifiche finali o riavvio ancora da confermare.");
    if(!confirmed||!reliable)result.State=Incomplete;
-   else if(result.Errors>0)result.State="Con errori";
+   else if(result.Errors>0||plan.Live.Failed>0)result.State="Con errori";
    else if(pending)result.State=Incomplete;
-   else if(result.Warnings>0||plan.Need)result.State="Con avvisi";
+   else if(result.Warnings>0||plan.Need||plan.Live.Excluded>0)result.State="Con avvisi";
    else result.State="Completata";
   }
   if(state==Incomplete)notes.Add("Alla chiusura mancavano evidenze sufficienti per confermare l’esito.");

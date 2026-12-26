@@ -7,6 +7,41 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 namespace Ramdac {
 public static partial class PM {
+ internal static void VerifyWindows(Plan j,Log log,IWindowsAgent agent,bool recovery){
+  if(j.Windows06==null)return;
+  var run=j.Windows06;
+  Check(run.Items.Count==j.Updates.Count&&run.Items.Select((row,i)=>row.Position==i&&row.Key==j.Updates[i].Key).All(x=>x),
+   "Gli esiti Windows non corrispondono alla selezione approvata. Verificare il registro.");
+  j.Live.Total=j.Updates.Count+j.Apps.Count;
+  foreach(var row in run.Items.Where(x=>!x.Attempted&&x.State==WindowsState.Pending))
+   MarkWindows(j,log,row,WindowsState.NotRun,"Interruzione prima dell’installazione");
+  run.Count(j.Live);
+  var attempted=run.Items.Where(x=>x.Attempted&&x.State!=WindowsState.Failed).ToList();
+  if(attempted.Count==0)return;
+  HashSet<string> installed=null;
+  var pending=new List<Patch>();
+  string error="";
+  try{
+   installed=InstalledKeys(agent);
+   if(!recovery){
+    pending=Scan(new Log(null),new Dictionary<string,object>(),agent);
+    if(pending.Any(x=>x.Allowed))log.Warn("Windows","Scansione successiva: restano offerte ammesse.");
+   }
+  }catch(Exception e){
+   error="Verifica Windows incompleta • "+Err(e);log.Error("Windows",e);
+  }
+  foreach(var row in attempted){
+   bool offered=pending.Any(x=>x.Key==row.Key);
+   bool verified=error==""&&!offered&&installed.Contains(row.Key);
+   string reason=error!=""?error:offered?"Ancora offerto dopo l’installazione":
+    !verified?"Identità e revisione non confermate localmente":"Identità e revisione confermate localmente";
+   if(row.InstallerCode!="")reason+=" • "+row.InstallerCode;
+   else if(verified)reason+=" • risultato WUA interrotto, autore dell’installazione non accertato";
+   WindowsState state=verified?WindowsState.Installed:WindowsState.Uncertain;
+   if(row.State!=state||row.Reason!=reason)MarkWindows(j,log,row,state,reason);
+  }
+  run.Count(j.Live);
+ }
  public static bool CanClose(Plan j,long now){
   if(j==null||j.Start<=0||j.End<=j.Start||now<j.Start)return false;
   switch(j.State){
@@ -43,7 +78,8 @@ public static partial class PM {
    var done=j.Changed.Any(a=>a.Code==c.Before.Code&&Ver(a.Version)==Ver(c.Target.Version));
    lines.Add(c.Before.Name+"  →  "+c.Target.Version+"     "+(done?"Versione rilevata dopo l’installazione":"Esito da verificare"));
   }
-  foreach(var u in j.Updates)lines.Add((String.IsNullOrEmpty(u.KB)?u.Name:u.KB)+"     Esito da verificare nel registro Windows");
+  if(j.Windows06!=null)lines.Add(WindowsSummary(j));
+  else foreach(var u in j.Updates)lines.Add((String.IsNullOrEmpty(u.KB)?u.Name:u.KB)+"     Esito da verificare nel registro Windows");
   return String.Join("\r\n",lines);
  }
 }
@@ -66,7 +102,7 @@ public partial class Dashboard {
    using(PM.Lock())PM.CheckInterrupted(id);
    laterId=id;
    bool close=false;
-   using(var f=new Layout06{Text="RAMDAC   /   Intervento incompleto",Font=Font,Size=new Size(740,470),StartPosition=FormStartPosition.CenterParent,MinimizeBox=false}){
+   using(var f=new Layout06{Text="Ramdac Patch Manager   /   Intervento incompleto",Font=Font,Size=new Size(740,470),StartPosition=FormStartPosition.CenterParent,MinimizeBox=false}){
     var description=new Label{Dock=DockStyle.Top,Height=88,Padding=new Padding(14,10,12,4),ForeColor=Navy,Text="Non risulta una conclusione registrata. Prima di archiviare controlla che nessun installer sia ancora attivo. L’archiviazione conserva i log e avvia una nuova analisi. Non ripete installazioni e non riavvia il server."};
     var report=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text=PM.InterruptedText(j),BackColor=Color.White};
     var b=Bar();b.Dock=DockStyle.Bottom;
@@ -75,7 +111,7 @@ public partial class Dashboard {
     ButtonFor(b,"Rimanda",()=>f.Close());f.Controls.Add(report);f.Controls.Add(description);f.Controls.Add(b);f.ShowDialog(this);
    }
    if(close){
-    laterId="";RunJob(()=>{PM.Recover(id);PM.Audit();},()=>{tabs.SelectedIndex=5;BeginInvoke(new Action(RefreshHost));});
+    laterId="";RunJob(()=>{PM.Recover(id);PM.Audit();},()=>{BeginInvoke(new Action(()=>OpenSection06("history")));BeginInvoke(new Action(RefreshHost));});
    }else Write("Intervento conservato. Per riesaminarlo scegli Server → Aggiorna dati.");
   }catch(IOException){Write("Il motore è occupato o i dati sono inaccessibili. Ricontrolla tra poco.");}
   catch(Exception e){Write("Intervento lasciato aperto • "+PM.Err(e));}

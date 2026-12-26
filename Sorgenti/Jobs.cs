@@ -131,6 +131,7 @@ public static partial class PM {
    foreach(var a in new[]{"run","show","boot"})TryDrop(j,a,l);
    string live=StateFile(j,"Avanzamento.json");
    if(File.Exists(live))try{j.Live=Read<Pulse05>(live);}catch(Exception e){l.Warn("Sessione",Err(e));}
+   VerifyWindows(j,l,new WindowsAgent(),true);
    if(j.Coordinate05)l.Warn("Riavvio","Verificare il blocco sul PDC e lo stato del DC. "+Owner05(j));
    FinishLocked(j,l,"Da verificare");
    }
@@ -237,10 +238,9 @@ public static partial class PM {
     if(!j.Need&&after.Reboot)Reason05(j,l,"Riavvio rilevato senza installazioni del piano. Verificare manualmente.",true);
     Step05(j,"Verifiche finali","Confronto servizi, applicazioni e richieste di riavvio");
     bool need=j.Need;Verify(j,l,after);j.Need|=need;
-    if(!j.Need&&j.Updates.Count>0){
-     Step05(j,"Verifiche finali","Nuova scansione Windows Update");
-     var pending=Scan(l,new Dictionary<string,object>());
-     foreach(var p in j.Updates)if(pending.Any(x=>x.Key==p.Key))l.Warn("Windows","Ancora proposto dopo installazione: "+p.Name);
+    if(!j.Need&&j.Windows06!=null){
+     Step05(j,"Verifiche finali","Controllo delle installazioni Windows effettive");
+     VerifyWindows(j,l,new WindowsAgent(),false);
     }
     if(!j.Need&&Pending()){j.Need=true;Reason05(j,l,"Nuova richiesta durante la verifica. Riavvio manuale necessario.",true);}
     if(j.Live.Remaining>0)l.Warn("Sessione",j.Live.Remaining+" elementi senza esito. Ripeti la ricerca dopo il riavvio.");
@@ -295,13 +295,8 @@ public static partial class PM {
     Reason05(j,l,"Nuovo avvio confermato. Verifica senza installazioni.",false);Verify(j,l,h);
     if(j.Role>=4)DirectoryCheck05(j,h,false,l);
     if(j.PermitHost)foreach(var g in GuestsNow05())l.Info("Controlli","Dopo il riavvio • "+g.Label);
-    Step05(j,"Dopo il riavvio","Nuova scansione Windows Update");
-    var todo=Scan(l,new Dictionary<string,object>());
-    foreach(var p in j.Updates){
-     if(todo.Any(x=>x.Key==p.Key))l.Warn("Windows","Ancora proposto: "+p.Name);
-     else l.Info("Windows","Non più proposto: "+p.Name);
-    }
-    if(todo.Any(x=>x.Allowed))l.Warn("Windows","Scansione successiva: restano offerte ammesse.");
+    Step05(j,"Dopo il riavvio","Verifica delle installazioni Windows effettive");
+    VerifyWindows(j,l,new WindowsAgent(),false);
     j.Need|=Pending();
     Reason05(j,l,j.Need?"Riavvio eseguito. Windows ne richiede un altro, da gestire manualmente.":"Riavvio eseguito e verificato.",j.Need);
     if(j.Coordinate05){

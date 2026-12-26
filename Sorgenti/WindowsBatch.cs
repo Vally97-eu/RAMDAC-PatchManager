@@ -34,7 +34,7 @@ namespace Ramdac {
 
  public enum WindowsState { Pending, NotRun, Excluded, Uncertain, Failed, Installed }
  public sealed class WindowsItem {
-  public string Key,Reason;
+  public string Key,Reason,InstallerCode="";
   public int Position;
   public WindowsState State;
   public bool Attempted;
@@ -226,14 +226,23 @@ namespace Ramdac {
    dynamic installer=agent.Worker(true);installer.Updates=coll;installer.ForceQuiet=true;installer.AllowSourcePrompts=false;
    GuardWindows(j,agent);
    Check(!(bool)installer.RebootRequiredBeforeInstallation&&!(bool)installer.IsBusy,"Windows richiede un riavvio preventivo o è occupato.");
+   // Punto di non ritorno. In caso di interruzione il recupero può solo verificare.
+   foreach(var row in batch){
+    row.Attempted=true;row.Reason="Avvio registrato, risultato dell’installer da verificare";
+   }
+   Save(j);
    log.Info("Windows","Inizio installazione di "+batch.Count+" pacchetti.");
    dynamic results=WindowsJob05(j,(object)installer,true,selected);
    bool ok=(int)results.ResultCode==2&&j.Live.Failed==0;
    for(int n=0;n<batch.Count;n++){
     dynamic z=results.GetUpdateResult(n);bool pass=(int)z.ResultCode==2;
-    MarkWindows(j,log,batch[n],pass?WindowsState.Installed:WindowsState.Failed,Code(z));ok&=pass;
+    batch[n].InstallerCode=Code(z);
+    MarkWindows(j,log,batch[n],pass?WindowsState.Installed:WindowsState.Failed,batch[n].InstallerCode);ok&=pass;
     Step05(j,"Verifica risultati Windows",selected[n].Name);
-    if((bool)z.RebootRequired)log.Info("Riavvio","WUA richiede un riavvio per "+batch[n].Key);
+    if((bool)z.RebootRequired){
+     j.InstallerRestart05=true;
+     log.Info("Riavvio","WUA richiede un riavvio per "+batch[n].Key);
+    }
    }
    j.InstallerRestart05|=(bool)results.RebootRequired;j.Need|=j.InstallerRestart05;Save(j);
    Check(ok,"Installazione Windows incompleta. Verificare i codici nel log.");

@@ -39,7 +39,15 @@ namespace Ramdac {
   public void Guard(Plan j){}
   public bool ForceQuiet {get;set;}
   public bool AllowSourcePrompts {get;set;}
-  public bool RebootRequiredBeforeInstallation=false,IsBusy=false,IsCompleted=true,RebootRequired=false;
+  public bool RebootRequiredBeforeInstallation=false,IsBusy=false,RebootRequired=false;
+  public Action OnPoll;
+  bool pending;
+  public bool IsCompleted {get{
+   if(OnPoll==null)return true;
+   if(!pending){pending=true;return false;}
+   pending=false;OnPoll();return true;
+  }}
+  public object GetProgress(){return new {PercentComplete=43,CurrentUpdateIndex=0};}
   public int ResultCode=2;
   public object BeginDownload(object a,object b,object c){Downloads++;return this;}
   public Action AfterDownload;
@@ -47,7 +55,11 @@ namespace Ramdac {
   public object BeginInstall(object a,object b,object c){
    Installs++;Executed.AddRange(Updates.Select(x=>x.Id));return this;
   }
-  public object EndInstall(object job){return this;}
+  public bool Interrupt=false;
+  public object EndInstall(object job){
+   if(Interrupt)throw new IOException("Interruzione alla restituzione del risultato WUA");
+   return this;
+  }
   public string BadDownload="",BadInstall="";
   public object GetUpdateResult(int i){
    bool bad=Updates[i].Id==(Installs>0?BadInstall:BadDownload);
@@ -133,6 +145,62 @@ namespace Ramdac {
      j.Live.Excluded==1&&j.Live.Failed==1&&agent.Installs==(install?1:0),"W4 • HRESULT attribuito al secondo elemento dopo esclusione");
    }
   }
+  static void WindowsRecovery(){
+   foreach(bool abrupt in new[]{false,true}){
+    foreach(int evidence in new[]{1,2,0}){
+     var gone=new SimOffer(1,"2267602","Microsoft Defender Antivirus");
+     var cu=new SimOffer(2,"5143582","Windows Server 2019");
+     var j=WindowsPlan(gone,cu);j.Deferred=true;
+     j.Apps.Add(new Choice());j.Live.Ok=1;
+     var log=new Log(PM.Folder(j.Id));
+     var machine=new SimWindows{Offers={cu},Interrupt=abrupt,RebootRequired=true};
+     if(abrupt)Reject(()=>PM.InstallWindows(j,log,machine),"W7 • interruzione dopo installer e prima del risultato finale");
+     else PM.InstallWindows(j,log,machine);
+     var saved=PM.Read<Plan>(PM.Record(j.Id));
+     string scenario=(abrupt?"W7":"W5")+" • revisione locale "+evidence;
+     Assert(saved.Windows06.Items[1].Attempted&&!saved.Windows06.Items[0].Attempted&&machine.Installs==1,
+      scenario+" • solo cumulativo avviato, una sola chiamata persistita");
+     var second=new SimWindows{Offers={gone}};
+     if(evidence!=0){cu.Revision=evidence.ToString();cu.IsInstalled=true;second.Installed.Add(cu);}
+     for(int round=0;round<2;round++){
+      saved=PM.Read<Plan>(PM.Record(j.Id));
+      PM.VerifyWindows(saved,log,second,abrupt);PM.Save(saved);
+      Assert(saved.Live.Total==3&&saved.Live.Ok==(evidence==1?2:1)&&saved.Live.Uncertain==(evidence==1?0:1)&&
+       saved.Live.Remaining==0&&saved.Live.Excluded==1&&saved.Windows06.Items[0].Reason=="Non più offerto"&&
+       saved.Windows06.Items[1].State==(evidence==1?WindowsState.Installed:WindowsState.Uncertain),
+       scenario+" • 3 selezioni, 3 esiti, lettura "+(round+1));
+     }
+     Reject(()=>PM.InstallWindows(saved,log,second),scenario+" • sessione già eseguita");
+     Assert(second.Downloads+second.Installs==0&&machine.Installs==1,scenario+" • nessun secondo avvio");
+     saved.Live.Checked=true;
+     if(evidence!=1)Assert(PM.CompletionState(saved,log,"Completata")==Outcome.Incomplete&&saved.Live.Overall<100,
+      scenario+" • nessun successo completo senza conferma");
+    }
+   }
+   var past=WindowsPlan();
+   string legacy="{\"Id\":\""+past.Id+"\",\"State\":\"Completata\",\"Updates\":[{\"Key\":\"storico/1\",\"Name\":\"Storico alpha.2\"}],\"Live\":{\"Ok\":1,\"Total\":1,\"Checked\":true}}";
+   PM.Put(PM.Record(past.Id),legacy);
+   past=PM.Read<Plan>(PM.Record(past.Id));
+   PM.VerifyWindows(past,new Log(PM.Folder(past.Id)),new SimWindows(),true);
+   Assert(past.Live.Ok==1&&past.Windows06==null&&File.ReadAllText(PM.Record(past.Id))==legacy,
+    "W5 • storico alpha.2 conservato senza ricostruire risultati assenti");
+  }
+  static void WindowsCallbacks(){
+   var d=new SimOffer(1,"2267602","Microsoft Defender Antivirus");
+   var cu=new SimOffer(2,"5143582","Windows Server 2019");
+   var j=WindowsPlan(d,cu);var agent=new SimWindows{Offers={cu},LocalCode=3};
+   int pulses=0;
+   agent.OnPoll=()=>{
+    var state=PM.Read<Pulse05>(PM.StateFile(j,"Avanzamento.json"));
+    Assert(state.Detail.Contains("1 di 1")&&state.Detail.Contains("KB5143582")&&state.Percent==43&&state.Overall==33,
+     "W1 • callback "+state.Phase+" solo sul cumulativo, 43% WUA e 33% piano");
+    pulses++;
+   };
+   var log=new Log(PM.Folder(j.Id));PM.InstallWindows(j,log,agent);
+   Assert(pulses==2&&j.Live.Uncertain==1&&j.Live.Ok==1&&PM.WindowsSummary(j).Contains("WUA 3"),
+    "W2 • inventario locale incompleto lascia Defender da verificare");
+   Assert(PM.ReadOutcome(j).Counts.Contains("1 da verificare"),"W1 • contatori disponibili anche nella riga cronologia");
+  }
   public static void WindowsTests(){
    var defender=new SimOffer(1,"2267602","Microsoft Defender Antivirus");
    var cu=new SimOffer(2,"5143582","Windows Server 2019");
@@ -155,7 +223,7 @@ namespace Ramdac {
       PM.ReadOutcome(saved).Events.Any(x=>x.Message==label),"W1 • "+saved.Updates[item.Position].KB+" in riepilogo, cronologia, log e HTML");
     }
    }
-   WindowsEvidence();WindowsProtection();WindowsGuards();
+   WindowsEvidence();WindowsProtection();WindowsGuards();WindowsRecovery();WindowsCallbacks();
   }
  }
 }

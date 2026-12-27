@@ -21,6 +21,10 @@ Preservare installazione offline, profili, backup Acronis, stato Hyper-V e domin
 
 ## Da fare · Windows Update e pianificazione
 
+- [ ] **WU-03 · Defender, distinguere successo WUA e conferma locale.** Nella alpha.3 su Server 2022 WUA ha restituito 2 e HRESULT 0 per KB2267602 versione 1.467.199.0. Dopo 13 secondi Recovery03.cs non ha trovato la stessa identità e revisione fra gli installati. Il motivo della mancata corrispondenza resta ignoto.
+
+  Conservare separatamente il risultato dell'installer e lo stato verificato. Per le firme Defender confrontare numericamente la versione obiettivo con AntivirusSignatureVersion e mostrare data e fonte. Provare versione uguale, successiva, inferiore, dato ritardato e fonte indisponibile. Una versione successiva conferma la copertura attuale, non l'autore della modifica. Nessun rilancio automatico. Preservare R3-01 e la coerenza di log, contatori, cronologia e HTML.
+
 - [ ] **WU-02 · Cumulativo Windows Server classificato come «Prodotto da verificare» nella alpha.3.** KB5143584 compare con titolo parziale «2026-12 Cumulative Update for Microsoft server operating system version 21H2 for x64…». In Windows.cs, Classification riconosce «Windows Server» ma non questa denominazione. Scan rende la voce non selezionabile. Il problema precede la pianificazione.
 
   Verificare identità e metadati di prodotto WUA insieme al titolo, mantenendo i controlli di ammissibilità. Evitare eccezioni per singola KB. Provare il titolo inglese osservato, il titolo Windows Server già riconosciuto, Defender, anteprime e prodotti ambigui. Per un cumulativo confermato e ammissibile consentire la selezione. Se le evidenze non bastano mostrare il motivo preciso. Ripetere la verifica prima dell'esecuzione.

@@ -154,10 +154,11 @@ public static partial class PM {
   Check(rc==0&&cert!=IntPtr.Zero,"Impossibile leggere il firmatario MSI.");
   try{return new X509Certificate2(cert);}finally{CertFreeCertificateContext(cert);}
  }
- static string Auth(string path,string id){
+ static string Auth(string path,string id,bool offline){
   var f=new FileSpec{Size=(uint)Marshal.SizeOf(typeof(FileSpec)),Path=path};
   var ptr=Marshal.AllocHGlobal((int)f.Size);
-  var d=new Data{Size=(uint)Marshal.SizeOf(typeof(Data)),UI=2,Revocation=1,Choice=1,File=ptr,Action=1,Flags=0x80};
+  // WTD_CACHE_ONLY_URL_RETRIEVAL mantiene il controllo revoche senza interrogare la rete.
+  var d=new Data{Size=(uint)Marshal.SizeOf(typeof(Data)),UI=2,Revocation=1,Choice=1,File=ptr,Action=1,Flags=offline?0x1080u:0x80u};
   Guid g=new Guid("00AAC56B-CD44-11D0-8CC2-00C04FC295EE");
   Marshal.StructureToPtr(f,ptr,false);
   try{
@@ -175,8 +176,12 @@ public static partial class PM {
    ExtraNames(names);Check(names[id].Contains(name,StringComparer.OrdinalIgnoreCase),"Firmatario inatteso: "+name);return "Firma valida • "+name;
   }finally{d.Action=2;WinVerifyTrust(new IntPtr(-1),ref g,ref d);Marshal.DestroyStructure(ptr,typeof(FileSpec));Marshal.FreeHGlobal(ptr);}
  }
- public static string VerifyFile(Package p,string path){
-  Validate(p);Plain(path);Check(Hash(path)==p.Hash,"SHA-256 errato: "+p.FileName+". Non eseguire il file.");return Auth(path,p.Id);
+ public static string VerifyFile(Package p,string path,bool offline=false){
+  Validate(p);Plain(path);
+  using(File.OpenRead(path)){
+   Check(Hash(path)==p.Hash,"SHA-256 errato: "+p.FileName+". Non eseguire il file.");
+   return Auth(path,p.Id,offline||OfflineApps||Testing);
+  }
  }
  public static string Cached(Package p){Validate(p);return Path.Combine(Repo,p.FileName);}
  public static List<Package> LocalPackages(){

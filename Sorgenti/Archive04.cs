@@ -15,7 +15,9 @@ public partial class Dashboard {
   fullRepo.Text="Mostra tutti i prodotti";
   b.Controls.Add(fullRepo);b.Controls.Add(offline);b.Controls.Add(amount);
   fullRepo.CheckedChanged+=(s,e)=>{if(ready)DrawRepo();};
-  offline.CheckedChanged+=(s,e)=>{if(!offline.Checked)archiveGuide06=false;PM.OfflineApps=offline.Checked;UpdateNetwork();
+  offline.CheckedChanged+=(s,e)=>{
+   if(offline.Checked&&ready&&!archiveGuide06&&!AllowReset06(false,true)){offline.Checked=false;return;}
+   if(!offline.Checked)archiveGuide06=false;PM.OfflineApps=offline.Checked;UpdateNetwork();
    if(ready&&offline.Checked){offers.Clear();ResetFind();RenderApps();Write("Modalità locale attiva. In Applicazioni scegli Cerca in archivio.");}};
   ButtonFor(b,"Seleziona compatibili",PickCompatible);
   ButtonFor(b,"Scarica selezionati",()=>StartDownload(false));
@@ -51,7 +53,7 @@ public partial class Dashboard {
    var copies=portable.Where(p=>PM.Product(p.Id)==name).ToList();
    var versions=copies.OrderByDescending(x=>PM.Ver(x.Version)).Select(p=>p.Version).Distinct().ToList();
    int count=local.Count(x=>PM.Product(x.Id)==name);
-   string state=compatible.Count==0?"Per altri server":copies.Any(p=>inventory.Any(a=>PM.Compatible(a,p)))?"Variante presente":"Da preparare";
+   string state=compatible.Count==0?"Per altri server":copies.Any(p=>inventory.Any(a=>PM.Compatible(a,p)))?"In indice • da verificare":"Da preparare";
    Row(repo,name,name,versions.FirstOrDefault()??"—",copies.Count.ToString(),count.ToString(),state);
   }
   amount.Text=archiveProblem!=""?"Indice da verificare • Importa archivio":repo.Items.Count==0?"Nessun profilo visibile • attiva Mostra tutti i prodotti":portable.Count+" pacchetti portatili • "+local.Count+" nella cache del server";
@@ -65,57 +67,88 @@ public partial class Dashboard {
   });
   Confirm(name+" • Dettagli tecnici",String.Join("\r\n\r\n",lines)+"\r\n\r\nArchivio portatile   "+PM.Portable+"\r\nCache del server   "+PM.Repo,"");
  }
+ internal static Layout06 DownloadWindow(Font font,List<App> variants,string space,out ListView grid){
+  var dialog=new Layout06{Size=new Size(810,490),Text="Archivio • Varianti da preparare",StartPosition=FormStartPosition.CenterParent,Font=font};
+  var list=Grid(true,"Prodotto:310","Architettura:140","Lingua:115","Formato:125");
+  grid=list;list.AccessibleName="Varianti da scaricare";
+  foreach(var a in variants)Row(list,a,a.Name,a.Arch,a.Lang==""?"—":a.Lang,a.Kind.ToUpperInvariant()).Checked=true;
+  var bar=Bar();bar.Dock=DockStyle.Bottom;
+  dialog.CancelButton=ButtonFor(bar,"Annulla",dialog.Close);
+  ButtonFor(bar,"Deseleziona tutte",()=>{foreach(ListViewItem row in list.Items)row.Checked=false;});
+  ButtonFor(bar,"Scarica senza installare",()=>{
+   PM.Check(list.CheckedItems.Count>0,"Scegli almeno una variante.");
+   dialog.DialogResult=DialogResult.OK;
+  });
+  dialog.Controls.Add(list);
+  dialog.Controls.Add(new TextBox{Dock=DockStyle.Top,Height=font.Height*4+10,ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,
+   Text="Verifico i pacchetti e riutilizzo le copie integre. Alcune varianti potrebbero non essere disponibili.\r\n"+space,AccessibleName="Destinazione e disponibilità"});
+  dialog.Controls.Add(bar);
+  return dialog;
+ }
  void StartDownload(bool refresh){
   Require();PM.Check(!offline.Checked,"Disattiva Solo archivio locale per scaricare.");
   var products=refresh?portable.Select(p=>PM.Product(p.Id)).Distinct().ToList():repo.CheckedItems.Cast<ListViewItem>().Select(x=>(string)x.Tag).ToList();
   bool every=fullRepo.Checked||refresh;
   var rows=products.SelectMany(x=>PM.Variants(x)).Where(x=>every||CompatibleRow(inventory,x)).ToList();
   PM.Check(rows.Count>0,"Nessun prodotto da scaricare. Seleziona un prodotto o mostra tutti i prodotti.");
-  if(!Ask((every?"Tutte le varianti supportate":"Solo varianti per questo server")+" • "+rows.Count+" verifiche.\r\nScarico solo i file mancanti. Alcuni produttori potrebbero non offrire tutte le varianti. Continuare?"))return;
+  ListView grid;
+  using(var dialog=DownloadWindow(Font,rows,PM.SpaceSummary(PM.Portable),out grid)){
+   if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+   rows=grid.CheckedItems.Cast<ListViewItem>().Select(row=>(App)row.Tag).ToList();
+  }
   int ok=0,skip=0;
   RunJob(()=>{
    using(PM.Lock()){
     PM.Free();PM.BeginSearch();var list=PM.PortableList();var cache=PM.LocalPackages();
+    var catalog=PM.CatalogSearch(false,Write);
+    PM.SafeFolder(PM.Portable,true);
     var failed=new HashSet<string>();
     foreach(var a in Track05(rows,x=>"Archivio • "+x.Code)){
      if(failed.Contains(a.Id))continue;
      try{
       string version;
-      try{version=PM.Latest(a.Id);}catch{failed.Add(a.Id);throw;}
+      try{
+       var item=catalog.Find(a.Id);PM.Check(item.Usable,item.Description);version=item.Version;Write(a.Id+" • "+item.Description);
+      }catch{failed.Add(a.Id);throw;}
       Func<Package,bool> same=p=>p.Code==a.Code&&p.Type==a.Kind&&p.Version==version;
+      var matches=list.Concat(cache).Where(same).ToList();
+      PM.Check(matches.Select(p=>p.Hash).Distinct().Count()<=1,"Più impronte per la stessa variante. Verifica le copie prima del riuso.");
       var existing=list.FirstOrDefault(same);
-      if(existing!=null&&File.Exists(PM.SourcePath(existing))){PM.VerifyFile(existing,PM.SourcePath(existing));skip++;continue;}
+      if(existing!=null&&File.Exists(PM.SourcePath(existing))){
+       try{PM.VerifyFile(existing,PM.SourcePath(existing));skip++;continue;}
+       catch(Exception e){Write(existing.FileName+" • "+PM.Err(e)+" • Cerco una copia integra.");}
+      }
       var local=cache.FirstOrDefault(same);
       var selected=existing??local??PM.Lookup(a.Id,a.Arch,a.Lang,version,a.Kind);
-      PM.AddCopy(selected,list,local==null?null:PM.Cached(local),Live(null));ok++;
+      PM.StageArchiveCopy(selected,list,local==null?null:PM.Cached(local),Live(null));ok++;
      }catch(Exception e){Write(a.Code+" "+a.Kind+" • "+PM.Err(e));}
     }
+    if(ok>0)PM.CommitCopies(list,Live(null));
    }
-  },()=>{FillRepo();RenderCatalog();Info("Aggiunte  "+ok+"   •   Già presenti e verificate  "+skip+"   •   Da controllare  "+(rows.Count-ok-skip)+"\r\nConsulta Registro per i dettagli. Ripeti per completare i pacchetti mancanti.\r\n"+PM.QuotaText());});
+  },()=>{FillRepo();RenderCatalog();Info("Aggiunte o ripristinate  "+ok+"   •   Già presenti e verificate  "+skip+"   •   Da controllare  "+(rows.Count-ok-skip)+"\r\nConsulta Registro per i dettagli. Ripeti per completare i pacchetti mancanti.\r\n"+PM.QuotaText());});
  }
  void VerifyArchive(){
   Require();int n=0,total=0;string hash="";
   RunJob(()=>{using(PM.Lock()){
-   var files=PM.PortableList();total=files.Count;PM.Check(total>0,"Archivio portatile vuoto.");hash=PM.IndexHash();
-   foreach(var p in Track05(files,x=>"Verifica • "+x.FileName))try{Write(p.FileName+" • "+PM.VerifyFile(p,PM.SourcePath(p)));n++;}catch(Exception x){Write(p.FileName+" • "+PM.Err(x));}
+   var files=PM.PortableList(out hash);total=files.Count;PM.Check(total>0,"Archivio portatile vuoto.");
+   foreach(var p in Track05(files,x=>"Verifica • "+x.FileName))try{Write(p.FileName+" • "+PM.VerifyFile(p,PM.SourcePath(p),true));n++;}catch(Exception x){Write(p.FileName+" • "+PM.Err(x));}
+   PM.Check(PM.IndexHash()==hash,"Indice modificato durante la verifica. Ripeti il controllo.");
   }},()=>Confirm("Verifica archivio",n+" pacchetti validi su "+total+". Vedi Registro."+(n==total?"\r\n\r\nConserva separatamente l’impronta SHA-256 di Indice.json\r\n"+hash:"\r\nNon trasferire le copie con errori."),""));
  }
  void Export(){
   Require();var dialog=new FolderBrowserDialog{Description="Destinazione della copia portatile. Sono esclusi report, configurazione e dati dei clienti."};
   if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   bool cache=PM.LocalPackages().Any(x=>!PM.LocalVendor(x.Id))&&Ask("Includere nella copia anche gli installer pubblici della cache protetta di questo server, comprese le versioni precedenti? Verifica licenze e destinazione prima di trasferire i pacchetti.");
-  string dest=Path.Combine(dialog.SelectedPath,"RAMDAC-"+PM.NewId()),sha="";
+  string dest=Path.Combine(dialog.SelectedPath,"RAMDAC-"+PM.NewId());
+  ArchiveResult result=null;
   RunJob(()=>{using(PM.Lock()){
-   PM.Free();var list=PM.PortableList();string dir=Path.Combine(dest,"Archivio");PM.SafeFolder(dir,true);
-   var local=cache?PM.LocalPackages().Where(x=>!PM.LocalVendor(x.Id)&&!list.Any(y=>y.FileName==x.FileName)).ToList():new List<Package>();
-   list.AddRange(local);
-   foreach(var p in Track05(list,x=>"Esportazione • "+x.FileName)){
-    string origin=local.Contains(p)?PM.Cached(p):PM.SourcePath(p);
-    string target=Path.Combine(dir,p.FileName);PM.Plain(origin);File.Copy(origin,target);PM.VerifyFile(p,target);
-   }
-   ExportPublic(Path.Combine(dest,"Catalogo"));
-   string index=Path.Combine(dir,"Indice.json");PM.Put(index,PM.Json(list));sha=PM.Hash(index);
-  }},()=>Confirm("Esportazione completata",dest+"\r\n\r\nSul secondo server scegli Importa archivio e apri Archivio\\Indice.json. Comunica separatamente questa impronta SHA-256\r\n"+sha+"\r\n\r\nIl catalogo pubblico è separato. Non autorizza installazioni.",""));
+   var local=cache?PM.LocalPackages():new List<Package>();
+   result=PM.ExportArchive(Path.Combine(dest,"Archivio"),local,Live(null),name=>Write("Esportazione • "+name));
+   try{ExportPublic(Path.Combine(dest,"Catalogo"));}
+   catch(Exception e){result.Exclude("Catalogo pubblico non esportato • "+PM.Err(e),Live(null));}
+  }},()=>Confirm("Esito esportazione",dest+"\r\n"+result.Summary()+
+    (result.Hash==""?"\r\nNessun indice di pacchetti esportato.":"\r\nSul secondo server scegli Importa archivio e apri Archivio\\Indice.json. Comunica separatamente questa impronta SHA-256\r\n"+result.Hash)+
+    "\r\n\r\nIl catalogo pubblico è separato. Non autorizza installazioni.",""));
  }
  void Import(){
   Require();var select=new OpenFileDialog{Filter="Indice archivio|Indice.json",InitialDirectory=Directory.Exists(PM.Portable)?PM.Portable:PM.Home04};
@@ -129,30 +162,27 @@ public partial class Dashboard {
    f.Controls.Add(b);f.ShowDialog(this);
   }
   if(expected=="")return;
-  int count=0;
+  ArchiveResult result=null;
   RunJob(()=>{using(PM.Lock()){
-   PM.Free();var incoming=PM.Manifest(src,expected);string from=Path.GetDirectoryName(src);
-   bool same=String.Equals(src,PM.ListPath,StringComparison.OrdinalIgnoreCase);
-   var list=same?incoming:PM.PortableList();
-   foreach(var p in Track05(incoming,x=>"Verifica prima dell’importazione • "+x.FileName)){var file=Path.Combine(from,p.FileName);PM.VerifyFile(p,file);}
-   if(same){PM.Check(PM.IndexHash()==expected,"Indice cambiato durante la verifica.");PM.Put(Path.Combine(PM.Root,"Indice04.sha256"),expected);}
-   else foreach(var p in Track05(incoming,x=>"Importazione • "+x.FileName))PM.AddCopy(p,list,Path.Combine(from,p.FileName),Live(null));
-   count=incoming.Count;
-   if(!same&&Path.GetFileName(from).Equals("Archivio",StringComparison.OrdinalIgnoreCase)){
-    try{ImportPublic(Path.Combine(Path.GetDirectoryName(from),"Catalogo"));}catch(Exception e){Write("Catalogo pubblico non importato • "+PM.Err(e));}
+   result=PM.ImportArchive(src,expected,Live(null),name=>Write("Verifica e importazione • "+name));
+   string from=Path.GetDirectoryName(src);
+   if(!String.Equals(src,PM.ListPath,StringComparison.OrdinalIgnoreCase)&&Path.GetFileName(from).Equals("Archivio",StringComparison.OrdinalIgnoreCase)){
+    try{ImportPublic(Path.Combine(Path.GetDirectoryName(from),"Catalogo"));}
+    catch(Exception e){result.Exclude("Catalogo pubblico non importato • "+PM.Err(e),Live(null));}
    }
-  }},()=>{FillRepo();RenderCatalog();Info(count+" pacchetti verificati. Ora scegli Applicazioni → Cerca in archivio.");});
+  }},()=>{FillRepo();RenderCatalog();Info(result.Summary()+(result.Accepted==0?"\r\nIndice dei pacchetti invariato.":"\r\nOra scegli Applicazioni → Cerca in archivio."));});
  }
  void Space(){
-  Require();using(PM.Lock()){
-   PM.Free();var list=PM.PortableList();var old=PM.Obsolete(list,PM.Rules(),inventory).ToList();
-   long sum=list.Select(p=>new FileInfo(PM.SourcePath(p))).Where(x=>x.Exists).Sum(x=>x.Length);
-   string info="Archivio portatile   "+(sum/1048576.0).ToString("F1")+" MB\r\nConservo le due versioni più recenti per variante, le installate e le confermate su questo server. La cache protetta resta invariata.\r\n\r\n"+String.Join("\r\n",old.Select(p=>p.FileName));
-   if(!Confirm("Gestione spazio",info,old.Count>0?"Elimina le copie elencate":""))return;
-   if(!Ask("Eliminare "+old.Count+" copie obsolete soltanto dall’archivio portatile? Controlla se servono per altri server."))return;
-   foreach(var p in old){var file=PM.SourcePath(p);if(File.Exists(file)){PM.Plain(file);PM.VerifyFile(p,file);File.Delete(file);}list.Remove(p);PM.SavePortable(list);}
-   FillRepo();
+  Require();
+  List<Package> old;string hash;
+  using(PM.Lock()){
+   PM.Free();var list=PM.PortableList(out hash);old=PM.Obsolete(list,PM.Rules(),inventory).ToList();
   }
+  string info="Archivio portatile\r\n"+PM.SpaceSummary(PM.Portable)+"\r\n\r\nCache protetta\r\n"+PM.SpaceSummary(PM.Repo)+
+   "\r\n\r\nConservo le due versioni più recenti per variante, le installate e le confermate su questo server. La cache protetta resta invariata."+
+   (old.Count==0?"\r\nNessuna copia obsoleta.":"\r\nPrima di eliminare queste copie, controlla se servono per altri server.\r\n\r\n"+String.Join("\r\n",old.Select(p=>p.FileName)));
+  if(!Confirm("Gestione spazio",info,old.Count>0?"Elimina le "+old.Count+" copie elencate":"")||old.Count==0)return;
+  RunJob(()=>{using(PM.Lock())PM.CleanArchive(old,PM.Inventory(),hash);},()=>{FillRepo();Info("Pulizia completata. "+PM.SpaceSummary(PM.Portable));});
  }
 }
 }

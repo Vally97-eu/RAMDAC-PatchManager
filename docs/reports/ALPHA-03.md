@@ -9,3 +9,4 @@ Base locale `f7f9f84`, develop/0.6. Sorgenti invariati rispetto al manifest alph
 - `1dd9974` verifica Acronis. N1–N2, prova della navigazione incorporata su build di lavoro, 575 controlli superati dopo correzione del focus e dei metadati sintetici. Prossimo passo, griglia e confronti UI-04.
 - `a6c1c17` navigazione integrata. N3–N4, build della guida in copia con acquisizione, 600 verifiche superate. Rimossa una barra orizzontale residua al ridimensionamento. Prossimo passo, unione dei moduli.
 - `38c7caa` griglia e immagini. Catalogo `b34c626`, 58 nuove verifiche in copia isolata (595 con la base), tre collegamenti esterni sostituiti da funzioni bloccanti mai raggiunte. Prima build integrata prevista con l’archivio.
+- `07961dc` catalogo e `1166e5b` trasferimento portatile. 691 controlli integrati dopo l’unione di catalogo, guida e archivio. Prossimo passo, Windows Update e recupero.

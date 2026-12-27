@@ -1,16 +1,42 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Collections.Generic;
 namespace Ramdac {
 public static partial class PM {
+ const int MaxIndexBytes=4000000;
  public static string Home04 {get{return Testing?Root:Path.GetDirectoryName(Exe);}}
- public static string Portable {get{return Path.Combine(Home04,"Archivio");}}
+ static string PortableSetting {get{return Path.Combine(Root,"PercorsoArchivio06.txt");}}
+ static string DefaultPortable {get{return Path.Combine(Home04,"Archivio");}}
+ public static string Portable {get{
+  string path=File.Exists(PortableSetting)?File.ReadAllText(PortableSetting):"";
+  return path==""?DefaultPortable:path;
+ }}
  public static string CatalogDir {get{return Path.Combine(Home04,"Catalogo");}}
  public static string ListPath {get{return Path.Combine(Portable,"Indice.json");}}
- static string Pin {get{return Path.Combine(Root,"Indice04.sha256");}}
+ static string Pin {get{
+  string folder=Portable;
+  return Path.Combine(Root,folder.Equals(DefaultPortable,StringComparison.OrdinalIgnoreCase)?"Indice04.sha256":
+   "Indice06-"+Digest(folder.ToUpperInvariant()).Substring(0,32)+".sha256");
+ }}
+ static bool Overlap(string a,string b){
+  a=Path.GetFullPath(a).TrimEnd('\\')+"\\";
+  b=Path.GetFullPath(b).TrimEnd('\\')+"\\";
+  return a.StartsWith(b,StringComparison.OrdinalIgnoreCase)||b.StartsWith(a,StringComparison.OrdinalIgnoreCase);
+ }
+ public static void SelectPortable(string path){
+  using(Lock()){
+   Free();
+   if(path!=""){
+    path=Path.GetFullPath(path).TrimEnd('\\');
+    Check(path.Length>2&&!Overlap(path,Root)&&!Overlap(path,Repo)&&!Overlap(path,CatalogDir),
+     "Scegli una cartella dedicata, separata da area operativa, cache e catalogo.");
+    SafeFolder(path,true);
+   }
+   Put(PortableSetting,path);
+  }
+ }
  public static void SafeFolder(string path,bool create){
   var d=new DirectoryInfo(Path.GetFullPath(path));
   Check(d.Root.FullName.Length==3&&new DriveInfo(d.Root.Name).DriveType==DriveType.Fixed,"Usa una cartella su disco locale fisso.");
@@ -19,61 +45,90 @@ public static partial class PM {
   Plain(path);
  }
  public static string IndexHash(){if(!File.Exists(ListPath))return "";SafeFolder(Portable,false);Plain(ListPath);return Hash(ListPath);}
- public static bool Pinned(string sha){return sha==""||File.Exists(Pin)&&File.ReadAllText(Pin)==sha;}
- public static List<Package> Manifest(string path,string expected){
+ public static bool Pinned(string sha){return sha==""||File.Exists(Pin)&&File.ReadAllLines(Pin).Contains(sha);}
+ public static List<Package> Manifest(string path,string expected,Action<string> excluded=null){
   SafeFolder(Path.GetDirectoryName(path),false);Plain(path);
-  Check(new FileInfo(path).Length<=4000000&&Regex.IsMatch(expected??"",@"\A[A-F0-9]{64}\z"),"Verifica l’impronta SHA-256 dell’indice.");
+  Check(new FileInfo(path).Length<=MaxIndexBytes&&Regex.IsMatch(expected??"",@"\A[A-F0-9]{64}\z"),"Verifica l’impronta SHA-256 dell’indice.");
   byte[] bytes=File.ReadAllBytes(path);
   using(var sha=System.Security.Cryptography.SHA256.Create())Check(BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-","")==expected,"Indice diverso dall’impronta ricevuta. Trasferisci di nuovo l’archivio.");
   var list=Parse<List<Package>>(Utf.GetString(bytes).TrimStart('\uFEFF'));
   Check(list!=null&&list.Count<=1000,"Indice troppo grande o incompleto.");
   var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-  foreach(var p in list){
-   Validate(p);Check(p.Url.Length<=2048&&names.Add(p.FileName),"Voce ripetuta o URL eccessivo.");
+  var valid=new List<Package>();
+  for(int i=0;i<list.Count;i++){
+   var p=list[i];
+   try{
+    Check(p!=null,"Voce incompleta.");Validate(p);
+    Check(!LocalVendor(p.Id)&&p.Url.Length<=2048,"Sorgente non trasferibile.");
+   }catch(Exception e){
+    if(excluded==null)throw;
+    excluded("Voce "+(i+1)+" dell’indice • "+Err(e));continue;
+   }
+   Check(names.Add(p.FileName),"Voce ripetuta nell’indice.");
+   valid.Add(p);
   }
-  return list;
+  return valid;
  }
  public static List<Package> PortableList(){
-  if(!File.Exists(ListPath))return new List<Package>();
-  var hash=IndexHash();Check(Pinned(hash),"Archivio trasferito o cambiato. In Archivio scegli Importa archivio e verifica Indice.json con l’impronta originale.");
+  string hash;
+  return PortableList(out hash);
+ }
+ public static List<Package> PortableList(out string hash){
+  hash=IndexHash();
+  if(hash=="")return new List<Package>();
+  Check(Pinned(hash),"Archivio trasferito o cambiato. In Archivio scegli Importa archivio e verifica Indice.json con l’impronta originale.");
   return Manifest(ListPath,hash);
  }
  public static string SourcePath(Package p){Validate(p);return Path.Combine(Portable,p.FileName);}
- public static void SavePortable(List<Package> list){
+ public static void SavePortable(List<Package> list,Action<bool> checkpoint=null){
   SafeFolder(Portable,true);
-  Check(list.Count<=1000,"Troppe copie. Usa Gestisci spazio.");
-  var json=Json(list);Check(Utf.GetByteCount(json)<=4000000,"Indice troppo grande.");
-  if(File.Exists(ListPath)){Plain(ListPath);Check(Pinned(IndexHash()),"Indice cambiato durante il lavoro. Verifica la cartella.");}
-  Put(ListPath,json);Put(Pin,Digest(json));
+  PublishArchive(Portable,list,true,checkpoint);
+ }
+ internal static string PublishArchive(string folder,List<Package> list,bool local,Action<bool> checkpoint=null,string external=null){
+  var current=Path.Combine(folder,"Indice.json");
+  Check(local||!File.Exists(current),"Esporta in una destinazione nuova.");
+  var before=local?IndexHash():"";
+  Check(external==null?Pinned(before):before==external,"Indice cambiato durante il lavoro. Verifica la cartella.");
+  string json=Json(list),after=Digest(json);
+  Check(list.Count<=1000&&Utf.GetByteCount(json)<=MaxIndexBytes,"Indice troppo grande. Usa Gestisci spazio.");
+  var opened=new List<FileStream>();
+  string temp=Path.Combine(folder,Guid.NewGuid().ToString("N")+".tmp");
+  try{
+   using(var output=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+    var bytes=Utf.GetBytes(json);output.Write(bytes,0,bytes.Length);output.Flush(true);
+   }
+   foreach(var p in Manifest(temp,after)){
+    string file=Path.Combine(folder,p.FileName);Plain(file);
+    opened.Add(File.OpenRead(file));
+    VerifyFile(p,file,true);
+   }
+   // I nomi includono l’impronta. I file precedenti restano al loro posto.
+   // L’unico punto di attivazione è lo scambio dell’indice sullo stesso volume.
+   if(local){
+    Check(before==IndexHash(),"Indice cambiato durante la preparazione. Ripeti la verifica.");
+    Put(Pin,before==""?after:before+"\n"+after);
+   }
+   if(checkpoint!=null)checkpoint(false);
+   if(before=="")File.Move(temp,current);else File.Replace(temp,current,null);
+   if(checkpoint!=null)checkpoint(true);
+   Check(Hash(current)==after,"Indice diverso dopo l’attivazione. Controlla la cartella.");
+   if(local)Put(Pin,after);
+   return after;
+  }finally{
+   foreach(var stream in opened)stream.Dispose();
+   if(File.Exists(temp))File.Delete(temp);
+  }
  }
  public static void AddCopy(Package p,List<Package> list,string source,Log log){
   Validate(p);SafeFolder(Portable,true);
-  string dest=SourcePath(p);
-  var known=list.FirstOrDefault(x=>x.FileName==p.FileName);
-  if(known!=null)Check(known.Hash==p.Hash,"Impronte in conflitto.");
-  if(File.Exists(dest))VerifyFile(p,dest);
-  else{
-   var d=new DriveInfo(Path.GetPathRoot(dest));
-   long free=d.AvailableFreeSpace-(d.Name.Equals(Path.GetPathRoot(Environment.SystemDirectory),StringComparison.OrdinalIgnoreCase)?Math.Max(10,Prefs().ReserveGB):1)*GiB;
-   long max=Math.Min(1200L*1048576,free);Check(max>1048576,"Spazio insufficiente per l’archivio portatile. Verifica lo spazio vicino al programma.");
-   string tmp=Path.Combine(Portable,Guid.NewGuid().ToString("N")+"."+p.Type);
-   try{
-    if(source==null){
-     Check(!LocalVendor(p.Id),"Usa il pacchetto del produttore.");
-     using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))Fetch(p.Id,p.Url,f,max);
-    }else{
-     Plain(source);Check(new FileInfo(source).Length<=max,"Spazio insufficiente o installer oltre il limite.");File.Copy(source,tmp);
-    }
-    string sign=VerifyFile(p,tmp);log.Info("Software",p.FileName+" • "+sign+" • SHA256 "+p.Hash);
-    File.Move(tmp,dest);
-   }finally{if(File.Exists(tmp))File.Delete(tmp);}
-  }
-  if(known==null){list.Add(p);SavePortable(list);}
+  var candidate=list.ToList();
+  StageArchiveCopy(p,candidate,source,log);
+  if(candidate.Count==list.Count)return;
+  CommitCopies(candidate,log);
+  list.Clear();list.AddRange(candidate);
  }
  public static string StageLocal(Package p,Log log){
-  if(File.Exists(Cached(p)))return Prepare(p,log,Cached(p));
-  Check(PortableList().Any(x=>x.FileName==p.FileName&&x.Hash==p.Hash),"Pacchetto assente o indice cambiato. Ripeti la ricerca locale.");
-  return Prepare(p,log,SourcePath(p));
+  return Prepare(p,log,VerifiedLocal(p));
  }
  public static Package MatchLocal(App a,IEnumerable<Package> all,string version){
   var candidates=all.Where(x=>Compatible(a,x)&&(version==""||Ver(x.Version)==Ver(version))).OrderByDescending(x=>Ver(x.Version)).ToList();

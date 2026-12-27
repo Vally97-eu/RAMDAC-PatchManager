@@ -23,7 +23,9 @@ public static partial class Tests {
   Reject(()=>PM.MatchLocal(a,files.Concat(new[]{conflict}),""),"Blocca due hash per una versione");
   var policies=new Dictionary<string,Policy>();policies.Add(a.Code,new Policy{Good="148.0"});
   Assert(PM.Obsolete(files,policies,new List<App>{a}).Single().Version=="111.0","Preserva ultime due, installata e confermata");
-  PM.SavePortable(files);string hash=PM.IndexHash();
+  // Indice storico 0.4 senza installer. La pubblicazione corrente richiede file verificati.
+  Directory.CreateDirectory(PM.Portable);PM.Put(PM.ListPath,PM.Json(files));string hash=PM.IndexHash();
+  PM.Put(Path.Combine(PM.Root,"Indice04.sha256"),hash);
   Assert(PM.PortableList().Count==files.Count,"Indice persistente accanto all’eseguibile simulato");
   Reject(()=>PM.Manifest(PM.ListPath,new string('B',64)),"Importazione con impronta errata respinta");
   File.AppendAllText(PM.ListPath," ");

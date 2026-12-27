@@ -1,4 +1,4 @@
-﻿RAMDAC   /   SERVER PATCH MANAGER                              0.6.0-alpha.2
+﻿Ramdac Patch Manager (RPM) · 0.6.0-alpha.3
 
 SOLO LABORATORIO. Non avviare con doppio clic.
 Prova guidata senza elevazione nella cartella estratta:
@@ -68,15 +68,15 @@ Altri profili utente non vengono scanditi. Le firme possono richiedere
 verifiche di rete. Windows Update e Acronis hanno canali separati.
 Controlla Dettagli tecnici e Piano → Anteprima piano. Fermati qui nella
 prima prova. L’installazione richiede la conferma finale.
-La riserva minima di sistema rimane 10 GB. Scegli disco cambia solo la
-cache protetta. Gli installer portatili occupano spazio accanto all’EXE.
+La riserva minima di sistema rimane 10 GB. Scegli disco distingue la cache protetta
+dalla cartella portatile, inizialmente accanto all’EXE.
 Usa Gestisci spazio per controllare le copie prima di eliminarle.
 
 Prima prova senza installare nulla
 Avvia RAMDAC-PatchManager.exe come amministratore su una VM Windows Server
 2019 o 2022 x64 con desktop e .NET Framework 4.5+ (preferibilmente 4.8).
 Il programma predispone le cartelle e legge lo stato del sistema. Le nove
-schede si raggiungono da Sezioni. Disattiva Solo pulsanti per leggere le
+sezioni si aprono nella guida. Disattiva Solo pulsanti per leggere le
 istruzioni accanto ai comandi. Ctrl+D mostra i dettagli della riga.
 
 In Server consulta Informazioni server e Verifica riavvio. Genera report

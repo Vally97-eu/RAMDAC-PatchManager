@@ -101,6 +101,7 @@ public partial class Dashboard {
  internal void TestGuide06(Action<bool,string> check){
   PM.Check(PM.Testing&&demo06,"Solo anteprima sintetica.");
   testWindow06=true;ShowInTaskbar=false;Opacity=0;Show();
+  check(Text.StartsWith("Ramdac Patch Manager "+Release.Name)&&Text.Contains("SIMULAZIONE"),"R1 titolo di anteprima e versione");
   Action<string> click=id=>{
    var button=(content06.Controls[id]??foot06.Controls[id]) as Button;
    PM.Check(button!=null&&button.CanSelect,"Comando mancante o disabilitato "+id);
@@ -168,6 +169,9 @@ public partial class Dashboard {
   size(800,460);size(1024,628);
   next();size(800,460);size(1024,628);next();size(800,460);size(1024,628);
   check(checkedSummary06.Contains("RDP")&&checkedSummary06.Contains("Editor")&&submissions06==0,"U08 riepilogo prima del consenso");
+  var chosen=picked.Single();
+  AfterReview06(false,new System.Collections.Generic.List<App>());
+  check(picked.Contains(chosen)&&offers.ContainsKey(chosen.Code),"N2 chiusura senza salvataggio conserva spunta e offerta");
   var approve=foot06.Controls["approve"];
   approve.Focus();OpenSection06("plan");ReturnGuide06();
   check(draft06.Step==6&&approve.Focused&&approve==foot06.Controls["approve"],"N2 consultazione conserva conferma e focus");

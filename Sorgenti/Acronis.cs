@@ -17,11 +17,22 @@ public class AContext{public string id{get;set;}public string name{get;set;}publ
 public class APolicy{public string type{get;set;}public string last_run{get;set;}public string last_success_run{get;set;}public string next_run{get;set;}}
 public class AStatus{public string status{get;set;}}
 public static partial class PM {
+ internal const long BackupLifetime=30*TimeSpan.TicksPerMinute;
+ internal static void CheckPlannedBackup(Plan j,bool scheduled,long utc){
+  CheckBackupAt(j,utc);
+  if(scheduled)CheckBackupAt(j,j.Start);
+ }
+ internal static void CheckAuthorization(Plan j,bool scheduled,long utc,Log log){
+  try{CheckPlannedBackup(j,scheduled,utc);}
+  catch(InvalidOperationException e){
+   j.State="Non autorizzata";Save(j);log.Error("Controlli",e);TryReport(j,log);throw;
+  }
+ }
  public static void CheckBackupAt(Plan j,long utc){
   if(String.IsNullOrEmpty(j.BackupNote)&&!j.BackupBlocked&&j.BackupCheckedUtc==0&&j.BackupExpiresUtc==0)return;
   Check(!j.BackupBlocked&&j.BackupCheckedUtc>0&&utc>=j.BackupCheckedUtc,
    "Controllo Acronis negativo, incompleto o con data futura. Aggiorna la verifica.");
-  Check(utc-j.BackupCheckedUtc<30*Minute&&utc<j.BackupExpiresUtc,
+  Check(utc-j.BackupCheckedUtc<BackupLifetime&&utc<j.BackupExpiresUtc,
    "Verifica Acronis scaduta o non valida all’orario previsto. Ripeti il controllo prima di procedere.");
  }
 }
@@ -30,7 +41,7 @@ public class Backup {
  public void Attach(Plan plan){
   plan.BackupNote=CheckTime.ToLocalTime()+" • "+Note;
   plan.BackupCheckedUtc=CheckTime.Ticks;
-  plan.BackupExpiresUtc=Math.Min(ValidUntil,CheckTime.Ticks+30*PM.Minute);
+  plan.BackupExpiresUtc=Math.Min(ValidUntil,CheckTime.Ticks+PM.BackupLifetime);
   plan.BackupBlocked=Stop;
  }
  public bool Stop;public string Note="";

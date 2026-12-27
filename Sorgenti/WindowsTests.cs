@@ -112,11 +112,42 @@ namespace Ramdac {
     Assert(agent.Downloads+agent.Installs==0&&j.Live.Excluded==1&&j.Live.Ok==(mixed?1:0)&&
      PM.RestartRequested(j,true)==mixed,"W3 • nessuna offerta residua, riavvio solo per lavoro svolto • app "+mixed);
    }
+   foreach(bool reboot in new[]{false,true}){
+    var j=WindowsPlan(d);j.Apps.Add(new Choice());j.Live.Total=2;
+    var agent=new SimWindows();int calls=0;
+    PM.ApplyApproved(j,new Log(PM.Folder(j.Id)),agent,(plan,log)=>{
+     calls++;plan.Live.Ok++;plan.Changed.Add(new App{Name="Simulazione"});
+     plan.Need=plan.InstallerRestart05=reboot;
+    });
+    PM.CompleteChecks(j);
+    Assert(calls==1&&agent.Downloads+agent.Installs==0&&j.Live.Ok==1&&
+     (reboot?j.Live.NotRun:j.Live.Excluded)==1&&PM.RestartRequested(j,false)==reboot,
+     "W3 • applicazione eseguita una volta, fase Windows e riavvio coerenti • "+reboot);
+   }
+   var pending=WindowsPlan(cu);pending.Need=true;pending.Live.Ok=1;
+   PM.CompleteChecks(pending);
+   Assert(!pending.Live.Checked&&pending.Live.Overall<100,"W5 • riavvio manuale o ulteriore riavvio ancora necessario");
    var tick=new DateTime(2026,1,1,1,0,0,DateTimeKind.Utc);
    foreach(bool scheduled in new[]{false,true}){
     var j=WindowsPlan(d,cu);j.Deferred=scheduled;
     new Backup{CheckTime=tick,Note="prova"}.Attach(j);PM.CheckBackupAt(j,tick.AddMinutes(29).Ticks);
+    j.Start=tick.AddMinutes(2).Ticks;
+    PM.CheckPlannedBackup(j,scheduled,tick.Ticks);
+    PM.Save(j);var restored=PM.Read<Plan>(PM.Record(j.Id));
+    int calls=0;
     var agent=new SimWindows{Offers={cu},Utc=tick.AddMinutes(30).Ticks};
+    var log=new Log(PM.Folder(j.Id));
+    Reject(()=>PM.ApplyApproved(restored,log,agent,(plan,l)=>calls++),"W6 • avvio scaduto dopo riapertura • "+scheduled);
+    Assert(calls+agent.Installs+agent.Downloads==0,"W6 • nessun installer avviato • "+scheduled);
+    Reject(()=>PM.CheckAuthorization(restored,scheduled,agent.Utc,log),"W6 • conferma scaduta • "+scheduled);
+    Assert(PM.Read<Plan>(PM.Record(j.Id)).State=="Non autorizzata"&&File.Exists(PM.StateFile(j,"Report.html")),
+     "W6 • blocco persistito e report rileggibile • "+scheduled);
+    restored.Start=agent.Utc;
+    Reject(()=>PM.CheckPlannedBackup(restored,true,tick.Ticks),"W6 • coda oltre la scadenza respinta prima della registrazione");
+    bool blocked=false;
+    try{PM.Ready05(restored,new HostInfo(),log,agent.Utc);}
+    catch(InvalidOperationException e){blocked=e.Message.Contains("Acronis");}
+    Assert(blocked,"W6 • scadenza prima di un nuovo riavvio");
     Reject(()=>PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent),"W6 • scadenza Acronis con offerta assente, pianificato "+scheduled);
     Assert(j.Live.Excluded==1&&j.Live.NotRun==1&&agent.Downloads+agent.Installs==0&&!cu.EulaAccepted,
      "W6 • filtro non aggira il blocco prima della licenza");

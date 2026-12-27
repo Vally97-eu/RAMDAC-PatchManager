@@ -35,7 +35,8 @@ public static partial class PM {
   return result;
  }
  // Una ricerca propone esclusivamente aggiornamenti. L'eventuale spunta resta estranea al consenso.
- public static Package ApplicationOffer(App app,Policy policy,IEnumerable<Package> local,CatalogSession catalog){
+ public static Package ApplicationOffer(App app,Policy policy,IEnumerable<Package> local,CatalogSession catalog,out bool needsReview){
+  needsReview=false;
   Package package;string source;
   if(local!=null){
    package=MatchLocal(app,local,"");
@@ -53,10 +54,10 @@ public static partial class PM {
   }else{
    var note=catalog.Find(app.Id);
    source=note.Description;
-   if(!note.Usable){app.Status="Da verificare • "+note.Version+" • "+source;return null;}
+   if(!note.Usable){needsReview=true;app.Status="Da verificare • "+note.Version+" • "+source;return null;}
    if(Ver(note.Version)<=Ver(app.Version)){app.Status="Nessuna più recente • "+note.Version+" • "+source;return null;}
    try{package=Lookup(app.Id,app.Arch,AppLanguage(app),note.Version,Wanted(app));}
-   catch(Exception e){app.Status="Da verificare • "+note.Version+" • "+source+" • "+Err(e);return null;}
+   catch(Exception e){needsReview=true;app.Status="Da verificare • "+note.Version+" • "+source+" • "+Err(e);return null;}
   }
   var assessment=AssessApplication(app,package,false);
   app.Status=assessment.Reason+" • "+package.Version+" • "+source;

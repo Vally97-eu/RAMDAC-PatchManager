@@ -1,4 +1,4 @@
-﻿RAMDAC   /   PROTOCOLLO DI COLLAUDO                    0.6.0-alpha.2
+﻿Ramdac Patch Manager (RPM) · Collaudo · 0.6.0-alpha.3
 
 SOLO LABORATORIO. Non avviare con doppio clic.
 Prova guidata senza elevazione nella cartella estratta:
@@ -112,7 +112,7 @@ Controlla che il segreto non compaia nei log. Verifica manualmente tutte
 le destinazioni e le attività in esecuzione prima di autorizzare il piano.
 
 10 • Interfaccia e aggiornamento dalla 0.2
-Apri tutte le schede in una sessione RDP piccola e a DPI maggiorati. Controlla
+Apri tutte le sezioni in una sessione RDP piccola e a DPI maggiorati. Controlla
 spiegazioni, contrasto, Vista compatta e ritorno alla vista guidata, campi e
 scorrimento. Confronta Informazioni server con i dati noti della macchina.
 Prova il doppio clic sui valori lunghi. Verifica lettura dei report senza
@@ -179,3 +179,13 @@ Prepara invece un blocco di prova sulla condivisione isolata.
 Effettua revisione dei sorgenti e delle regole di rete, replica i test con
 la firma e i controlli aziendali, registra chi approva macchina, versione,
 finestra e recupero. Non disabilitare EDR o policy per superare una prova.
+
+Alpha.3 · Prove umane ancora necessarie
+Senza elevazione usa /anteprima. Verifica le cinque attività, Sezioni,
+Torna alla guida e Alt+G, il focus, la griglia e la lista a entrambe le
+dimensioni, anche con DPI diversi e in RDP e Supremo.
+Solo in una VM ripristinabile esplicitamente autorizzata verifica le offerte
+WUA e WSUS, i codici COM, le notifiche e il recupero senza secondo avvio.
+Prova il trasferimento su due macchine senza rete con impronta separata,
+revoche in cache e firma del fornitore. Controlla quota e spazio su dischi
+distinti. Verifica scadenza Acronis, orari, installer e riavvio in sicurezza.

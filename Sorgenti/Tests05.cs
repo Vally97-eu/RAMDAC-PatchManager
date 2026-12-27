@@ -94,7 +94,7 @@ namespace Ramdac {
    Assert(filtered.Contains("inizio")&&filtered.Contains("guasto")&&!filtered.Contains("prima")&&!filtered.Contains("dopo"),"CBS limitato all’intervallo della sessione");
    Assert(Watch05.Lines05(raw,true,start,start+30000000,true).EndsWith("guasto")&&!Watch05.Lines05(raw,true,start,start+30000000,true).Contains("inizio"),"Filtro errori CBS");
    Assert(Watch05.Lines05(raw,true,0,0,false)=="","Nessun CBS senza intervallo");
-   Assert(Watch05.Lines05("[INFO] a\n[AVVISO] b\n[ERRORE] c",false,0,0,true)=="[AVVISO] b\r\n[ERRORE] c","Filtro del registro RAMDAC");
+   Assert(Watch05.Lines05("[INFO] a\n[AVVISO] b\n[ERRORE] c",false,0,0,true)=="[AVVISO] b\r\n[ERRORE] c","Filtro del registro RPM");
    string tail=Path.Combine(PM.Root,"coda.txt");File.WriteAllText(tail,new string('X',8192)+"\r\nultima riga");
    using(var stream=new FileStream(tail,FileMode.Open,FileAccess.Write,FileShare.ReadWrite)){
     Assert(Watch05.ReadTail(tail,100)=="ultima riga","Lettura limitata mentre il registro è aperto in scrittura");

@@ -96,10 +96,11 @@ public static partial class Tests {
   var denied=fail.Find(id);fail.Find(id);
   Assert(!denied.Usable&&denied.Description.Contains("403")&&denied.Version=="120.0"&&calls==2,"C1 • 403 su cache scaduta, sola consultazione e richiesta unica");
   var chrome=new App{Id=id,Version="110.0",Arch="x86",Kind="exe",Name="Google Chrome"};
-  Assert(PM.ApplicationOffer(chrome,new Policy(),null,fail)==null&&chrome.Status.Contains("403")&&chrome.Status.Contains("120.0"),
+  bool review;
+  Assert(PM.ApplicationOffer(chrome,new Policy(),null,fail,out review)==null&&review&&chrome.Status.Contains("403")&&chrome.Status.Contains("120.0"),
    "C1 • la versione consultabile non genera una proposta installabile");
   var packages=new[]{new Package{Id=id,Arch="x64",Version="122.0",Type="msi"}};
-  Assert(PM.ApplicationOffer(chrome,new Policy(),packages,null)==null&&chrome.Status.Contains("architettura")&&chrome.Status.Contains("122.0"),
+  Assert(PM.ApplicationOffer(chrome,new Policy(),packages,null,out review)==null&&!review&&chrome.Status.Contains("architettura")&&chrome.Status.Contains("122.0"),
    "C2 • ricerca in archivio spiega l’esclusione di una variante più recente");
   var file=Path.Combine(PM.Root,"Versioni04.json");
   var saved=File.ReadAllText(file);

@@ -28,10 +28,10 @@ public static partial class PM {
    if(args.Length==1&&args[0]=="/audit"){Init();Audit();return 0;}
    if(args.Length==2&&new[]{"/run","/boot","/show"}.Contains(args[0])){if(args[0]=="/run")Task.Run(()=>Worker(args[0],args[1])).GetAwaiter().GetResult();else Worker(args[0],args[1]);return 0;}
    if(args.Length!=0)return 2;
-   Application.ThreadException+=(s,e)=>MessageBox.Show(Err(e.Exception),"RAMDAC • Operazione interrotta",MessageBoxButtons.OK,MessageBoxIcon.Error);
+   Application.ThreadException+=(s,e)=>MessageBox.Show(Err(e.Exception),"Ramdac Patch Manager • Operazione interrotta",MessageBoxButtons.OK,MessageBoxIcon.Error);
    Application.Run(new Dashboard());return 0;
   }catch(Exception e){
-   if(args.Length==0)MessageBox.Show(Err(e),"RAMDAC");
+   if(args.Length==0)MessageBox.Show(Err(e),"Ramdac Patch Manager");
    else Console.Error.WriteLine(e.ToString());return 1;
   }
  }
@@ -59,7 +59,7 @@ public static partial class PM {
    if(File.Exists(export)){Plain(Folder(j.Id));Plain(export);notes.Add("Esportazione • "+File.ReadAllText(export));}
   }catch(Exception e){notes.Add("Diagnostica dell’esportazione non leggibile. "+Err(e));}
 
-  var f=new Layout06{Text="RAMDAC | Risultato della manutenzione",StartPosition=FormStartPosition.CenterScreen,
+  var f=new Layout06{Text="Ramdac Patch Manager | Risultato della manutenzione",StartPosition=FormStartPosition.CenterScreen,
    Size=new Size(850,580),Font=new Font("Segoe UI",10)};
   var b=Dashboard.Bar();b.Dock=DockStyle.Bottom;
   var top=new Label{Dock=DockStyle.Top,Height=78,Padding=new Padding(10,8,0,0),AutoEllipsis=true,
@@ -93,9 +93,9 @@ public partial class Dashboard:Form {
   var b=new Button{Text=label,AutoSize=true,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Teal,Height=34,Padding=new Padding(6,1,6,1),Cursor=Cursors.Hand};
   b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>{try{action();}catch(Exception x){if(PM.Testing&&b.FindForm() is Dashboard&&((Dashboard)b.FindForm()).testWindow06)throw;Error(x);}};c.Controls.Add(b);return b;
  }
- public static void Error(Exception e){MessageBox.Show(PM.Err(e),"RAMDAC • Verifica richiesta",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
- public static bool Ask(string text){return MessageBox.Show(text,"RAMDAC • Conferma",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes;}
- public static void Info(string text){MessageBox.Show(text,"RAMDAC",MessageBoxButtons.OK,MessageBoxIcon.Information);}
+ public static void Error(Exception e){MessageBox.Show(PM.Err(e),"Ramdac Patch Manager • Verifica richiesta",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+ public static bool Ask(string text){return MessageBox.Show(text,"Ramdac Patch Manager • Conferma",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)==DialogResult.Yes;}
+ public static void Info(string text){MessageBox.Show(text,"Ramdac Patch Manager",MessageBoxButtons.OK,MessageBoxIcon.Information);}
  public static ListView Grid(bool checks,params string[] cols){
   var l=new ListView{ShowItemToolTips=true,View=View.Details,FullRowSelect=true,GridLines=false,Dock=DockStyle.Fill,CheckBoxes=checks,HideSelection=false,MultiSelect=false,BorderStyle=BorderStyle.None,Font=new Font("Segoe UI",10)};
   foreach(var col in cols){var a=col.Split(':');l.Columns.Add(a[0],Int32.Parse(a[1]));}
@@ -131,8 +131,8 @@ public partial class Dashboard:Form {
  }
  public Dashboard():this(false){}
  internal Dashboard(bool demo,bool isolated=false){
-  Text="RAMDAC   /   Server Patch Manager     •     "+Release.Name+"   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(480,340);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
-  head.Text="RAMDAC    /    PATCH MANAGER      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
+  Text="Ramdac Patch Manager     •     "+Release.Name+"   •   "+Environment.MachineName+"";Font=new Font("Segoe UI",10);Size=new Size(1230,805);MinimumSize=new Size(480,340);StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
+  head.Text="Ramdac Patch Manager      •      "+Environment.MachineName+"\r\nLettura inventario in corso. Nessuna installazione automatica.";
   Controls.Add(status);status.DoubleClick+=(s,e)=>{if(watching05!=null)Show05(watching05);};head.Visible=false;Controls.Add(head);
   string file=PM.Testing&&(!demo||isolated)?null:Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RAMDAC-PM","Vista.txt");
   if(demo){
@@ -230,8 +230,8 @@ public partial class Dashboard:Form {
     if(ready){RefreshHistory();Restore06();BeginInvoke(new Action(ResumeIfNeeded));FillRepo();}
     return;
    }
-   head.Text="RAMDAC    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
-   Text="RAMDAC   /   Server Patch Manager "+Release.Name+"   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
+   head.Text="Ramdac Patch Manager    /    "+Environment.MachineName+"     •     "+(ready?"Amministratore":PM.Admin?"Solo consultazione • vedi Registro":"Apri come amministratore")+"\r\n"+host.Summary();
+   Text="Ramdac Patch Manager "+Release.Name+"   •   "+Environment.MachineName+(ready?"":"   •   Solo consultazione");
    Row(controls,null,"Server",Environment.MachineName+" • "+(ready?"Amministratore":"Solo consultazione")+" • "+Release.Name);
    Row(controls,null,"Stato",host.Summary());
    Row(controls,null,"Sistema",host.Name);
@@ -285,28 +285,29 @@ public partial class Dashboard:Form {
  bool localOnly;
  void SearchApps(bool local){
   Require();
-  if(local&&archiveProblem!=""){OpenSection06("archive");Info(archiveProblem);return;}
   if(!AllowReset06(false,true))return;
   PM.Check(local||!offline.Checked,"È attiva la modalità locale.");offers.Clear();apps.Items.Clear();ResetFind();localOnly=local;SourceStatus06(false,"ricerca in corso…");
+  int errors=0;
   RunJob(()=>{
    inventory=PM.Inventory();var r=PM.Rules();PM.BeginSearch();
-   var sources=PM.LocalPackages();if(local)sources.AddRange(PM.PortableList());
+   var sources=PM.LocalPackages();if(local)sources.AddRange(PM.ReadPortableOrWarn(Write));
    var catalog=local?null:PM.CatalogSearch(false,Write);
    foreach(var app in inventory.Where(x=>x.Id==""))Write(app.Name+" • "+app.Status);
    foreach(var a in Track05(inventory.Where(x=>x.Id!=""),x=>"Controllo "+x.Name)){
     try{
      if(preferences.Exclude.Contains(a.Id))a.Status="Esclusa dal profilo";
      else{
-      var pkg=PM.ApplicationOffer(a,PM.Rule(r,a.Code),local||PM.LocalVendor(a.Id)?sources:null,catalog);
+      bool needsReview;
+      var pkg=PM.ApplicationOffer(a,PM.Rule(r,a.Code),local||PM.LocalVendor(a.Id)?sources:null,catalog,out needsReview);
+      if(needsReview)errors++;
       if(pkg!=null)offers.Add(a.Code,pkg);
      }
-    }catch(Exception e){a.Status="Errore • "+PM.Err(e);}
+    }catch(Exception e){errors++;a.Status="Errore • "+PM.Err(e);}
     Write(a.Name+" • "+a.Status);
    }
   },()=>{onlineChecked=!local;RenderApps();FillRepo();
-   int errors=inventory.Count(x=>x.Status.StartsWith("Errore")||x.Status.StartsWith("Da verificare"));
    SourceStatus06(false,(local?"archivio · ":"online · ")+offers.Count+" offerte selezionabili"+
-    (errors>0?" · "+errors+" da verificare":"")+" · motivi in Applicazioni");
+    (local&&archiveProblem!=""?" · indice escluso, solo cache · vedi Registro":"")+(errors>0?" · "+errors+" da verificare":"")+" · motivi in Applicazioni");
    Write(offers.Count+" offerte applicative • "+errors+" ricerche da verificare.");},e=>SourceStatus06(false,"ricerca fallita · "+PM.Err(e)));
  }
 }}

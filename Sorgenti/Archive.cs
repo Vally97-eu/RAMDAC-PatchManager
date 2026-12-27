@@ -45,7 +45,7 @@ public partial class Dashboard {
   if(dialog.ShowDialog(this)!=DialogResult.OK)return;
   var result=PM.ReadOutcome(j);
   var data=result.Events;
-  var summary=new StringBuilder("RAMDAC "+Release.Name+" | "+j.OS+" | "+result.State+" | "+result.Counts+"\r\n");
+  var summary=new StringBuilder("Ramdac Patch Manager "+Release.Name+" | "+j.OS+" | "+result.State+" | "+result.Counts+"\r\n");
   foreach(var e in data){
    string codes=String.Join(" ",Regex.Matches(e.Message,@"(?i)\b(0x[0-9a-f]{8}|KB[0-9]{6,9}|HTTP [0-9]{3}|codice [0-9]{1,6})\b").Cast<Match>().Select(m=>m.Value));
    summary.AppendLine(e.Time+" | "+e.Area+" | "+e.Level+" | "+codes);
@@ -61,7 +61,8 @@ public partial class Dashboard {
    PM.Free();
    var cur=PM.Inventory();var r=PM.Rules();var found=cur.Where(a=>a.Id!=""&&list.Any(x=>x.Code==a.Code&&x.Version==a.Version)).ToList();
    PM.Check(found.Count>0,"Le versioni sono cambiate. Ripeti l’inventario.");
-   using(var f=new Layout06{Size=new Size(970,520),StartPosition=FormStartPosition.CenterParent,Text="RAMDAC | Versioni attualmente installate",Font=Font}){
+   bool changed=false;
+   using(var f=new Layout06{Size=new Size(970,520),StartPosition=FormStartPosition.CenterParent,Text="Ramdac Patch Manager | Versioni attualmente installate",Font=Font}){
     var grid=Grid(true,"Programma:270","Attuale:140","Buona confermata:165","Stato:165","Installer buono:150");
     foreach(var a in found){
      var pol=PM.Rule(r,a.Code);var old=pol.Good==""?null:PM.FindLocal(a,pol.Good);
@@ -72,17 +73,18 @@ public partial class Dashboard {
     var bottom=Bar();bottom.Dock=DockStyle.Bottom;
     Action<bool> save=all=>{
      if(!Ask(all?"Confermare tutte le versioni visibili, rimuovendo le relative sospensioni?":"Sospendere "+grid.CheckedItems.Count+" versioni e confermare le altre "+(grid.Items.Count-grid.CheckedItems.Count)+"? Nessuna disinstallazione."))return;
+     if(!AllowReset06(false,true))return;
      foreach(ListViewItem item in grid.Items){
       App a=(App)item.Tag;PM.Mark(PM.Rule(r,a.Code),a.Version,!all&&item.Checked);
      }
-     PM.Put(PM.Policies,PM.Json(r));
+     PM.Put(PM.Policies,PM.Json(r));changed=true;
      if(j!=null){j.Review=false;PM.Save(j);var log=new Log(PM.Folder(j.Id));log.Info("Software","Revisione operatore completata. Segnalazioni: "+(all?0:grid.CheckedItems.Count));foreach(ListViewItem it in grid.CheckedItems)if(!all)log.Warn("Software","Sospensione "+((App)it.Tag).Name+" "+((App)it.Tag).Version);log.Report(j);}
      f.Close();
     };
     ButtonFor(bottom,"Tutte funzionanti",()=>save(true));ButtonFor(bottom,"Salva eccezioni",()=>save(false));
     ButtonFor(bottom,"Riprendi selezionata",()=>{
      PM.Check(grid.SelectedItems.Count==1,"Evidenzia una riga.");var a=(App)grid.SelectedItems[0].Tag;var pol=PM.Rule(r,a.Code);
-     if(Ask("Riprendere le offerte successive per "+a.Name+"? Le versioni segnalate restano escluse.")){pol.Hold=false;PM.Put(PM.Policies,PM.Json(r));f.Close();}
+     if(Ask("Riprendere le offerte successive per "+a.Name+"? Le versioni segnalate restano escluse.")&&AllowReset06(false,true)){pol.Hold=false;PM.Put(PM.Policies,PM.Json(r));changed=true;f.Close();}
     });
     ButtonFor(bottom,"Trova copia buona",()=>{
      PM.Check(grid.SelectedItems.Count==1,"Evidenzia una riga.");App a=(App)grid.SelectedItems[0].Tag;var pol=PM.Rule(r,a.Code);
@@ -92,7 +94,12 @@ public partial class Dashboard {
     });
     f.Controls.Add(grid);f.Controls.Add(top);f.Controls.Add(bottom);f.ShowDialog(this);
    }
-   offers.Clear();ResetFind();inventory=cur;RenderApps();RefreshHistory();FillRepo();
+   AfterReview06(changed,cur);
   }
+ }
+ void AfterReview06(bool changed,List<App> cur){
+  if(!changed)return;
+  offers.Clear();ResetFind();inventory=cur;RenderApps();RefreshHistory();FillRepo();
+  SourceStatus06(false,"regole aggiornate, ripeti la ricerca");
  }
 }}

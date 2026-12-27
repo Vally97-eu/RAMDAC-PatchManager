@@ -74,6 +74,12 @@ public static partial class Tests {
    Assert(again.Reused==2&&again.Accepted==2&&PM.PortableList().Count==2,"C3 • ripresa con riuso solo dopo verifica");
    Directory.CreateDirectory(PM.Repo);
    Assert(PM.StageLocal(item,log)==PM.Cached(item)&&PM.Hash(PM.Cached(item))==item.Hash,"C3 • nuova verifica e staging separato senza installazione");
+   var savedIndex=File.ReadAllText(PM.ListPath);
+   File.AppendAllText(PM.ListPath," ");string warning="";
+   var cache=PM.LocalPackages();cache.AddRange(PM.ReadPortableOrWarn(s=>warning=s));
+   Assert(cache.Single().Hash==item.Hash&&warning.Contains("Indice")&&PM.VerifiedLocal(cache.Single())==PM.Cached(item),
+    "C3 • indice portatile illeggibile, cache protetta utilizzabile e origine esclusa visibile");
+   PM.Put(PM.ListPath,savedIndex);
    File.WriteAllText(PM.SourcePath(next),"alterato");
    Reject(()=>PM.StageLocal(next,log),"C3 • file alterato dopo importazione rifiutato prima dello staging");
    var repaired=PM.ImportArchive(index,export.Hash,log);

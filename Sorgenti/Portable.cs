@@ -69,6 +69,14 @@ public static partial class PM {
   }
   return valid;
  }
+ // Solo consultazione. Non sostituire mai un indice non attendibile con una lista vuota in scrittura.
+ internal static List<Package> ReadPortableOrWarn(Action<string> warn){
+  try{return PortableList();}
+  catch(Exception e){
+   warn("Indice portatile escluso. Verifica Archivio → Importa archivio. "+Err(e));
+   return new List<Package>();
+  }
+ }
  public static List<Package> PortableList(){
   string hash;
   return PortableList(out hash);

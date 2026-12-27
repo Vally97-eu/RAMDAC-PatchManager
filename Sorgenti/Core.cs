@@ -1,4 +1,4 @@
-﻿// RAMDAC Patch Manager | Edizione pilota, .NET Framework 4.5+ x64
+﻿// Ramdac Patch Manager | Edizione pilota, .NET Framework 4.5+ x64
 using System;
 using System.IO;
 using System.Linq;
@@ -15,15 +15,16 @@ using System.Diagnostics;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("RAMDAC Server Patch Manager")]
-[assembly: System.Reflection.AssemblyProduct("RAMDAC Server Patch Manager")]
+[assembly: System.Reflection.AssemblyCompany("Ramdac")]
+[assembly: System.Reflection.AssemblyTitle("Ramdac Patch Manager")]
+[assembly: System.Reflection.AssemblyProduct("Ramdac Patch Manager")]
 [assembly: System.Reflection.AssemblyVersion(Ramdac.Release.Numeric)]
 [assembly: System.Reflection.AssemblyFileVersion(Ramdac.Release.Numeric)]
 [assembly: System.Reflection.AssemblyInformationalVersion(Ramdac.Release.Name)]
 namespace Ramdac {
 public static class Release {
- public const string Numeric="0.6.0.2";
- public const string Name="0.6.0-alpha.2";
+ public const string Numeric="0.6.0.3";
+ public const string Name="0.6.0-alpha.3";
 }
 public class App {
  public string Evidence="",Name="", Version="", Vendor="", Arch="", Id="", Lang="", Status="", Key="", Kind="";
@@ -98,9 +99,9 @@ public class Log {
  public static string ReportHtml(Plan j,Outcome result){
   var events=result.Events;
   string color=result.Severity==Severity.Error?"#a72437":result.Severity==Severity.Warning?"#8b4e00":"#006758";
-  var b=new StringBuilder("<!doctype html><html lang=it><meta charset=utf-8><title>RAMDAC | Manutenzione</title><style>body{background:#edf3f6;color:#173044;font:15px Segoe UI,Arial;margin:4% auto;width:92%;max-width:1080px}header{background:#102c40;color:white;padding:28px;border-top:6px solid #21b7a5}h1{font-size:27px}details,section{background:white;padding:17px;margin-top:12px}summary{font-weight:bold;cursor:pointer}p{padding:10px;border-bottom:1px solid #dde7ea;line-height:1.55;overflow-wrap:anywhere}small{color:#496478}.ERRORE{color:#a72437}.AVVISO{color:#8b4e00}@media print{details>*{display:block}}</style>");
+  var b=new StringBuilder("<!doctype html><html lang=it><meta charset=utf-8><title>Ramdac Patch Manager | Manutenzione</title><style>body{background:#edf3f6;color:#173044;font:15px Segoe UI,Arial;margin:4% auto;width:92%;max-width:1080px}header{background:#102c40;color:white;padding:28px;border-top:6px solid #21b7a5}h1{font-size:27px}details,section{background:white;padding:17px;margin-top:12px}summary{font-weight:bold;cursor:pointer}p{padding:10px;border-bottom:1px solid #dde7ea;line-height:1.55;overflow-wrap:anywhere}small{color:#496478}.ERRORE{color:#a72437}.AVVISO{color:#8b4e00}@media print{details>*{display:block}}</style>");
   Func<string,string> h=WebUtility.HtmlEncode;
-  b.Append("<header>RAMDAC &nbsp; / &nbsp; PATCH MANAGER &nbsp; · &nbsp; "+h(j.Id)+"<h1>"+h(j.Host)+" &nbsp; · &nbsp; "+h(result.State)+"</h1>"+h(j.OS)+"</header><section style='border-left:6px solid "+color+"'><b>"+h(result.Counts)+" &nbsp; · &nbsp; "+j.Changed.Count+" applicazioni aggiornate</b><br>Riavvio richiesto secondo l’ultimo controllo: "+(j.Need?"sì":"non rilevato")+"<br>"+h(PM.Status05(j)).Replace("\r\n","<br>")+"<br>Periodo registrato: "+(events.Count==0?"non disponibile":h(events.First().Time)+" — "+h(events.Last().Time))+"<br>La verifica dei servizi non certifica la funzionalità delle applicazioni o la risoluzione di ogni CVE.</section>");
+  b.Append("<header>Ramdac Patch Manager (RPM) &nbsp; · &nbsp; "+h(j.Id)+"<h1>"+h(j.Host)+" &nbsp; · &nbsp; "+h(result.State)+"</h1>"+h(j.OS)+"</header><section style='border-left:6px solid "+color+"'><b>"+h(result.Counts)+" &nbsp; · &nbsp; "+j.Changed.Count+" applicazioni aggiornate</b><br>Riavvio richiesto secondo l’ultimo controllo: "+(j.Need?"sì":"non rilevato")+"<br>"+h(PM.Status05(j)).Replace("\r\n","<br>")+"<br>Periodo registrato: "+(events.Count==0?"non disponibile":h(events.First().Time)+" — "+h(events.Last().Time))+"<br>La verifica dei servizi non certifica la funzionalità delle applicazioni o la risoluzione di ogni CVE.</section>");
   if(result.State!=j.State)b.Append("<p>Stato salvato nel piano: "+h(j.State)+"</p>");
   foreach(string note in result.Diagnostics)b.Append("<p>"+h(note)+"</p>");
   foreach(string a in new[]{"Anomalie","Sessione","Windows","Software","Servizi","Controlli","Riavvio"}){

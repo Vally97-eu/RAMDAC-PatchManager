@@ -24,7 +24,7 @@ namespace Ramdac {
   readonly ProgressBar total=new ProgressBar{Dock=DockStyle.Top,Height=11},current=new ProgressBar{Dock=DockStyle.Top,Height=11,MarqueeAnimationSpeed=32};
   static readonly string[] files={"Sessione.txt","Windows.log","Software.log","Riavvio.log","Controlli.log","Servizi.log","CBS.log"};
   public Watch05(Plan j){
-   plan=j;Text="RAMDAC   /   "+j.Host+"   •   "+j.Id+"   /   Avanzamento e registri";
+   plan=j;Text="Ramdac Patch Manager   /   "+j.Host+"   •   "+j.Id+"   /   Avanzamento e registri";
    StartPosition=FormStartPosition.CenterParent;Font=new Font("Segoe UI",10);Size=new Size(1020,640);
    var tools=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(7,6,5,4)};
    source.Items.AddRange(new[]{"Sessione completa","Windows Update","Applicazioni","Riavvio","Verifiche","Servizi","CBS di Windows"});source.SelectedIndex=0;

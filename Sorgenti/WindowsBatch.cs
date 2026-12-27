@@ -206,6 +206,16 @@ namespace Ramdac {
    }
    return batch.Where(x=>x.State==WindowsState.Pending).ToList();
   }
+  // L’ordine della raccolta COM e quello dei titoli per le callback devono sempre coincidere.
+  static object BuildCollection(Plan j,IWindowsAgent agent,List<WindowsItem> batch,Dictionary<string,object> map,out List<Patch> selected){
+   dynamic collection=agent.Collection();
+   selected=new List<Patch>();
+   foreach(var row in batch){
+    collection.Add((dynamic)map[row.Key]);
+    selected.Add(j.Updates[row.Position]);
+   }
+   return collection;
+  }
   static void ExecuteWindows(Plan j,Log log,IWindowsAgent agent){
    Step05(j,"Controllo offerte Windows","Verifica delle patch selezionate");
    var map=new Dictionary<string,object>();
@@ -215,12 +225,11 @@ namespace Ramdac {
    if(batch.Count==0){log.Info("Windows","Nessun aggiornamento Windows ancora eseguibile.");return;}
    batch=ConfirmLicenses(j,log,agent,batch,map);
    if(batch.Count==0){Save(j);log.Info("Windows","Nessuna licenza ancora valida.");return;}
-   dynamic coll=agent.Collection();
-   foreach(var row in batch)coll.Add((dynamic)map[row.Key]);
+   List<Patch> selected;
+   dynamic coll=BuildCollection(j,agent,batch,map,out selected);
    GuardWindows(j,agent);
    dynamic worker=agent.Worker(false);worker.Updates=coll;
    log.Info("Windows","Download degli aggiornamenti approvati.");
-   var selected=batch.Select(x=>j.Updates[x.Position]).ToList();
    dynamic downloads=WindowsJob05(j,(object)worker,false,selected);
    for(int n=0;n<batch.Count;n++){
     dynamic z=downloads.GetUpdateResult(n);
@@ -242,9 +251,7 @@ namespace Ramdac {
     Save(j);Check(j.Live.Failed==0,"Nessun pacchetto scaricato ancora disponibile.");
     log.Warn("Windows","Nessun aggiornamento confermato dopo il download.");return;
    }
-   coll=agent.Collection();
-   foreach(var row in batch)coll.Add((dynamic)map[row.Key]);
-   selected=batch.Select(x=>j.Updates[x.Position]).ToList();
+   coll=BuildCollection(j,agent,batch,map,out selected);
    dynamic installer=agent.Worker(true);installer.Updates=coll;installer.ForceQuiet=true;installer.AllowSourcePrompts=false;
    GuardWindows(j,agent);
    Check(!(bool)installer.RebootRequiredBeforeInstallation&&!(bool)installer.IsBusy,"Windows richiede un riavvio preventivo o è occupato.");
@@ -254,6 +261,7 @@ namespace Ramdac {
    }
    Save(j);
    log.Info("Windows","Inizio installazione di "+batch.Count+" pacchetti.");
+   CheckBackupAt(j,agent.Utc);
    dynamic results=WindowsJob05(j,(object)installer,true,selected);
    bool ok=(int)results.ResultCode==2&&j.Live.Failed==0;
    for(int n=0;n<batch.Count;n++){

@@ -33,7 +33,7 @@ public partial class Dashboard {
   foreach(var time in new[]{start,reboot,end})time.ValueChanged+=(s,e)=>sync();
   foreach(var flag in new[]{backup,restart,good,hvAllow,dcAllow,early05,rdp,offline})flag.CheckedChanged+=(s,e)=>sync();
   preference06=new View06(path);
-  Text="RAMDAC  "+Release.Name+"   /   "+Machine06;
+  Text="Ramdac Patch Manager "+Release.Name+"   /   "+Machine06;
   view06.SelectedIndex=preference06.Index;
   top06.Padding=new Padding(3);top06.TabIndex=0;guide06.TabIndex=1;tabs.TabIndex=2;
   ButtonFor(top06,"&Attività",()=>Navigate06(0)).Name="home";

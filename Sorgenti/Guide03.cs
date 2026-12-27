@@ -42,7 +42,7 @@ public partial class Dashboard {
  {"Esporta","Copia i file spuntati. Conserva l’impronta a parte."},
  {"Importa pacchetti","Verifica l’impronta e copia i pacchetti in archivio."},
  {"Apri archivio","Mostra la cartella degli installer in Esplora file."},
- {"Aggiorna","Rilegge gli interventi eseguiti con RAMDAC su questo server."},
+ {"Aggiorna","Rilegge gli interventi eseguiti con RPM su questo server."},
  {"Riepilogo","Mostra il risultato. Doppio clic sulla sessione per avanzamento e log in diretta."},
  {"Apri cartella","Copia e apre report e log accanto al programma."},
  {"Diagnostica ZIP","Prepara un file ridotto. Controllalo prima di inviarlo."},

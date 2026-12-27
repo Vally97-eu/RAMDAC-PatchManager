@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('0.6.0-alpha.1', '0.6.0-alpha.2')]
+    [ValidateSet('0.6.0-alpha.1', '0.6.0-alpha.2', '0.6.0-alpha.3')]
     [string]$Version,
     [switch]$Package
 )
@@ -61,6 +61,10 @@ function Assert-Metadata([string]$Path) {
     $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
     $assembly = [Reflection.AssemblyName]::GetAssemblyName($Path)
     Write-Result "$($assembly.Name) - $($info.ProductVersion), file $($info.FileVersion), assembly $($assembly.Version), $($assembly.ProcessorArchitecture)"
+    if ($Version -eq '0.6.0-alpha.3' -and ($info.ProductName -cne 'Ramdac Patch Manager' -or
+        $info.FileDescription -cne 'Ramdac Patch Manager' -or $info.CompanyName -cne 'Ramdac')) {
+        throw "Nome prodotto o società non conforme in $Path."
+    }
     if ($info.ProductVersion -cne $Version -or $info.FileVersion -ne $fileVersion -or
         $assembly.Version.ToString() -ne $fileVersion -or $assembly.ProcessorArchitecture -ne 'Amd64') {
         throw "Metadati non conformi per $Path. Attesi $Version, $fileVersion e x64."
@@ -100,7 +104,7 @@ function New-Delivery {
         throw 'Elenco dei file estratti diverso da quello previsto.'
     }
     $manifest = Join-Path $stage 'MANIFEST.txt'
-    "RAMDAC $Version", "Git $commit", '', 'SHA-256  File' | Set-Content -LiteralPath $manifest -Encoding ASCII
+    "Ramdac Patch Manager (RPM) $Version", "Git $commit", '', 'SHA-256  File' | Set-Content -LiteralPath $manifest -Encoding ASCII
     foreach ($name in $files) {
         $hash = (Get-FileHash -LiteralPath (Join-Path $payload $name) -Algorithm SHA256).Hash
         if ((Get-FileHash -LiteralPath (Join-Path $unpacked $name) -Algorithm SHA256).Hash -ne $hash) {

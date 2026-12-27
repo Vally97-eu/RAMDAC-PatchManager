@@ -41,8 +41,7 @@ public partial class Dashboard {
   j.End=scheduled?PM.Stamp(MinuteTime(end)):j.Start+180*PM.Minute;
   PM.Check(j.Apps.Count==picked.Count,"La selezione è cambiata. Ripeti la ricerca delle app.");
   PM.Check(j.Apps.Count+j.Updates.Count>0,"Seleziona almeno un aggiornamento.");
-  PM.CheckBackupAt(j,PM.Now);
-  if(scheduled)PM.CheckBackupAt(j,j.Start);
+  PM.CheckPlannedBackup(j,scheduled,PM.Now);
   return j;
  }
  string Summary(Plan j){
@@ -78,13 +77,16 @@ public partial class Dashboard {
   RunJob(()=>{
    try{
     using(PM.Lock()){
-     PM.CheckBackupAt(j,PM.Now);PM.Free();PM.BeginSearch();var current=PM.Inspect();CheckRoles06(current);PM.CheckHost(j,current);log.Info("Sessione","Preparazione per "+j.Host);
+     PM.CheckPlannedBackup(j,scheduled,PM.Now);PM.Free();PM.BeginSearch();var current=PM.Inspect();CheckRoles06(current);PM.CheckHost(j,current);log.Info("Sessione","Preparazione per "+j.Host);
      foreach(var c in Track05(j.Apps,x=>"Preparazione • "+x.Before.Name)){
       PM.CheckBackupAt(j,PM.Now);
       PM.RequireApplication(c,j.Advanced,scheduled,j.Apps.Count+j.Updates.Count);
       var a=c.Before;var old=PM.FindLocal(a,a.Version);
       if(old==null&&localOnly){
-       old=PM.MatchLocal(a,PM.PortableList(),a.Version);if(old!=null)PM.StageLocal(old,log);
+       try{
+        old=PM.MatchLocal(a,PM.ReadPortableOrWarn(s=>log.Warn("Software",s)),a.Version);
+        if(old!=null)PM.StageLocal(old,log);
+       }catch(Exception e){old=null;log.Warn("Software",a.Name+" • copia precedente non utilizzabile. "+PM.Err(e));}
       }
       if(old==null&&!localOnly&&!PM.LocalVendor(a.Id))try{
        old=PM.Lookup(a.Id,a.Arch,PM.AppLanguage(a),a.Version,PM.Wanted(a));
@@ -104,19 +106,19 @@ public partial class Dashboard {
   },()=>BeginInvoke(new Action(()=>Authorize(j,scheduled,mark,log))));
  }
  void Authorize(Plan j,bool scheduled,bool mark,Log log){
-  PM.CheckBackupAt(j,PM.Now);
+  PM.CheckAuthorization(j,scheduled,PM.Now,log);
   string notes=String.Join("\r\n",j.Apps.Select(c=>c.Before.Name+(c.AllowMissing?" • ATTENZIONE, manca la versione precedente":" • installer precedente disponibile")));
   if(!Confirm("Autorizzazione finale",Summary(j)+"\r\n\r\n"+notes+"\r\nLa copia dell’installer non garantisce il downgrade. "+(j.Reboot>0?"Il riavvio interrompe RDP e Supremo.":"Nessun riavvio automatico.")+"\r\n"+(mark?"Versioni iniziali confermate come funzionanti.":"Nessuna conferma di funzionamento.")+"\r\nSei nella versione pilota. Usa una VM di prova.",scheduled?"Programma intervento":"Installa senza riavvio")){
    j.State="Non autorizzata";PM.Save(j);log.Info("Sessione",j.State);log.Report(j);RefreshHistory();return;
   }
   CheckRoles06(host);
-  PM.CheckBackupAt(j,PM.Now);
+  PM.CheckAuthorization(j,scheduled,PM.Now,log);
   backup.Checked=false;good.Checked=false;restart.Checked=false;rdp.Checked=false;dcAllow.Checked=false;hvAllow.Checked=false;
   session06="Intervento "+j.Id+" · "+(scheduled?"registrazione in corso":"avvio in corso");
   Navigate06(7);
   if(!scheduled){j.Start=PM.Now;j.End=j.Start+180*PM.Minute;Link05(j);}
   RunJob(()=>{
-   PM.CheckBackupAt(j,PM.Now);
+   PM.CheckAuthorization(j,scheduled,PM.Now,log);
    if(mark)using(PM.Lock()){PM.Free();var r=PM.Rules();foreach(var c in j.Apps)PM.Mark(PM.Rule(r,c.Before.Code),c.Before.Version,false);PM.Put(PM.Policies,PM.Json(r));}
    if(scheduled)PM.Queue(j,log);else PM.Run(j,log);
   },()=>{

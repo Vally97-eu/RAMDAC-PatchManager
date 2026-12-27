@@ -116,6 +116,7 @@ public static partial class Tests {
   V2();V3();V4();PortableTests();CatalogTests();V5();BackupTests();WindowsTests();
   OutcomeTests();ClosureTests();InventoryTests();GuideTests();LayoutTests();
   Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("0 errori"),"Esempio sintetico • INFO con marcatore nel testo");
+  Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("Ramdac Patch Manager (RPM)"),"R1 nome visibile nel report");
   Console.WriteLine("SUPERATI: "+count);
  }
 }}

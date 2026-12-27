@@ -21,6 +21,10 @@ Preservare installazione offline, profili, backup Acronis, stato Hyper-V e domin
 
 ## Da fare · Windows Update e pianificazione
 
+- [ ] **WU-02 · Cumulativo Windows Server classificato come «Prodotto da verificare» nella alpha.3.** KB5143584 compare con titolo parziale «2026-12 Cumulative Update for Microsoft server operating system version 21H2 for x64…». In Windows.cs, Classification riconosce «Windows Server» ma non questa denominazione. Scan rende la voce non selezionabile. Il problema precede la pianificazione.
+
+  Verificare identità e metadati di prodotto WUA insieme al titolo, mantenendo i controlli di ammissibilità. Evitare eccezioni per singola KB. Provare il titolo inglese osservato, il titolo Windows Server già riconosciuto, Defender, anteprime e prodotti ambigui. Per un cumulativo confermato e ammissibile consentire la selezione. Se le evidenze non bastano mostrare il motivo preciso. Ripetere la verifica prima dell'esecuzione.
+
 - [ ] **WU-01 · Priorità alta — Proseguire con gli aggiornamenti confermati quando cambia una singola offerta.**
 
   Caso osservato il 23/12/2026 su Windows Server 2019. Alla partenza del piano il cumulativo KB5143582 risultava ancora disponibile, ma l'offerta Defender KB2267602 non corrispondeva più alla selezione. Il controllo in `Sorgenti/Windows.cs` ha interrotto l'intero piano con «Offerta cambiata» (0x80131509). Due elementi senza esito. Il log non dimostra che Defender fosse già aggiornato.

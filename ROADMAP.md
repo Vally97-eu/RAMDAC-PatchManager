@@ -21,6 +21,8 @@ Preservare installazione offline, profili, backup Acronis, stato Hyper-V e domin
 
 ## Da fare · Windows Update e pianificazione
 
+- [ ] **WU-04 · Alpha.4 — Spiegare automaticamente ogni motivo di esclusione.** KB890830 v5.148 mostra «Non assegnato, non di sicurezza o interattivo». Il messaggio aggregato non identifica la causa effettiva. Durante la scansione valutare separatamente categoria ammessa, AutoSelectOnWebSites o IsMandatory, BrowseOnly e CanRequestUserInput. Mostrare una motivazione breve in tabella, tutte le condizioni rilevate e i valori WUA nei dettagli e nel registro. Distinguere dati non disponibili e condizioni negative. Verificare cause singole e simultanee senza allentare le regole o richiedere comandi manuali.
+
 - [ ] **WU-03 · Defender, distinguere successo WUA e conferma locale.** Nella alpha.3 su Server 2022 WUA ha restituito 2 e HRESULT 0 per KB2267602 versione 1.467.199.0. Dopo 13 secondi Recovery03.cs non ha trovato la stessa identità e revisione fra gli installati. Il motivo della mancata corrispondenza resta ignoto.
 
   Riscontro del 27/12/2026. Get-MpComputerStatus mostra la versione richiesta 1.467.199.0 e AntivirusSignatureLastUpdated alle 08:13:33. RPM registra il successo WUA alle 16:03:57. Verificare che sia lo stesso host e che gli orari siano confrontabili. Acquisire versione e data prima e dopo l'intervento. Provare anche il caso in cui la versione sia già presente prima dell'avvio. La sola corrispondenza successiva non dimostra chi l'abbia installata.
@@ -35,6 +37,8 @@ Preservare installazione offline, profili, backup Acronis, stato Hyper-V e domin
 - [ ] **WU-02 · Cumulativo Windows Server classificato come «Prodotto da verificare» nella alpha.3.** KB5143584 compare con titolo parziale «2026-12 Cumulative Update for Microsoft server operating system version 21H2 for x64…». In Windows.cs, Classification riconosce «Windows Server» ma non questa denominazione. Scan rende la voce non selezionabile. Il problema precede la pianificazione.
 
   Verificare identità e metadati di prodotto WUA insieme al titolo, mantenendo i controlli di ammissibilità. Evitare eccezioni per singola KB. Provare il titolo inglese osservato, il titolo Windows Server già riconosciuto, Defender, anteprime e prodotti ambigui. Per un cumulativo confermato e ammissibile consentire la selezione. Se le evidenze non bastano mostrare il motivo preciso. Ripetere la verifica prima dell'esecuzione.
+
+  Ulteriore riscontro WU-02 in italiano su alpha.3. KB5143584 e KB5139776 (.NET Framework 3.5, 4.8 e 4.8.1) mostrano entrambi «Prodotto da verificare». Estendere le prove alle due famiglie in italiano e inglese. Acquisire automaticamente titolo completo e categorie WUA, anche con testo troncato nella griglia. Verificare la pertinenza al sistema operativo prima di ammettere un cumulativo .NET.
 
 - [ ] **WU-01 · Priorità alta — Proseguire con gli aggiornamenti confermati quando cambia una singola offerta.**
 

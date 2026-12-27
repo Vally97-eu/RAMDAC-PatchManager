@@ -180,6 +180,38 @@ namespace Ramdac {
      j.Live.Excluded==1&&j.Live.Failed==1&&agent.Installs==(install?1:0),"W4 • HRESULT attribuito al secondo elemento dopo esclusione");
    }
   }
+  static void WindowsExternal(){
+   var offer=new SimOffer(77,"5143582","Windows Server 2019");
+   var plan=WindowsPlan(offer);
+   var log=new Log(PM.Folder(plan.Id));
+   var first=new SimWindows{Offers={offer},Interrupt=true};
+   Reject(()=>PM.InstallWindows(plan,log,first),"R3-01 • interruzione prima della risposta WUA");
+   // Un altro processo rende disponibile la stessa revisione. RPM non riceve un esito.
+   for(int round=1;round<=2;round++){
+    var external=new SimOffer(77,"5143582",offer.Title){IsInstalled=true};
+    var machine=new SimWindows{Installed={external}};
+    var saved=PM.Read<Plan>(PM.Record(plan.Id));
+    PM.VerifyWindows(saved,log,machine,true);PM.Save(saved);
+    var outcome=PM.ReadOutcome(saved);
+    string counts="0 installati ora, 1 presente al recupero";
+    string detail="Presente al recupero • KB5143582";
+    Assert(saved.Live.Ok==0&&saved.Live.Remaining==0&&saved.Live.Counts().Contains("1 presente al recupero")&&
+     outcome.Counts.Contains(counts)&&!PM.RestartRequested(saved,true),"R3-01 • presenza esterna senza successo RPM, lettura "+round);
+    Assert(outcome.Events.Count(x=>x.Message.Contains(detail)&&x.Level=="AVVISO")==1&&
+     !outcome.Events.Any(x=>x.Message.Contains("Installato ora")),"R3-01 • log senza attribuzione o duplicati "+round);
+    string html=Log.ReportHtml(saved,outcome);
+    Assert(html.Contains(counts)&&html.Contains(System.Net.WebUtility.HtmlEncode(detail)),"R3-01 • HTML "+round);
+    using(var history=new System.Windows.Forms.ListView())
+     Assert(Dashboard.AddHistoryRow(history,saved).SubItems[2].Text==outcome.Counts,"R3-01 • cronologia "+round);
+    using(var dialog=PM.ResultDialog(saved)){
+     dialog.Opacity=0;dialog.ShowInTaskbar=false;dialog.Show();
+     Assert(dialog.Controls.OfType<System.Windows.Forms.Label>().Single().Text.Contains(counts)&&
+      dialog.Controls.OfType<System.Windows.Forms.TextBox>().Single().Text.Contains(detail),"R3-01 • finestra "+round);
+    }
+    Reject(()=>PM.InstallWindows(saved,log,machine),"R3-01 • rilancio bloccato "+round);
+    Assert(first.Installs==1&&machine.Installs+machine.Downloads==0,"R3-01 • nessuna seconda chiamata "+round);
+   }
+  }
   static void WindowsRecovery(){
    foreach(bool abrupt in new[]{false,true}){
     foreach(int evidence in new[]{1,2,0}){
@@ -200,15 +232,15 @@ namespace Ramdac {
      for(int round=0;round<2;round++){
       saved=PM.Read<Plan>(PM.Record(j.Id));
       PM.VerifyWindows(saved,log,second,abrupt);PM.Save(saved);
-      Assert(saved.Live.Total==3&&saved.Live.Ok==(evidence==1?2:1)&&saved.Live.Uncertain==(evidence==1?0:1)&&
+      Assert(saved.Live.Total==3&&saved.Live.Ok==(!abrupt&&evidence==1?2:1)&&saved.Live.PresentAtRecovery==(abrupt&&evidence==1?1:0)&&saved.Live.Uncertain==(evidence==1?0:1)&&
        saved.Live.Remaining==0&&saved.Live.Excluded==1&&saved.Windows06.Items[0].Reason=="Non più offerto"&&
-       saved.Windows06.Items[1].State==(evidence==1?WindowsState.Installed:WindowsState.Uncertain),
+       saved.Windows06.Items[1].State==(evidence!=1?WindowsState.Uncertain:abrupt?WindowsState.PresentAtRecovery:WindowsState.Installed),
        scenario+" • 3 selezioni, 3 esiti, lettura "+(round+1));
      }
      Reject(()=>PM.InstallWindows(saved,log,second),scenario+" • sessione già eseguita");
      Assert(second.Downloads+second.Installs==0&&machine.Installs==1,scenario+" • nessun secondo avvio");
      saved.Live.Checked=true;
-     if(evidence!=1)Assert(PM.CompletionState(saved,log,"Completata")==Outcome.Incomplete&&saved.Live.Overall<100,
+     if(abrupt||evidence!=1)Assert(PM.CompletionState(saved,log,"Completata")==Outcome.Incomplete&&saved.Live.Overall<100,
       scenario+" • nessun successo completo senza conferma");
     }
    }
@@ -273,7 +305,7 @@ namespace Ramdac {
       PM.ReadOutcome(saved).Events.Any(x=>x.Message==label),"W1 • "+saved.Updates[item.Position].KB+" in riepilogo, cronologia, log e HTML");
     }
    }
-   WindowsEvidence();WindowsProtection();WindowsGuards();WindowsDrift();WindowsRecovery();WindowsCallbacks();
+   WindowsEvidence();WindowsProtection();WindowsGuards();WindowsDrift();WindowsExternal();WindowsRecovery();WindowsCallbacks();
   }
  }
 }

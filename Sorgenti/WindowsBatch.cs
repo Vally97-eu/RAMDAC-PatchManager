@@ -32,7 +32,7 @@ namespace Ramdac {
   }
  }
 
- public enum WindowsState { Pending, NotRun, Excluded, Uncertain, Failed, Installed }
+ public enum WindowsState { Pending, NotRun, Excluded, Uncertain, Failed, Installed, PresentAtRecovery }
  public sealed class WindowsItem {
   public string Key,Reason,InstallerCode="";
   public int Position;
@@ -41,7 +41,7 @@ namespace Ramdac {
 
   public string Describe(Plan j){
    Patch p=j.Updates[Position];
-   string status=State==WindowsState.Installed?"Installato ora":State==WindowsState.Failed?"Fallito":
+   string status=State==WindowsState.PresentAtRecovery?"Presente al recupero":State==WindowsState.Installed?"Installato ora":State==WindowsState.Failed?"Fallito":
     State==WindowsState.Excluded?"Escluso":State==WindowsState.Uncertain?"Da verificare":State==WindowsState.Pending?"In attesa":"Non eseguito";
    return status+" • "+p.KB+" "+p.Name+" ["+Key+"] • "+Reason;
   }
@@ -52,11 +52,12 @@ namespace Ramdac {
 
   int Total(WindowsState state){return Items.Count(x=>x.State==state);}
   public string Counts(){
-   return "Windows "+Total(WindowsState.Installed)+" installati ora, "+Total(WindowsState.Failed)+" falliti, "+
+   return "Windows "+Total(WindowsState.Installed)+" installati ora, "+Pulse05.Presence(Total(WindowsState.PresentAtRecovery))+", "+Total(WindowsState.Failed)+" falliti, "+
     Total(WindowsState.Excluded)+" esclusi, "+Total(WindowsState.NotRun)+" non eseguiti, "+
     Total(WindowsState.Uncertain)+" da verificare";
   }
   public void Count(Pulse05 pulse){
+   pulse.PresentAtRecovery=Total(WindowsState.PresentAtRecovery);
    pulse.Ok=AppOk+Total(WindowsState.Installed);
    pulse.Failed=AppFailed+Total(WindowsState.Failed);
    pulse.Excluded=Total(WindowsState.Excluded);

@@ -35,9 +35,10 @@ public static partial class PM {
    bool verified=error==""&&!offered&&installed.Contains(row.Key);
    string reason=error!=""?error:offered?"Ancora offerto dopo l’installazione":
     !verified?"Identità e revisione non confermate localmente":"Identità e revisione confermate localmente";
-   if(row.InstallerCode!="")reason+=" • "+row.InstallerCode;
+   bool attributed=!String.IsNullOrWhiteSpace(row.InstallerCode);
+   if(attributed)reason+=" • "+row.InstallerCode;
    else if(verified)reason+=" • risultato WUA interrotto, autore dell’installazione non accertato";
-   WindowsState state=verified?WindowsState.Installed:WindowsState.Uncertain;
+   WindowsState state=!verified?WindowsState.Uncertain:attributed?WindowsState.Installed:WindowsState.PresentAtRecovery;
    if(row.State!=state||row.Reason!=reason)MarkWindows(j,log,row,state,reason);
   }
   run.Count(j.Live);

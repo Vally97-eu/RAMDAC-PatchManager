@@ -1,6 +1,6 @@
 # Ramdac Patch Manager (RPM) 0.6.0-alpha.3 · Piano tecnico
 
-**[Opzione C approvata](../../adr/0004-integrazione-selettiva.md). Sviluppo sospeso.** Base pubblica v0.6.0-alpha.2 su develop/0.6. [Mandato operativo](../../handoff/ALPHA-03.md) · [Guida approvata](interfaccia.md) · [Comandi di partenza](../../reports/COMANDI-02.md).
+**[Opzione C approvata](../../adr/0004-integrazione-selettiva.md). Fase di collaudo.** La sospensione del 26/12/2026 è stata revocata. Prima [consegna R2](../../reports/ALPHA-03.md) del 27/12/2026, con verifica R3 sul candidato `6eee68c`. La riserva W7 richiede di distinguere una revisione presente al recupero da un’installazione attribuibile a RPM. Per lo stato del rilascio consultare la [roadmap](../../../ROADMAP.md).
 
 ## Priorità tecniche di R3
 

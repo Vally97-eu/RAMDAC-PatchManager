@@ -1,6 +1,6 @@
 # Ramdac Patch Manager (RPM) · Piano di lavoro 0.6
 
-**[Opzione C approvata](docs/adr/0004-integrazione-selettiva.md).** Andrea ha autorizzato la ripresa della sola alpha.3. [Candidato R2 locale e verifiche](docs/reports/ALPHA-03.md). La [alpha.2](docs/reports/ALPHA-02.md) resta la versione di riferimento. WU-01 e UI-02–04 attendono verifica indipendente R3 e collaudo umano.
+**[Opzione C approvata](docs/adr/0004-integrazione-selettiva.md).** La sospensione del 26/12/2026 è stata revocata per la alpha.3. [Consegna e prove di R2](docs/reports/ALPHA-03.md). Il 27/12/2026 R3 ha ammesso il primo candidato `6eee68c` al laboratorio con riserve. Per pubblicare la pre-release occorre la verifica indipendente delle correzioni R3-01 e R3-02 sul nuovo candidato. Restano da collaudare su VM le operazioni reali e l’uso remoto. Nessuna autorizzazione alla produzione o alla alpha.4.
 
 1. **UI-01 completato** — Andrea ha provato la [seconda iterazione](docs/reports/UI-01.md) e ha espresso un giudizio positivo. Scelta la [vista adattiva](docs/specs/0.6/interfaccia.md).
 2. **Integrazione** — guida nativa e inventario nella seconda alpha locale. Vedi [rapporto](docs/reports/ALPHA-02.md). Restano da verificare DPI Windows, RDP e Supremo in laboratorio.

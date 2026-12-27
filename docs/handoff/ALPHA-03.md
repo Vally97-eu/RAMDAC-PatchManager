@@ -1,6 +1,6 @@
 # R2 · Ramdac Patch Manager (RPM) · ALPHA-03
 
-**Sviluppo sospeso.** Andrea ha approvato l'[opzione C](../adr/0004-integrazione-selettiva.md). Attendere mandato esplicito e livello di ragionamento autorizzato. [Piano e matrice di prova](../specs/0.6/alpha.3.md).
+**Mandato eseguito.** Dopo la sospensione del 26/12/2026 Andrea ha autorizzato la alpha.3 secondo l’[opzione C](../adr/0004-integrazione-selettiva.md). La [consegna del 27/12/2026](../reports/ALPHA-03.md) è passata alla revisione indipendente. Le istruzioni seguenti documentano il mandato originale. Andrea ha poi autorizzato la correzione R3-01 e la verifica di entrambi i rilievi prima della pubblicazione. [Piano e matrice di prova](../specs/0.6/alpha.3.md) · [Stato del collaudo](../../ROADMAP.md).
 
 Controllare git status e revisione su develop/0.6, AGENTS.md e documenti del ruolo. Proteggere modifiche altrui. Confrontare con v0.6.0-alpha.2. Usare dati fittizi e nessuna operazione reale. Non modificare i pacchetti già rilasciati.
 

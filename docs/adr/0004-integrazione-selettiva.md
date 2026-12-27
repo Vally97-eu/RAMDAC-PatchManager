@@ -1,6 +1,6 @@
 # 0004 · Integrazione selettiva in Ramdac Patch Manager
 
-**Decisione approvata da Andrea · Opzione C.** La decisione riguarda la strategia. Lo sviluppo della alpha.3 resta sospeso.
+**Decisione approvata da Andrea · Opzione C.** La decisione riguarda la strategia. Al momento della decisione lo sviluppo era sospeso (26/12/2026, `aea481e`). La successiva autorizzazione ha riaperto la sola alpha.3. Lo stato corrente è nella [roadmap](../../ROADMAP.md).
 
 Conservare RPM come base, inclusi guida adattiva, archivio portatile, profili, dati e build x64. Usare [Ferri, preview.2](https://github.com/LorenzoFerri/server-patch-manager/tree/1722b29e3da8dd7c4cad0051e47f1c5cf4e88069) per confrontare soluzioni a problemi specifici. Un fork richiederebbe di dimostrare nuovamente la parità e riprodurrebbe il blocco del lotto WU-01. Proseguire senza confronto perderebbe esempi utili di validazione e test.
 

@@ -1,6 +1,27 @@
 # Ramdac Patch Manager (RPM) 0.6.0-alpha.3 · consegna R2 a R3
 
-## Ripresa
+## R3-01 · Nuovo candidato per la verifica indipendente
+
+**Revisione corretta `cc64fe6cdcf6282750416aaef310b871217431eb`**, su develop/0.6 dopo il commit documentale R1 `06ee730`. Versione invariata per mandato, 0.6.0-alpha.3, file 0.6.0.3. Identificare lo ZIP mediante commit e impronta. La precedente consegna `6eee68c` e i relativi risultati sotto sono conservati come riferimento storico.
+
+**Difetto riprodotto.** Dopo un’interruzione di EndInstall, un altro processo può completare la stessa revisione. Prima della modifica, la nuova prova WindowsExternal falliva alla prima riapertura. La presenza locale veniva conteggiata come installazione di RPM anche se il risultato WUA mancava.
+
+**Comportamento corretto.** A identità e revisione confermate, senza risultato dell’installer, Recovery03 assegna «Presente al recupero». L’autore resta non accertato. Il nuovo valore è aggiunto in fondo all’enumerazione WindowsState, conservando i codici esistenti. WindowsBatch lo conta separatamente e registra un avviso. Progress05 lo include fra le voci contabilizzate senza incrementare i successi o raggiungere il 100%. Jobs e Outcome mantengono le verifiche incomplete. La sola presenza non abilita un riavvio. Non vengono riscritti i report conclusi con il vecchio binario.
+
+**Prova mirata.** 54 verifiche superate in copia isolata con WindowsExternal e WindowsRecovery. Interruzione simulata, installazione esterna rappresentata da una nuova offerta installata nel modello locale e due deserializzazioni con nuovi simulatori. Per entrambe le letture, zero installazioni attribuite a RPM, una presenza al recupero, un solo avviso di presenza, nessuna duplicazione, un tentativo iniziale e zero ulteriori download o invocazioni dell’installer. Controllati i contatori del monitor, la riga di cronologia, il registro, il testo HTML e la finestra WinForms. Nel controllo positivo con esito WUA riuscito e revisione confermata resta «Installato ora». Revisione discordante o assente resta «Da verificare».
+
+**Nuova consegna locale.** Verify.ps1 -Package da copia Git pulita e separata. 798 controlli superati in ciascuna delle tre esecuzioni (TestRunner, WinForms, ZIP estratto), codice 0. Profilo, nomi, versione x64 e cinque file estratti verificati. Prova separata di /anteprima riuscita sul binario estratto, inclusi focus, scorrimento e archivio sintetico.
+
+- `Releases/0.6.0-alpha.3-R3-01/RAMDAC-PatchManager-0.6.0-alpha.3.zip` con MANIFEST.txt e SHA256.txt nella stessa cartella.
+- SHA-256 ZIP ricalcolato sulla copia finale `9D8D43CECB8778ABB7820050EBC55738F37ED86601E8EC35C66383005DD31D1D`.
+- SHA-256 EXE `9F496B1ADE99E8EAFBC300E2D8E625F937D848464699F9D9079F3B2C693F04AA`.
+- Tracce in `Releases/R3-01/Releases/test-fb7bbda882ec/prove/`. R1 coordina la controprova indipendente R3. Rimangono le prove in VM autorizzata già elencate in fondo. Nessun intervento reale o pubblicazione.
+
+---
+
+## Consegna iniziale · storico 6eee68c
+
+### Ripresa
 
 Base locale `f7f9f84`, develop/0.6. Sorgenti invariati rispetto al manifest alpha.2 (`175f8ba`). Mandato ripreso su autorizzazione esplicita di Andrea dopo la sospensione. Opzione C, nessuna importazione da Ferri.
 

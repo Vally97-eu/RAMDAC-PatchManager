@@ -10,9 +10,16 @@ namespace Ramdac {
   public long Start,At,End;
   public int Total,Ok,Failed,Percent=-1;
   public bool Checked,Waiting,App;
-  public int Remaining {get{return Math.Max(0,Total-Ok-Failed);}}
-  public int Overall {get{return Total==0?0:Math.Min(Checked&&Failed==0?100:99,(int)(100L*(Ok+Failed+(Checked?1:0))/(Total+1)));}}
-  public string Counts(){return Ok+" riusciti   •   "+Failed+" falliti   •   "+Remaining+" senza esito   •   verifiche "+(Checked?"concluse":"da completare");}
+  public int Excluded,NotRun,Uncertain;
+  int Accounted {get{return Ok+Failed+Excluded+NotRun+Uncertain;}}
+  public int Remaining {get{return Math.Max(0,Total-Accounted);}}
+  public int Overall {get{return Total==0?0:Math.Min(Checked&&Failed+Uncertain+NotRun==0?100:99,(int)(100L*(Accounted+(Checked?1:0))/(Total+1)));}}
+  public string Counts(){
+   return Ok+" riusciti   •   "+Failed+" falliti"+
+    (Excluded>0?"   •   "+Excluded+" esclusi":"")+(NotRun>0?"   •   "+NotRun+" non eseguiti":"")+
+    (Uncertain>0?"   •   "+Uncertain+" da verificare":"")+(Remaining>0?"   •   "+Remaining+" senza esito":"")+
+    "   •   verifiche "+(Checked?"concluse":"da completare");
+  }
  }
  [ComVisible(true),Guid("6D136967-914E-4E10-A4B2-BD45A5870836"),InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
  public interface INotify05 {[DispId(0)]void Invoke(object job,object args);}
@@ -33,7 +40,8 @@ namespace Ramdac {
   }
   public static string Status05(Plan j){
    var p=j.Live;
-   return p.Start==0?"":p.Counts()+"\r\n"+p.Restart+(p.Note==""?"":"\r\n"+p.Note);
+   string summary=WindowsSummary(j);
+   return p.Start==0?summary:p.Counts()+"\r\n"+p.Restart+(p.Note==""?"":"\r\n"+p.Note)+(summary==""?"":"\r\n"+summary);
   }
   public static long Slot05(Plan j,long now){
    if(j.Latest05==0)return j.Reboot;
@@ -58,7 +66,8 @@ namespace Ramdac {
    if(warn)l.Warn("Riavvio",reason);else l.Info("Riavvio",reason);
   }
   // WUA uses asynchronous jobs. The callback has no side effects; poll from the MTA worker.
-  public static object WindowsJob05(Plan j,object agent,bool install){
+  public static object WindowsJob05(Plan j,object agent,bool install,System.Collections.Generic.IList<Patch> batch=null){
+   if(batch==null)batch=j.Updates;
    string phase=install?"Installazione Windows":"Download Windows";
    Step05(j,phase,"Avvio di Windows Update");
    dynamic worker=agent;var notify=new Notify05();
@@ -71,7 +80,7 @@ namespace Ramdac {
       dynamic status=job.GetProgress();
       object value=status.PercentComplete;percent=value==null?-1:Convert.ToInt32(value);
       int i=Convert.ToInt32(status.CurrentUpdateIndex);
-      if(i>=0&&i<j.Updates.Count)detail=(i+1)+" di "+j.Updates.Count+" • "+j.Updates[i].Name;
+      if(i>=0&&i<batch.Count)detail=(i+1)+" di "+batch.Count+" • "+batch[i].KB+" "+batch[i].Name;
      }catch(Exception){/* Some WUA providers do not publish progress. */}
      if(percent!=last||detail!=previous){Step05(j,phase,detail,percent);last=percent;previous=detail;}
      Thread.Sleep(1000);

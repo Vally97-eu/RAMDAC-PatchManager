@@ -75,7 +75,7 @@ public static partial class PM {
  public static string StateFile(Plan j,string name){return Path.Combine(Folder(j.Id),name);}
  public static void Queue(Plan j,Log l){
   using(Lock()){
-   Free();Window(j,Now);CheckHost(j,Inspect());
+   Free();Window(j,Now);CheckHost(j,Inspect());CheckBackupAt(j,Now);CheckBackupAt(j,j.Start);
    Check(j.Apps.Count+j.Updates.Count>0,"Piano vuoto.");
    Check(!File.Exists(Record(j.Id)),"Identificativo già utilizzato.");
    Check(Admin,"Richiesta elevazione");j.Hash=Hash(Exe);var binary=Binary(j);
@@ -131,12 +131,14 @@ public static partial class PM {
    foreach(var a in new[]{"run","show","boot"})TryDrop(j,a,l);
    string live=StateFile(j,"Avanzamento.json");
    if(File.Exists(live))try{j.Live=Read<Pulse05>(live);}catch(Exception e){l.Warn("Sessione",Err(e));}
+   VerifyWindows(j,l,new WindowsAgent(),true);
    if(j.Coordinate05)l.Warn("Riavvio","Verificare il blocco sul PDC e lo stato del DC. "+Owner05(j));
    FinishLocked(j,l,"Da verificare");
    }
   }
  }
  static void Ready05(Plan j,HostInfo h,Log l){
+  CheckBackupAt(j,Now);
   Check(CanReboot(j,h),"Ruolo, consensi, servizi AD o condivisioni del DC non confermati.");
   Check(h.Boot==j.Boot&&j.Zone==TimeZoneInfo.Local.Id,"Avvio del server o fuso orario cambiato.");
   Check(h.Reboot||j.InstallerRestart05,"Windows e gli installer non confermano più la necessità del riavvio.");
@@ -149,6 +151,10 @@ public static partial class PM {
   var shares=j.Shares.Except(h.Shares,StringComparer.OrdinalIgnoreCase).ToList();
   Check(shares.Count==0,"Condivisioni assenti • "+String.Join(", ",shares));
   Check(OnTime(j.Reboot,Now)&&Now<j.End,"Minuto autorizzato scaduto.");
+ }
+ internal static bool RestartRequested(Plan j,bool pending){
+  return (j.Need||j.InstallerRestart05||pending)&&(j.Changed.Count>0||j.InstallerRestart05||
+   j.Windows06!=null&&j.Windows06.Items.Any(x=>x.State==WindowsState.Installed));
  }
  static bool Reboot(Plan j,Log l){
   if(!j.Need){Reason05(j,l,"Riavvio non necessario.",false);return false;}
@@ -220,26 +226,29 @@ public static partial class PM {
     if(j.IgnoreDisconnected||j.PermitHost||j.PermitDC)l.Warn("Controlli","Deroghe autorizzate: RDP disconnesso="+j.IgnoreDisconnected+" • DC="+j.PermitDC+" • Hyper-V="+j.PermitHost);
     var h=Inspect();CheckHost(j,h);j.Running=h.Running;j.Shares=h.Shares;Save(j);
     l.Info("Controlli",h.Summary()+" • "+h.Source);
+    CheckBackupAt(j,Now);
     InstallApps(j,l);
     if(!j.Need)InstallWindows(j,l);
-    else if(j.Updates.Count>0)l.Warn("Windows","Installazioni Windows rinviate per riavvio.");
+    else StopWindows(j,l,"Installazioni Windows rinviate per riavvio.");
     Step05(j,"Verifiche finali","Controllo degli installer e dei servizi del server");
     Check(Quiet05(j,l),"Windows Update o Windows Installer ancora occupato. Verifica prima di riavviare.");
-    var after=Inspect();j.Need|=after.Reboot;
+    var after=Inspect();
+    j.Need=RestartRequested(j,after.Reboot);
     if(Reboot(j,l))return;
+    if(!j.Need&&after.Reboot)Reason05(j,l,"Riavvio rilevato senza installazioni del piano. Verificare manualmente.",true);
     Step05(j,"Verifiche finali","Confronto servizi, applicazioni e richieste di riavvio");
     bool need=j.Need;Verify(j,l,after);j.Need|=need;
-    if(!j.Need&&j.Updates.Count>0){
-     Step05(j,"Verifiche finali","Nuova scansione Windows Update");
-     var pending=Scan(l,new Dictionary<string,object>());
-     foreach(var p in j.Updates)if(pending.Any(x=>x.Key==p.Key))l.Warn("Windows","Ancora proposto dopo installazione: "+p.Name);
+    if(!j.Need&&j.Windows06!=null){
+     Step05(j,"Verifiche finali","Controllo delle installazioni Windows effettive");
+     VerifyWindows(j,l,new WindowsAgent(),false);
     }
     if(!j.Need&&Pending()){j.Need=true;Reason05(j,l,"Nuova richiesta durante la verifica. Riavvio manuale necessario.",true);}
     if(j.Live.Remaining>0)l.Warn("Sessione",j.Live.Remaining+" elementi senza esito. Ripeti la ricerca dopo il riavvio.");
-    j.Live.Checked=true;
+    j.Live.Checked=j.Live.Uncertain==0&&j.Live.NotRun==0&&j.Live.Remaining==0;
     if(Now>j.End)l.Warn("Sessione","Finestra superata, nessun altro intervento.");
    }catch(Exception ex){
     j.Live.Checked=false;
+    StopWindows(j,l,Err(ex));
     l.Error("Sessione",ex);Reason05(j,l,(j.State=="Riavvio richiesto"?"Riavvio non confermato. ":"Riavvio non eseguito. ")+Err(ex),true);l.Warn("Sessione","Nessuna ulteriore installazione o richiesta di riavvio. Verificare i risultati parziali.");
     try{if(j.Running.Count>0){bool requested=j.Need;Verify(j,l,Inspect());j.Need|=requested;}}catch(Exception x){l.Error("Controlli",x);}
    }
@@ -264,7 +273,7 @@ public static partial class PM {
    j=Read<Plan>(Record(id));
    if(File.Exists(StateFile(j,"finita"))){
     if(Results(j)){Put(StateFile(j,"letto"),DateTime.Now.ToString());TryDrop(j,"show",l);}
-   }else MessageBox.Show("Sessione "+id+" • "+j.State+". Apri la cronologia RAMDAC per verificare lo stato.","RAMDAC");
+   }else MessageBox.Show("Sessione "+id+" • "+j.State+". Apri la cronologia per verificare lo stato.","Ramdac Patch Manager");
    return;
   }
   Check(Sid=="S-1-5-18","Avvio riservato all’attività di sistema");
@@ -286,20 +295,15 @@ public static partial class PM {
     Reason05(j,l,"Nuovo avvio confermato. Verifica senza installazioni.",false);Verify(j,l,h);
     if(j.Role>=4)DirectoryCheck05(j,h,false,l);
     if(j.PermitHost)foreach(var g in GuestsNow05())l.Info("Controlli","Dopo il riavvio • "+g.Label);
-    Step05(j,"Dopo il riavvio","Nuova scansione Windows Update");
-    var todo=Scan(l,new Dictionary<string,object>());
-    foreach(var p in j.Updates){
-     if(todo.Any(x=>x.Key==p.Key))l.Warn("Windows","Ancora proposto: "+p.Name);
-     else l.Info("Windows","Non più proposto: "+p.Name);
-    }
-    if(todo.Any(x=>x.Allowed))l.Warn("Windows","Scansione successiva: restano offerte ammesse.");
+    Step05(j,"Dopo il riavvio","Verifica delle installazioni Windows effettive");
+    VerifyWindows(j,l,new WindowsAgent(),false);
     j.Need|=Pending();
     Reason05(j,l,j.Need?"Riavvio eseguito. Windows ne richiede un altro, da gestire manualmente.":"Riavvio eseguito e verificato.",j.Need);
     if(j.Coordinate05){
      Check(!j.Need,"Il DC richiede un altro riavvio.");
      DirectoryCheck05(j,Inspect(),false,l);Release05(j,l);
     }
-    j.Live.Checked=true;
+    j.Live.Checked=j.Live.Uncertain==0&&j.Live.NotRun==0&&j.Live.Remaining==0;
    }catch(Exception ex){
     j.Live.Checked=false;l.Error("Controlli",ex);
     Reason05(j,l,"Verifica dopo il riavvio incompleta. "+Err(ex),true);

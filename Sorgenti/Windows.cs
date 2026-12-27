@@ -152,10 +152,11 @@ public static partial class PM {
  }
  public static string Digest(string v){using(var h=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(h.ComputeHash(Utf.GetBytes(v))).Replace("-","");}
  public static List<Patch> Scan(Log log,Dictionary<string,object> objects){
-  dynamic session=Com("Microsoft.Update.Session");session.ClientApplicationID="RAMDAC Patch Manager";
-  dynamic s=session.CreateUpdateSearcher();s.Online=true;
-  dynamic r=s.Search("IsInstalled=0 and IsHidden=0 and Type='Software'");
-  Check((int)r.ResultCode==2,"Ricerca Windows incompleta. Controllare WUA/WSUS.");
+  return Scan(log,objects,new WindowsAgent());
+ }
+ static List<Patch> Scan(Log log,Dictionary<string,object> objects,IWindowsAgent agent){
+  dynamic r=agent.Search(false);
+  CheckSearch((object)r);
   var list=new List<Patch>();
   foreach(dynamic u in r.Updates){
    string name=u.Title;bool classified=false;
@@ -164,52 +165,29 @@ public static partial class PM {
     if(id=="0fa1201d-4330-4fa8-8ae9-b877473b6441"||id=="e6cf1350-c01b-414d-a61f-263d14d133b4"||id=="e0789628-ce08-4437-be74-2495b842f43b")classified=true;
    }
    var kb=new List<string>();foreach(string n in u.KBArticleIDs)kb.Add("KB"+n);
-   string key=Convert.ToString(u.Identity.UpdateID)+"/"+Convert.ToString(u.Identity.RevisionNumber);
+   string key=UpdateKey(u);
    bool accepted=(bool)u.EulaAccepted;
    string group=Classification(name,classified,(bool)u.AutoSelectOnWebSites|| (bool)u.IsMandatory,(bool)u.BrowseOnly,true,(bool)u.InstallationBehavior.CanRequestUserInput);
-   string license="";
-   if(!accepted&&(group=="SQL"||group=="Windows")){
+   var p=new Patch{Name=name,Key=key,KB=String.Join(", ",kb),Group=group,Allowed=group=="SQL"||group=="Windows"};
+   foreach(string id in u.SupersededUpdateIDs)p.Supersedes.Add(id);
+   if(p.Allowed){
+    try{
+     p.Exclusive=(int)u.InstallationBehavior.Impact==2;
+     ReadBundle(p,u,new HashSet<string>{p.Key});
+    }catch(Exception e){p.DependencyIssue="Composizione o esclusività non verificabile • "+Err(e);}
     string terms=(string)u.EulaText;
-    if(String.IsNullOrWhiteSpace(terms))group="EULA manuale";
-    else license=Digest(terms);
+    if(!String.IsNullOrWhiteSpace(terms))p.Terms=Digest(terms);
+    if(!accepted){
+     if(p.Terms==""){p.Group="EULA manuale";p.Allowed=false;}
+     else p.License=p.Terms;
+    }
    }
-   var p=new Patch{Name=name,Key=key,KB=String.Join(", ",kb),Group=group,License=license,Reason=group+(license==""?"":" • EULA"),Allowed=group=="SQL"||group=="Windows"};
+   p.Reason=p.Group+(p.License==""?"":" • EULA")+(p.Exclusive?" • da solo":"");
+   if(p.DependencyIssue!=""){p.Allowed=false;p.Reason=p.DependencyIssue;}
    list.Add(p);objects.Add(key,(object)u);
    log.Info("Windows",group+" • "+p.KB+" "+name);
   }
   log.Info("Windows","Offerte software visibili: "+list.Count+" • ammesse: "+list.Count(x=>x.Allowed));
   return list;
- }
- public static void InstallWindows(Plan j,Log log){
-  if(j.Updates.Count==0)return;
-  Step05(j,"Controllo offerte Windows","Verifica delle patch selezionate");var map=new Dictionary<string,object>();var list=Scan(log,map);
-  dynamic session=Com("Microsoft.Update.Session");session.ClientApplicationID="RAMDAC Patch Manager";
-  dynamic coll=Com("Microsoft.Update.UpdateColl");
-  foreach(var p in j.Updates){
-   Check(list.Any(x=>x.Key==p.Key&&x.Name==p.Name&&x.License==p.License&&x.Allowed&&(x.Group!="SQL"||j.AllowSql)),"Offerta cambiata: "+p.Name+". Ripetere la scansione.");
-   dynamic u=map[p.Key];if(p.License!=""){Check(Digest((string)u.EulaText)==p.License,"Testo licenza cambiato");u.AcceptEula();log.Info("Windows","EULA autorizzata per "+p.KB);}
-   Check(j.Updates.Count==1||(int)u.InstallationBehavior.Impact!=2,"Aggiornamento esclusivo: programmare da solo "+p.Name);
-   coll.Add(u);
-  }
-  Margin(j);dynamic d=session.CreateUpdateDownloader();d.Updates=coll;
-  log.Info("Windows","Download degli aggiornamenti approvati.");
-  dynamic downloads=WindowsJob05(j,(object)d,false);
-  for(int n=0;n<j.Updates.Count;n++){
-   dynamic z=downloads.GetUpdateResult(n);
-   Check((int)z.ResultCode==2&&(bool)coll[n].IsDownloaded,"Download fallito: "+j.Updates[n].Name+" 0x"+((int)z.HResult).ToString("X8"));
-  }
-  Check((int)downloads.ResultCode==2,"Download incompleto");
-  Margin(j);CheckHost(j,Inspect());
-  dynamic inst=session.CreateUpdateInstaller();inst.Updates=coll;inst.ForceQuiet=true;inst.AllowSourcePrompts=false;
-  Check(!(bool)inst.RebootRequiredBeforeInstallation&&!((bool)inst.IsBusy),"Windows richiede un riavvio preventivo o è occupato.");
-  log.Info("Windows","Inizio installazione di "+j.Updates.Count+" pacchetti.");
-  dynamic results=WindowsJob05(j,(object)inst,true);bool ok=(int)results.ResultCode==2;
-  for(int n=0;n<j.Updates.Count;n++){
-   dynamic z=results.GetUpdateResult(n);bool pass=(int)z.ResultCode==2;
-   log.Add("Windows",pass?"OK":"ERRORE",j.Updates[n].Name+" • codice "+(int)z.ResultCode+" • HRESULT 0x"+((int)z.HResult).ToString("X8")+(pass?"":" • "+Meaning((int)z.HResult)));ok&=pass;
-   if(pass)j.Live.Ok++;else j.Live.Failed++;Step05(j,"Verifica risultati Windows",j.Updates[n].Name);
-   if((bool)z.RebootRequired)log.Info("Riavvio","Il risultato WUA richiede un riavvio per "+j.Updates[n].Name);
-  }
-  j.InstallerRestart05|=(bool)results.RebootRequired;j.Need|=j.InstallerRestart05;Save(j);Check(ok,"Installazione Windows incompleta. Verificare i codici nel log.");
  }
 }}

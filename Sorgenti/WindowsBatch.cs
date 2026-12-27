@@ -50,18 +50,27 @@ namespace Ramdac {
   public List<WindowsItem> Items=new List<WindowsItem>();
   public int AppOk,AppFailed;
 
+  int Total(WindowsState state){return Items.Count(x=>x.State==state);}
+  public string Counts(){
+   return "Windows "+Total(WindowsState.Installed)+" installati ora, "+Total(WindowsState.Failed)+" falliti, "+
+    Total(WindowsState.Excluded)+" esclusi, "+Total(WindowsState.NotRun)+" non eseguiti, "+
+    Total(WindowsState.Uncertain)+" da verificare";
+  }
   public void Count(Pulse05 pulse){
-   pulse.Ok=AppOk+Items.Count(x=>x.State==WindowsState.Installed);
-   pulse.Failed=AppFailed+Items.Count(x=>x.State==WindowsState.Failed);
-   pulse.Excluded=Items.Count(x=>x.State==WindowsState.Excluded);
-   pulse.Uncertain=Items.Count(x=>x.State==WindowsState.Uncertain);
-   pulse.NotRun=Items.Count(x=>x.State==WindowsState.NotRun);
+   pulse.Ok=AppOk+Total(WindowsState.Installed);
+   pulse.Failed=AppFailed+Total(WindowsState.Failed);
+   pulse.Excluded=Total(WindowsState.Excluded);
+   pulse.Uncertain=Total(WindowsState.Uncertain);
+   pulse.NotRun=Total(WindowsState.NotRun);
   }
  }
  public static partial class PM {
   static void CheckSearch(dynamic result){
-   int code=result.ResultCode;
-   Check(code==2,"Ricerca Windows "+(code==3?"incompleta":"fallita")+" (WUA "+code+"). Controllare WUA/WSUS.");
+   int code=(int)result.ResultCode;
+   var warnings=new List<string>();
+   foreach(dynamic item in result.Warnings)warnings.Add("0x"+((int)item.HResult).ToString("X8"));
+   Check(code==2&&warnings.Count==0,"Ricerca Windows "+(code==3||warnings.Count!=0?"incompleta":"fallita")+
+    " (WUA "+code+(warnings.Count>0?" • "+String.Join(", ",warnings):"")+"). Controllare WUA/WSUS.");
   }
   public static string WindowsSummary(Plan j){
    return j.Windows06==null?"":String.Join("\r\n",j.Windows06.Items.Select(x=>x.Describe(j)));
@@ -82,7 +91,7 @@ namespace Ramdac {
    Check(id!=Guid.Empty&&revision>0,"Identità WUA incompleta.");
    return id.ToString("D")+"/"+revision;
   }
-  static string UpdateId(string key){return key.Split('/')[0];}
+  static string UpdateId(string key){return (key??"").Split('/')[0];}
   static HashSet<string> InstalledKeys(IWindowsAgent agent){
    dynamic result=agent.Search(true);CheckSearch((object)result);
    var keys=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -102,17 +111,23 @@ namespace Ramdac {
     path.Remove(key);
    }
   }
-  static string Restriction(Plan j,Patch p){
+  static string DependencyProblem(Plan j,Patch p){
    if(!String.IsNullOrEmpty(p.DependencyIssue))return p.DependencyIssue;
+   return p.Bundle.Any(key=>j.Updates.Any(x=>UpdateId(x.Key)==UpdateId(key)))?"Componente selezionato anche separatamente":"";
+  }
+  static string Restriction(Plan j,Patch p,bool preview=false){
+   string problem=DependencyProblem(j,p);
+   if(problem!="")return problem;
+   if(String.IsNullOrWhiteSpace(p.Key))return "Identità WUA mancante";
    if(p.Exclusive&&j.Updates.Count>1)return "Aggiornamento esclusivo. Programmare da solo.";
-   if(p.Group=="SQL"&&!j.AllowSql)return "SQL non autorizzato";
+   if(p.Group=="SQL"&&!j.AllowSql)return preview?"Richiede consenso SQL prima dell’esecuzione":"SQL non autorizzato";
    if(!p.Allowed||p.Group!="Windows"&&p.Group!="SQL")return "Offerta non ammissibile • "+p.Reason;
    if(j.Updates.Count(x=>UpdateId(x.Key)==UpdateId(p.Key))!=1)return "Identità ripetuta nel piano";
    return "";
   }
   public static string WindowsPlanNote(Plan j){
-   return String.Join("\r\n",j.Updates.Select(x=>new {Item=x,Note=Restriction(j,x)}).Where(x=>x.Note!="")
-    .Select(x=>x.Item.Name+" • "+(x.Note=="SQL non autorizzato"?"Richiede consenso SQL prima dell’esecuzione":x.Note)));
+   return String.Join("\r\n",j.Updates.Select(x=>new {Item=x,Note=Restriction(j,x,true)}).Where(x=>x.Note!="")
+    .Select(x=>x.Item.Name+" • "+x.Note));
   }
   static string Changed(Plan j,Patch approved,Patch current,bool afterDownload){
    if(current.Name!=approved.Name)return "Offerta modificata (titolo)";
@@ -130,9 +145,8 @@ namespace Ramdac {
     Patch approved=j.Updates[row.Position];
     Patch current=offers.SingleOrDefault(x=>x.Key==row.Key);
     if(current!=null){
-     string issue=current.DependencyIssue;
-     if(!current.Bundle.SequenceEqual(approved.Bundle))issue="Composizione del pacchetto modificata";
-     if(current.Bundle.Any(key=>j.Updates.Any(x=>UpdateId(x.Key)==UpdateId(key))))issue="Componente selezionato anche separatamente";
+     string issue=DependencyProblem(j,current);
+     if(issue==""&&!current.Bundle.SequenceEqual(approved.Bundle))issue="Composizione del pacchetto modificata";
      if(issue!=""){MarkWindows(j,log,row,WindowsState.Uncertain,"Dipendenze da verificare • "+issue);continue;}
      string reason=Changed(j,approved,current,afterDownload);
      if(reason=="")batch.Add(row);
@@ -154,15 +168,15 @@ namespace Ramdac {
    }
    return batch;
   }
-  static string Code(dynamic result){
-   int hr=result.HResult;
+  static string WindowsCode(dynamic result){
+   int hr=(int)result.HResult;
    return "WUA "+(int)result.ResultCode+" • HRESULT 0x"+hr.ToString("X8")+(hr==0?"":" • "+Meaning(hr));
   }
   public static void InstallWindows(Plan j,Log log){InstallWindows(j,log,new WindowsAgent());}
   internal static void InstallWindows(Plan j,Log log,IWindowsAgent agent){
    if(j.Updates.Count==0)return;
    BeginWindows(j,"Verifica delle offerte in corso");
-   try{ExecuteWindows(j,log,agent);}
+   try{Save(j);ExecuteWindows(j,log,agent);}
    catch(Exception failure){
     StopWindows(j,log,Err(failure));
     throw;
@@ -177,6 +191,21 @@ namespace Ramdac {
   static void GuardWindows(Plan j,IWindowsAgent agent){
    agent.Guard(j);CheckBackupAt(j,agent.Utc);
   }
+  static List<WindowsItem> ConfirmLicenses(Plan j,Log log,IWindowsAgent agent,List<WindowsItem> batch,Dictionary<string,object> map){
+   GuardWindows(j,agent);
+   foreach(var row in batch){
+    Patch p=j.Updates[row.Position];
+    if(p.License=="")continue;
+    dynamic u=map[row.Key];
+    string text=(string)u.EulaText;
+    if(String.IsNullOrWhiteSpace(text)||Digest(text)!=p.License){
+     MarkWindows(j,log,row,WindowsState.Excluded,"Offerta modificata (licenza)");continue;
+    }
+    CheckBackupAt(j,agent.Utc);
+    u.AcceptEula();log.Info("Windows","EULA autorizzata per "+row.Key);
+   }
+   return batch.Where(x=>x.State==WindowsState.Pending).ToList();
+  }
   static void ExecuteWindows(Plan j,Log log,IWindowsAgent agent){
    Step05(j,"Controllo offerte Windows","Verifica delle patch selezionate");
    var map=new Dictionary<string,object>();
@@ -184,17 +213,10 @@ namespace Ramdac {
    var batch=SelectWindows(j,log,agent,j.Windows06.Items,offers);
    j.Windows06.Count(j.Live);Save(j);
    if(batch.Count==0){log.Info("Windows","Nessun aggiornamento Windows ancora eseguibile.");return;}
+   batch=ConfirmLicenses(j,log,agent,batch,map);
+   if(batch.Count==0){Save(j);log.Info("Windows","Nessuna licenza ancora valida.");return;}
    dynamic coll=agent.Collection();
-   GuardWindows(j,agent);
-   foreach(var row in batch){
-    dynamic u=map[row.Key];
-    Patch p=j.Updates[row.Position];
-    if(p.License!=""){
-     Check(Digest((string)u.EulaText)==p.License,"Testo licenza cambiato: "+p.Name);
-     u.AcceptEula();log.Info("Windows","EULA autorizzata per "+row.Key);
-    }
-    coll.Add(u);
-   }
+   foreach(var row in batch)coll.Add((dynamic)map[row.Key]);
    GuardWindows(j,agent);
    dynamic worker=agent.Worker(false);worker.Updates=coll;
    log.Info("Windows","Download degli aggiornamenti approvati.");
@@ -203,9 +225,9 @@ namespace Ramdac {
    for(int n=0;n<batch.Count;n++){
     dynamic z=downloads.GetUpdateResult(n);
     if((int)z.ResultCode!=2||!(bool)coll[n].IsDownloaded)
-     MarkWindows(j,log,batch[n],WindowsState.Failed,"Download fallito • "+Code(z));
+     MarkWindows(j,log,batch[n],WindowsState.Failed,"Download fallito • "+WindowsCode(z));
    }
-   int resultCode=downloads.ResultCode;
+   int resultCode=(int)downloads.ResultCode;
    bool failures=batch.Any(x=>x.State==WindowsState.Failed);
    batch=batch.Where(x=>x.State==WindowsState.Pending).ToList();
    Check(batch.Count>0&&(resultCode==2||resultCode==3&&failures),"Download incompleto • WUA "+resultCode);
@@ -236,7 +258,7 @@ namespace Ramdac {
    bool ok=(int)results.ResultCode==2&&j.Live.Failed==0;
    for(int n=0;n<batch.Count;n++){
     dynamic z=results.GetUpdateResult(n);bool pass=(int)z.ResultCode==2;
-    batch[n].InstallerCode=Code(z);
+    batch[n].InstallerCode=WindowsCode(z);
     MarkWindows(j,log,batch[n],pass?WindowsState.Installed:WindowsState.Failed,batch[n].InstallerCode);ok&=pass;
     Step05(j,"Verifica risultati Windows",selected[n].Name);
     if((bool)z.RebootRequired){

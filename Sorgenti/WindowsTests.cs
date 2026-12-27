@@ -32,11 +32,15 @@ namespace Ramdac {
   public List<string> Executed=new List<string>();
   public List<SimOffer> Installed=new List<SimOffer>();
   public int ScanCode=2,LocalCode=2;
-  public object Search(bool installed){return new {ResultCode=installed?LocalCode:ScanCode,Updates=installed?Installed:Offers};}
+  public List<object> Warnings=new List<object>();
+  public object Search(bool installed){
+   return new {ResultCode=installed?LocalCode:ScanCode,Updates=installed?Installed:Offers,Warnings=Warnings};
+  }
   public object Collection(){return new List<SimOffer>();}
   public object Worker(bool install){return this;}
   public long Utc {get;set;}
-  public void Guard(Plan j){}
+  public Action BeforeEffect;
+  public void Guard(Plan j){if(BeforeEffect!=null)BeforeEffect();}
   public bool ForceQuiet {get;set;}
   public bool AllowSourcePrompts {get;set;}
   public bool RebootRequiredBeforeInstallation=false,IsBusy=false,RebootRequired=false;
@@ -185,6 +189,21 @@ namespace Ramdac {
    Assert(past.Live.Ok==1&&past.Windows06==null&&File.ReadAllText(PM.Record(past.Id))==legacy,
     "W5 • storico alpha.2 conservato senza ricostruire risultati assenti");
   }
+  static void WindowsDrift(){
+   var first=new SimOffer(31,"101","Windows Server A"){EulaAccepted=false,EulaText="A"};
+   var second=new SimOffer(32,"102","Windows Server B"){EulaAccepted=false,EulaText="B"};
+   var agent=new SimWindows{Offers={first,second},BeforeEffect=()=>second.EulaText="C"};
+   var j=WindowsPlan(first,second);
+   PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent);
+   Assert(agent.Executed.SequenceEqual(new[]{first.Id})&&!second.EulaAccepted&&j.Live.Excluded==1,
+    "W4 • condizioni mutate tra ricerca e consenso, nessuna accettazione implicita");
+   agent=new SimWindows{Offers={first},Warnings={new {HResult=unchecked((int)0x80240017)}}};
+   j=WindowsPlan(first);
+   Reject(()=>PM.InstallWindows(j,new Log(PM.Folder(j.Id)),agent),"W3 • avvisi WUA bloccano anche una risposta apparentemente completa");
+   Assert(agent.Downloads==0&&PM.WindowsSummary(j).Contains("80240017"),"W3 • codice WUA conservato");
+   j=WindowsPlan(first,second);second.Impact=2;j.Updates[1].Exclusive=true;
+   Assert(PM.WindowsPlanNote(j).Contains("esclusivo"),"W4 • esclusività visibile anche nell’anteprima");
+  }
   static void WindowsCallbacks(){
    var d=new SimOffer(1,"2267602","Microsoft Defender Antivirus");
    var cu=new SimOffer(2,"5143582","Windows Server 2019");
@@ -223,7 +242,7 @@ namespace Ramdac {
       PM.ReadOutcome(saved).Events.Any(x=>x.Message==label),"W1 • "+saved.Updates[item.Position].KB+" in riepilogo, cronologia, log e HTML");
     }
    }
-   WindowsEvidence();WindowsProtection();WindowsGuards();WindowsRecovery();WindowsCallbacks();
+   WindowsEvidence();WindowsProtection();WindowsGuards();WindowsDrift();WindowsRecovery();WindowsCallbacks();
   }
  }
 }

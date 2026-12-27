@@ -21,12 +21,7 @@ public sealed class Outcome {
 
  internal static Outcome Decide(Plan plan,string state,bool closing,bool confirmed,bool reliable,List<Entry> events,List<string> notes){
   var result=new Outcome{State=state,Events=events.AsReadOnly(),Diagnostics=notes.AsReadOnly()};
-  if(plan.Windows06!=null){
-   var rows=plan.Windows06.Items;
-   result.patchCounts=" · Windows "+rows.Count(x=>x.State==WindowsState.Installed)+" installati ora, "+
-    rows.Count(x=>x.State==WindowsState.Failed)+" falliti, "+rows.Count(x=>x.State==WindowsState.Excluded)+" esclusi, "+
-    rows.Count(x=>x.State==WindowsState.NotRun)+" non eseguiti, "+rows.Count(x=>x.State==WindowsState.Uncertain)+" da verificare";
-  }
+  if(plan.Windows06!=null)result.patchCounts=" · "+plan.Windows06.Counts();
   result.Errors=events.Count(e=>e.Level=="ERRORE");
   result.Warnings=events.Count(e=>e.Level=="AVVISO");
   if(state=="Completata"||state=="Con avvisi"||state=="Con errori"){

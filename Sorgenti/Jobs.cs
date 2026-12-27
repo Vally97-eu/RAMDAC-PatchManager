@@ -244,7 +244,7 @@ public static partial class PM {
     }
     if(!j.Need&&Pending()){j.Need=true;Reason05(j,l,"Nuova richiesta durante la verifica. Riavvio manuale necessario.",true);}
     if(j.Live.Remaining>0)l.Warn("Sessione",j.Live.Remaining+" elementi senza esito. Ripeti la ricerca dopo il riavvio.");
-    j.Live.Checked=true;
+    j.Live.Checked=j.Live.Uncertain==0&&j.Live.NotRun==0&&j.Live.Remaining==0;
     if(Now>j.End)l.Warn("Sessione","Finestra superata, nessun altro intervento.");
    }catch(Exception ex){
     j.Live.Checked=false;
@@ -273,7 +273,7 @@ public static partial class PM {
    j=Read<Plan>(Record(id));
    if(File.Exists(StateFile(j,"finita"))){
     if(Results(j)){Put(StateFile(j,"letto"),DateTime.Now.ToString());TryDrop(j,"show",l);}
-   }else MessageBox.Show("Sessione "+id+" • "+j.State+". Apri la cronologia RAMDAC per verificare lo stato.","RAMDAC");
+   }else MessageBox.Show("Sessione "+id+" • "+j.State+". Apri la cronologia per verificare lo stato.","Ramdac Patch Manager");
    return;
   }
   Check(Sid=="S-1-5-18","Avvio riservato all’attività di sistema");
@@ -303,7 +303,7 @@ public static partial class PM {
      Check(!j.Need,"Il DC richiede un altro riavvio.");
      DirectoryCheck05(j,Inspect(),false,l);Release05(j,l);
     }
-    j.Live.Checked=true;
+    j.Live.Checked=j.Live.Uncertain==0&&j.Live.NotRun==0&&j.Live.Remaining==0;
    }catch(Exception ex){
     j.Live.Checked=false;l.Error("Controlli",ex);
     Reason05(j,l,"Verifica dopo il riavvio incompleta. "+Err(ex),true);

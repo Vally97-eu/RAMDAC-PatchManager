@@ -21,3 +21,7 @@ Esito condiviso basato sui livelli degli eventi, chiusura recuperabile e distinz
 ## 0.6.0-alpha.2 · Laboratorio
 
 Guida WinForms adattiva, inventario locale con fonti indipendenti e preferenza Vista per utente. Conservate le nove sezioni operative. Nuova anteprima sintetica con /anteprima e verifica degli esiti alla riconnessione simulata. Migliorata la lettura delle griglie con Ctrl+D e la rigenerazione della copia del report.
+
+## 0.6.0-alpha.3 · Laboratorio locale
+
+Ramdac Patch Manager (RPM) mantiene il piano approvato quando cambia un’offerta Windows, attribuisce gli esiti per identità e verifica la ripresa senza rilancio. Controlli di scadenza Acronis anche dopo la conferma. Catalogo con provenienza e compatibilità, archivio con verifica dei file e attivazione recuperabile dell’indice. Guida unica con ritorno alla bozza, griglia Compatta e attività secondarie simulate. [Prove e limiti](docs/reports/ALPHA-03.md).

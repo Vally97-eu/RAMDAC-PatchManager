@@ -2,13 +2,13 @@
 
 Ramdac sviluppa RPM per gestire gli aggiornamenti di Windows Server e delle applicazioni. Le versioni già distribuite conservano i nomi originali dei file.
 
-**Windows Server x64 · 0.6.0-alpha.2 di laboratorio**
+**Windows Server x64 · 0.6.0-alpha.3 di laboratorio**
 
-Per provare la guida estrarre lo ZIP locale e avviare da PowerShell senza elevazione con `.\RAMDAC-PatchManager.exe /anteprima`. Verificare SIMULAZIONE. Il doppio clic apre il programma operativo. [Esiti e limiti](docs/reports/ALPHA-02.md).
+Per provare la guida estrarre lo ZIP locale e avviare da PowerShell senza elevazione con `.\RAMDAC-PatchManager.exe /anteprima`. Verificare SIMULAZIONE. Il doppio clic apre il programma operativo. [Esiti e limiti](docs/reports/ALPHA-03.md) · [Confronti visivi](docs/reports/UI-04) · [Comandi e ritorno alla guida](docs/reports/COMANDI-03.md).
 
 [Verifica locale](TESTING.md) · [Esiti del motore](docs/reports/ALPHA-01.md). La versione pubblica e le istruzioni di download sotto si riferiscono alla 0.5. Per le alpha usare solo le prove isolate documentate.
 
-RAMDAC riunisce in un’unica interfaccia gli aggiornamenti di Windows e delle applicazioni. Puoi preparare i pacchetti su un PC tecnico, pianificare l’intervento sul server e seguirne l’avanzamento dai registri in tempo reale.
+RPM riunisce in un’unica interfaccia gli aggiornamenti di Windows e delle applicazioni. Puoi preparare i pacchetti su un PC tecnico, pianificare l’intervento sul server e seguirne l’avanzamento dai registri in tempo reale.
 
 [Scarica v0.5 (ZIP)](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/RAMDAC-PatchManager-0.5.zip) · [SHA-256](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases/download/v0.5/SHA256.txt) · [Tutte le versioni](https://github.com/Vally97-eu/RAMDAC-PatchManager/releases) · [Novità](CHANGELOG.md)
 

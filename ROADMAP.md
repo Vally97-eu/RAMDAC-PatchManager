@@ -1,6 +1,6 @@
 # Ramdac Patch Manager (RPM) · Piano di lavoro 0.6
 
-**[Opzione C approvata](docs/adr/0004-integrazione-selettiva.md). Alpha.3 sospesa** fino a nuova autorizzazione di Andrea. La [alpha.2](docs/reports/ALPHA-02.md) resta la pre-release di riferimento. WU-01 e UI-02–04 restano aperti.
+**[Opzione C approvata](docs/adr/0004-integrazione-selettiva.md).** Andrea ha autorizzato la ripresa della sola alpha.3. [Candidato R2 locale e verifiche](docs/reports/ALPHA-03.md). La [alpha.2](docs/reports/ALPHA-02.md) resta la versione di riferimento. WU-01 e UI-02–04 attendono verifica indipendente R3 e collaudo umano.
 
 1. **UI-01 completato** — Andrea ha provato la [seconda iterazione](docs/reports/UI-01.md) e ha espresso un giudizio positivo. Scelta la [vista adattiva](docs/specs/0.6/interfaccia.md).
 2. **Integrazione** — guida nativa e inventario nella seconda alpha locale. Vedi [rapporto](docs/reports/ALPHA-02.md). Restano da verificare DPI Windows, RDP e Supremo in laboratorio.

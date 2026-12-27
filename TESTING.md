@@ -4,10 +4,10 @@ Usare un clone Git di provenienza verificata, su Windows x64 con desktop interat
 
 ## Compilazione e regressione
 
-Dalla radice del clone, impostare la versione della revisione da provare, `0.6.0-alpha.1` oppure `0.6.0-alpha.2`.
+Dalla radice del clone usare la versione della revisione da provare. Per le alpha precedenti tornare ai relativi sorgenti in una copia separata.
 
 ```powershell
-$versione = '0.6.0-alpha.1'
+$versione = '0.6.0-alpha.3'
 powershell.exe -NoProfile -File .\Verify.ps1 -Version $versione
 if ($LASTEXITCODE -ne 0) { throw 'Verifica non superata' }
 ```
@@ -34,7 +34,7 @@ Solo dopo questi passaggi la consegna compare in `Releases\<versione>\` con `SHA
 Da PowerShell, nella cartella che contiene lo ZIP e il suo `SHA256.txt`, usare una nuova destinazione di estrazione. Confrontare anche il valore SHA-256 con quello del rapporto di fase prima di eseguire il file. Un hash conservato soltanto accanto allo ZIP non ne dimostra la provenienza.
 
 ```powershell
-$versione = '0.6.0-alpha.1'  # usare .2 per la seconda alpha
+$versione = '0.6.0-alpha.3'  # usare .2 per la seconda alpha
 $zip = "RAMDAC-PatchManager-$versione.zip"
 $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
 if ((Get-Content .\SHA256.txt -Raw).Trim() -cne "$hash  $zip") { throw 'Hash ZIP discordante' }
@@ -53,7 +53,7 @@ if ($prova.ExitCode -ne 0) { throw "Prova fallita, codice $($prova.ExitCode)" }
 
 **Sicurezza.** Usare esclusivamente `/test` per questa verifica. Un doppio clic apre il programma operativo. Le prove sintetiche non certificano manutenzione reale, continuità dopo disconnessione, leggibilità a DPI diversi, RDP o Supremo. Per i casi di fase e le prove umane residue consultare `COLLAUDO.txt` e i relativi rapporti in `docs/reports/`.
 
-## Anteprima della seconda alpha
+## Anteprima di Ramdac Patch Manager (RPM) 0.6.0-alpha.3
 
 Dopo l’estrazione verificata, nella cartella dell’eseguibile usare una console ordinaria.
 
@@ -61,8 +61,16 @@ Dopo l’estrazione verificata, nella cartella dell’eseguibile usare una conso
 .\RAMDAC-PatchManager.exe /anteprima
 ```
 
-Controllare **SIMULAZIONE · DEMO-01**. Aprire Aggiorna questo server, espandere i dettagli e cambiare Vista. Cercare in archivio e simulare un errore Windows. Verificare che resti selezionabile l’app. Scegliere l’orario, provare la pianificazione con riavvio e spuntare il backup fittizio. Tornare indietro dal riepilogo prima di confermare. Simulare il rientro e verificare esplicitamente l’esito.
+Controllare **SIMULAZIONE · DEMO-01**. Aprire Aggiornamento locale, espandere i dettagli e cambiare Vista. Cercare in archivio e simulare un errore Windows. Verificare che resti selezionabile l’app. Scegliere l’orario, provare la pianificazione con riavvio e spuntare il backup fittizio. Tornare indietro dal riepilogo prima di confermare. Simulare il rientro e verificare esplicitamente l’esito.
 
-Solo la preferenza di vista è condivisa con la finestra ordinaria, in `%LocalAppData%\RAMDAC-PM\Vista.txt`. Tornare ad Automatica per ripristinare il comportamento iniziale. I casi dimostrativi e /test possono lasciare dati sintetici in `%TEMP%\RPM-Test-*`. Le prove automatiche dello script hanno una radice temporanea propria. Con entrambe le versioni `/esempio` apre un esito isolato. Con Solo anomalie il messaggio INFO con la parola [ERRORE] non deve comparire.
+Solo la preferenza di vista è condivisa con la finestra ordinaria, in `%LocalAppData%\RAMDAC-PM\Vista.txt`. Tornare ad Automatica per ripristinare il comportamento iniziale. I casi dimostrativi e /test possono lasciare dati sintetici in `%TEMP%\RPM-Test-*`. Le prove automatiche dello script hanno una radice temporanea propria. Con queste versioni `/esempio` apre un esito isolato. Con Solo anomalie il messaggio INFO con la parola [ERRORE] non deve comparire.
 
 Per le verifiche di questo incarico l’host isolato ha richiesto il parametro di processo `-ExecutionPolicy Bypass` dopo `-NoProfile` sui soli script locali ispezionati. Nessun criterio permanente modificato.
+
+## Matrice alpha.3
+
+Consultare [i 18 casi](docs/reports/ALPHA-03.md) e il [piano](docs/specs/0.6/alpha.3.md). Nei file di prova cercare i marcatori W1–W7, C1–C6 e N1–N4. R1 comprende anche l'estrazione in una cartella con spazio e accento, il controllo dei cinque elementi e l'avvio separato di `/anteprima`. Non avviare senza argomenti.
+
+- WindowsTests usa offerte sintetiche, chiamate contate e riapertura di Piano.json. Nessuna chiamata a WUA. Il simulatore delle app in W3 registra un successo con o senza riavvio richiesto. Per W6 la data avanza tra verifica ed effetto. Sono isolate le regole del piano, della coda e del riavvio.
+- PortableTests copia esclusivamente file sintetici sotto la radice temporanea, altera indice e contenuti di prova, interrompe prima e dopo lo scambio e rilegge dal disco. CatalogTests inietta orologio, manifesti e risposte simulate. Nessun aggiornamento reale.
+- Con `/anteprima` provare anche le quattro attività secondarie. Controllare Alt+G, il ritorno dal menu e il passaggio a una colonna sotto 680 px logici. In Automatica provare 940 × 560, 910 × 540 e 879 × 540 nei due sensi. In Standard a 800 × 460 scorrere fino a Cronologia. Confrontare con le [coppie di viste](docs/reports/UI-04). Rimangono da eseguire le prove umane in COLLAUDO.txt.

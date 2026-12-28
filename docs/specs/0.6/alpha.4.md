@@ -45,9 +45,27 @@ Riscontro alpha.3: WUA 2, HRESULT 0, ma identità e revisione assenti alla verif
 
 Estrarre in ordine validazione del piano, classificazione degli esiti e ammissibilità delle offerte. Tenere le regole verificabili senza WinForms, COM o timer reali. Confinare le letture di sistema negli adattatori esistenti o in quelli necessari per le prove. Il livello grafico presenta le decisioni. L'avvio collega le dipendenze. Eliminare logica duplicata solo dopo prove di parità. Documentare dove correggere ciascuna regola e i percorsi riesaminati. Niente migrazione SDK o divisione obbligatoria in progetti. Integrazione selettiva secondo ADR 0004. Nessuna riscrittura di archivio, persistenza o riavvio in questa fase.
 
-## WU-05 · Ricerca su sistema in sola analisi
+## Compatibilità Windows Server x64 · Estensione approvata, sviluppo da autorizzare
 
-Caso osservato su Windows Server 2008 R2 Standard build 7601. Windows.cs HostInfo.Eligible esclude questa build e Tests.cs verifica il blocco legacy. Interface.cs presenta un avviso generico e separatamente l'errore di SearchWU. Conservare il limite di installazione e spiegare versione, build e funzioni disponibili. L'estensione del supporto operativo richiede una decisione separata.
+Obiettivo operativo per ciascuna build con desktop, fuori cluster, a parità di consensi e protezioni delle versioni recenti. Includere inventario, ricerca Windows Update o WSUS, installazione immediata e pianificata, applicazioni compatibili online e offline, verifica, recupero e riavvio controllato. Mantenere i percorsi esistenti sulle build successive.
+
+| Sistema | Build | Verifiche specifiche |
+| --- | --- | --- |
+| Server 2008 R2 SP1 | 7601 | Distinguere desktop e Core tramite SKU e dati disponibili. Per Hyper-V usare root\virtualization e verificare proprietà e stati realmente disponibili. Provare il tracciamento dei processi figli anche sotto attività pianificata. |
+| Server 2012 | 9200 | Distinguere desktop, interfaccia minima e Core. Per Hyper-V usare root\virtualization\v2. Provare online, archivio e pianificazione SYSTEM. |
+| Server 2012 R2 | 9600 | Stesse verifiche in VM distinta, incluse offerte .NET, ripresa e provider Hyper-V v2. |
+
+Riferimento mirato [Ferri preview.2](https://github.com/LorenzoFerri/server-patch-manager/tree/1722b29e3da8dd7c4cad0051e47f1c5cf4e88069). ServerCapabilities.cs e CompatibilityTests.cs includono queste build ma escludono 7600. WindowsHost.cs differenzia SKU e provider. OnlineRules.cs limita i profili per build. InstallerProcess.cs considera il fallimento del tracciamento dei processi. docs/windows-lab.md righe 88–90 indica prove pendenti per tutte e tre. Le prove su Server 2008 SP2 x86 riguardano un altro sistema. Applicare ADR 0004, implementazione autonoma.
+
+1. Centralizzare in Windows.cs e Inventory06.cs le capacità per funzione. Sostituire il blocco assoluto di Tests.cs su 7601 con prove positive e negative. Verificare anche prodotto server, architettura, desktop, cluster, ruolo e accessibilità dei provider. Build da sola insufficiente. Client, 7600 RTM, x86, Core e cluster fuori dall'estensione operativa. Indicare il requisito mancante e conservare le operazioni indipendenti.
+2. Ferri offre .NET Framework 4.6.2 incluso. Per RPM conservare lo ZIP portatile. Determinare il runtime minimo dai riferimenti reali e provarne l'avvio su ciascuna VM. Fornire controllo preliminare eseguibile prima dell'EXE se il runtime manca. Distinguere prerequisiti runtime, SHA-2, attendibilità dei certificati, TLS e disponibilità della sorgente. Verificare prerequisiti Microsoft e sostituzioni per build. Nessuna installazione automatica di prerequisiti o modifica di TLS, criteri o certificati.
+3. Adeguare Hyper05.cs al provider pertinente. Se mancano dati affidabili, bloccare solo le operazioni che richiedono la conferma. Non dedurre inventario vuoto da query fallita. Verificare WUA e funzionalità disponibili senza presumere PowerShell recente, Defender o cmdlet moderni. WU-03 si applica solo alle firme pertinenti. Una sorgente online indisponibile non impedisce la verifica dell'archivio locale.
+4. Verificare requisiti minimi per singola versione e variante dell'installer anche da archivio. Rifiutare esecuzioni non tracciabili, senza perdere la diagnosi. Non indebolire firme, licenze, autorizzazioni o protezioni di riavvio. Distinguere compatibilità RPM e disponibilità degli aggiornamenti Microsoft. Nessuna promessa di nuove patch.
+5. In docs/reports/ALPHA-04.md compilare una matrice per build e funzione con esito simulato, provato su VM, bloccato o da verificare. Collaudare su snapshot separati con autorizzazione dedicata. Prima della validazione reale descrivere il supporto come sperimentale e limitato al laboratorio.
+
+## WU-05 · Diagnosi della ricerca indipendente dall'idoneità
+
+Caso osservato su Windows Server 2008 R2 Standard build 7601. Nella alpha.3 HostInfo.Eligible esclude questa build e Interface.cs presenta un avviso generico separato dall'errore di SearchWU. Nella alpha.4 mostrare le capacità effettive. L'abilitazione della build non dimostra che la ricerca sia riparata.
 
 Tracciare la fase che fallisce (inizializzazione sessione WUA, selezione sorgente, ricerca, lettura risultati o dati locali). Acquisire automaticamente in sola lettura stato dei servizi pertinenti, sorgente effettiva se rilevabile e dettaglio dell'eccezione. Mostrare 0x80070002 una volta per messaggio, percorso solo se noto, conseguenze e azione successiva. Niente diagnosi inventate, reset cache, modifiche ai servizi o cambio di sorgente. Evitare popup ripetuti. Tenere utilizzabili le attività indipendenti e impedire la selezione di risultati obsoleti. Verificare anche la leggibilità del testo su intestazione e pulsanti scuri nel tema classico.
 
@@ -61,7 +79,13 @@ Tracciare la fase che fallisce (inizializzazione sessione WUA, selezione sorgent
 | O4 | KB890830 con ogni criterio negativo e con più cause | Tutte le cause vere nei dettagli, nessuna causa dedotta dalla sola KB. |
 | O5 | IsMandatory vero con AutoSelect falso, proprietà negata, EULA da autorizzare | Differenza tra consenso, dato assente e rifiuto. |
 | O6 | Selezione massiva e piano misto con revisione cambiata | Stesse regole in tutte le viste, nessuna sostituzione, indici WU-01 corretti. |
-| O7 | Build 7601 con ricerca riuscita, poi errore 0x80070002 su 7601 e su build supportata | Separare idoneità e ricerca. Solo analisi su 7601, fase e codice leggibili, nessuna riparazione automatica. |
+| O7 | Ricerca riuscita e poi 0x80070002 su 7601 e 20348 | Separare idoneità e ricerca. Nessun blocco per sola build 7601, niente installazioni su risultati obsoleti, fase e codice leggibili. |
+| L1 | 7601, 9200, 9600 server x64 con desktop e requisiti soddisfatti | Piano immediato e pianificato raggiungibili per tutte e tre le build. |
+| L2 | 7600, client di pari build, x86, Core, cluster e SKU ignoto | Nessuna abilitazione impropria, motivo specifico. |
+| L3 | Provider Hyper-V storico e v2, DC virtualizzato, query negata | Namespace corretto e nessuna autorizzazione implicita. |
+| L4 | Runtime mancante, TLS non disponibile, errore firma, Defender assente | Cause distinte, nessuna modifica automatica, funzioni indipendenti preservate. |
+| L5 | Installer incompatibile, processo non tracciabile, archivio offline valido | Bloccare solo i casi non sicuri e verificare esito e versione su caso compatibile. |
+| L6 | Per build simulare WUA e WSUS, SYSTEM, riavvio e recupero | Conferme, scadenze ed esiti coerenti, nessun rilancio. Registrare separatamente il collaudo VM pendente. |
 | D1 | Firme 1.467.199.0 presenti prima, oppure superiori | Nessun falso «installato ora» né riavvio dovuto alla sola esclusione. |
 | D2 | Versione inferiore poi uguale, WUA 2/0 e revisione WUA assente | Conferma locale autonoma anche da attività simulata senza utente. |
 | D3 | Versioni .9 e .10, obiettivo ambiguo, firma superiore e aggiornamento piattaforma | Confronto numerico e regola applicata solo alle firme riconosciute. |

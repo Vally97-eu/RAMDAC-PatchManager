@@ -10,7 +10,7 @@
 | Versione | Obiettivo | Prova per avanzare |
 | --- | --- | --- |
 | [Alpha.3](docs/specs/0.6/alpha.3.md) | [Incarico R2](docs/handoff/ALPHA-03.md). Offerte, archivio, protezioni e simulatori, poi catalogo e guida adattiva. | Matrice tecnica, confronto visivo e revisione indipendente R3. |
-| Alpha.4 | Aggiornamenti e pianificazione. Separare progressivamente validazione del piano, esiti e offerte Windows. Incrociare ruolo installato, servizio e accessibilità dell'inventario. | Piano modificato da riautorizzare. Distinguere DC virtualizzato, host senza VM, chiave residua e WMI negato. |
+| Alpha.4 | Aggiornamenti, pianificazione e ruoli. Estensione operativa approvata a Server 2008 R2 SP1, 2012 e 2012 R2 x64 con desktop. | Piano modificato da riautorizzare. Distinguere DC virtualizzato, host senza VM, chiave residua e WMI negato. Matrice separata per build e funzione. |
 | Alpha.5 | Persistenza, recupero, riavvii, diagnostica e report. Provare prima i meccanismi esistenti, prevedere migrazione reversibile se cambia il formato. | Interruzioni simulate senza doppia esecuzione, perdita dell'esito o rilascio di blocchi altrui. |
 | Beta | Laboratorio automatizzato su VM ripristinabili autorizzate. Iniziare dagli installer comuni e verificare versione finale, cronologia e ripristino. | Collaudo integrato con DPI, RDP e Supremo. Verifiche separate per Windows Update e riavvio reale. |
 | RC e stabile | Chiudere le regressioni, ripetere il collaudo sullo ZIP candidato e documentare compatibilità e limiti. | R3 riesamina i rilievi. Andrea decide il rilascio sulla base delle prove. |
@@ -21,7 +21,7 @@ Preservare installazione offline, profili, backup Acronis, stato Hyper-V e domin
 
 ## Da fare · Windows Update e pianificazione
 
-- [ ] **WU-05 · Diagnosi della ricerca fallita con 0x80070002.** Su Server 2008 R2 build 7601 distinguere il blocco di installazione previsto dall'errore di ricerca. Individuare automaticamente la fase interessata, senza presumere quale file manchi. Vedi prova O7 del piano alpha.4.
+- [ ] **WU-05 · Diagnosi della ricerca fallita con 0x80070002.** Distinguere il blocco della build 7601 nella alpha.3 dall'errore di ricerca. Individuare automaticamente la fase interessata, senza presumere quale file manchi. Vedi prove O7 e L1–L6 del piano alpha.4.
 
 - [ ] **WU-04 · Alpha.4 — Spiegare automaticamente ogni motivo di esclusione.** KB890830 v5.148 mostra «Non assegnato, non di sicurezza o interattivo». Il messaggio aggregato non identifica la causa effettiva. Durante la scansione valutare separatamente categoria ammessa, AutoSelectOnWebSites o IsMandatory, BrowseOnly e CanRequestUserInput. Mostrare una motivazione breve in tabella, tutte le condizioni rilevate e i valori WUA nei dettagli e nel registro. Distinguere dati non disponibili e condizioni negative. Verificare cause singole e simultanee senza allentare le regole o richiedere comandi manuali.
 

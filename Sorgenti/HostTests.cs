@@ -68,6 +68,8 @@ public static partial class Tests {
    list.RemoveAt(0);
    Reject(()=>PM.CheckSnapshot(plan,h),"H3 • rimozione VM spenta "+build);
   }
+  var webCore=LegacyHost(7601);webCore.Sku=29;
+  Assert(!webCore.Eligible&&webCore.BlockReason.Contains("Core"),"L2 • SKU Web Server Core 0x1D");
   Assert(LegacyHost(7600).BlockReason.Contains("SP1"),"L2 • RTM non ammessa");
  }
 }

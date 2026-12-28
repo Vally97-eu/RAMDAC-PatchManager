@@ -1,4 +1,4 @@
-﻿Ramdac Patch Manager (RPM) · Collaudo · 0.6.0-alpha.3
+﻿Ramdac Patch Manager (RPM) · Collaudo · 0.6.0-alpha.4
 
 SOLO LABORATORIO. Non avviare con doppio clic.
 Prova guidata senza elevazione nella cartella estratta:
@@ -12,10 +12,23 @@ Le successive istruzioni operative richiedono un collaudo VM separato.
 Controllare $LASTEXITCODE (0 = superato). Con /esempio si apre un esito sintetico.
 L’avvio ordinario permette operazioni reali.
 
+Prove alpha.4 ancora da autorizzare su snapshot distinti
+Per ciascuna build 7601, 9200 e 9600 x64 desktop fuori cluster verifica
+Prerequisiti.ps1 con e senza runtime, SKU e shell, TLS, SHA-2 e revoca.
+Controlla i profili WUA e WSUS, .NET Framework, ricerca fallita dopo una
+riuscita, assenza di Defender e verifica delle firme senza utente collegato.
+Confronta inventario VM, ruolo DC e provider storico su 7601 o v2 su 9200
+e 9600. Simula in laboratorio cambio VM, scadenza e annullamento.
+Collauda 7-Zip nelle varianti ammesse da fonte online e archivio, processo
+figlio ritardato e rifiuto del gruppo sotto SYSTEM. Verifica registro e log.
+Solo con autorizzazione operativa separata prova riavvio controllato e
+doppio recupero senza nuova installazione. Verifica tema classico, DPI,
+tastiera, RDP e Supremo. Ripeti sulle build recenti come regressione.
+
 Stato della consegna
 Compilazione C# x64 e prove locali su Windows client. Esiti in docs/reports nel clone.
 Le prove procedono con dati sintetici e cartelle temporanee. L'interfaccia
-è costruita senza visualizzarla. Nessuna installazione o manutenzione eseguita.
+è verificata anche con finestre di prova. Nessuna installazione o manutenzione eseguita.
 Le prove qui sotto restano da eseguire su VM prima della distribuzione.
 
 Criterio per il rilascio

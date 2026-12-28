@@ -1,4 +1,4 @@
-﻿Ramdac Patch Manager (RPM) · 0.6.0-alpha.3
+﻿Ramdac Patch Manager (RPM) · 0.6.0-alpha.4
 
 SOLO LABORATORIO. Non avviare con doppio clic.
 Prova guidata senza elevazione nella cartella estratta:
@@ -12,6 +12,15 @@ Le successive istruzioni operative richiedono un collaudo VM separato.
 Controllare $LASTEXITCODE (0 = superato). Con /esempio si apre un esito sintetico.
 L’avvio ordinario permette operazioni reali.
 ========================================================================
+
+Controllo preliminare
+Su Server 2008 R2 SP1 (7601), 2012 (9200) e 2012 R2 (9600) il supporto
+è sperimentale. Servono x64, desktop, assenza di cluster e .NET Framework
+4.5 Full o superiore. Prima dell’EXE, in Windows PowerShell x64 da 2.0
+in poi, se consentito, esegui .\Prerequisiti.ps1. Legge dati locali senza
+cambiare il sistema. Con -Simulazione usa esclusivamente dati fittizi.
+Consulta GUIDA.html per i limiti degli installer e le verifiche di sorgente.
+La sola idoneità della build non assicura la disponibilità di aggiornamenti.
 
 Prima di usare il programma
 Questa versione può installare software e pianificare riavvii reali. Esegui
@@ -98,5 +107,5 @@ downgrade automatico. I report possono contenere dati del cliente.
 GUIDA.html descrive i controlli in dettaglio. COLLAUDO.txt contiene le prove
 su VM ancora da fare. Vedi TESTING.md nel clone. Il file SHA256.txt accanto allo ZIP
 identifica il pacchetto. Sorgenti\Build.ps1 ricompila e lancia i test.
-Per edizioni precedenti a Windows Server 2016, Legacy-Audit.ps1 svolge il
+Nel clone, lo script separato Legacy-Audit.ps1 svolge il
 solo inventario e aggiunge la ricerca Windows con -CercaWindows.

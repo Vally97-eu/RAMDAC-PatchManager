@@ -43,7 +43,7 @@ public partial class Dashboard {
   var a=new App{Id=PM.Java,Name="Java 8 Update 471",Vendor="Oracle",Version="8.0.4710.9",Arch="x86",Kind="exe"};
   var b0=new App{Name="Non gestita",Vendor="Azienda",Arch="x64",Version="4.0"};
   inventory.Add(a);inventory.Add(b0);
-  offers[a.Code]=new Package{Id=a.Id,Arch=a.Arch,Version="8.0.5130.4",Type="exe",Url="https://javadl.oracle.com/webapps/download/AutoDL?BundleId=x"};
+  offers[a.Code]=new Package{Id=a.Id,Arch=a.Arch,Version="8.0.5130.4",Hash=new string('A',64),Type="exe",Url="https://javadl.oracle.com/webapps/download/AutoDL?BundleId=x"};
   DisplayApps();check(apps.Items.Count==2,"Inventario senza duplicati");
   onlyNew.Checked=true;check(apps.Items.Count==1,"Filtro aggiornamenti");
   check(apps.Items[0].SubItems[5].Text=="Con conferma","Java riconosciuto come profilo con conferma");
@@ -54,7 +54,7 @@ public partial class Dashboard {
   check(picked.Contains(a)&&HiddenCount()==1,"Filtro conserva la selezione nascosta");
   ready=true;host=Tests.LegacyHost(17763);
   var sample=Draft(false);ready=false;
-  check(sample.Apps.Count==1&&sample.Apps[0].Before==a&&Summary(sample).Contains("1 app selezionata nascosta"),"Anteprima esplicita la selezione nascosta");
+  check(sample.Apps.Count==1&&sample.Apps[0].Before!=a&&PM.Json(sample.Apps[0].Before)==PM.Json(a)&&Summary(sample).Contains("1 app selezionata nascosta"),"Anteprima esplicita la selezione nascosta");
   findApp.Clear();onlyNew.Checked=false;new RowOrder(apps).Select(3);
   check(apps.CheckedItems.Count==1&&apps.CheckedItems[0].Tag==a,"Ordinamento conserva la selezione");
   check(HiddenCount()==0,"Nessuna spunta nascosta dopo aver tolto il filtro");

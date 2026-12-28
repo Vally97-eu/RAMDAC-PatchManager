@@ -69,14 +69,6 @@ public static partial class Tests {
   Reject(()=>PM.FromYaml(yaml.Replace("InstallerSha256: ","InstallerSha256: X"),"7zip.7zip","x64","24.09","exe"),"Hash non valido");
   Reject(()=>PM.FromYaml(yaml,"7zip.7zip","x64","24.09","msi"),"Nessuna conversione MSI implicita");
   Reject(()=>PM.Folder(@"..\outside"),"No percorso esterno");
-  Assert(PM.Classification("Windows Server 2019",true,true,false,true,false)=="Windows","Offerta server");
-  Assert(PM.Classification("Security Update SQL Server 2019",true,true,false,true,false)=="SQL","SQL separato");
-  foreach(string bad in new[]{"Preview","driver","Feature update","firmware","Exchange","SharePoint","anteprima","Office"})
-   Assert(PM.Classification("Windows Server "+bad,true,true,false,true,false)=="Escluso","Filtro "+bad);
-  Assert(PM.Classification("Windows Server",true,true,true,true,false)!="Windows","Facoltativo escluso");
-  Assert(PM.Classification("Windows Server",true,true,false,false,false)!="Windows","EULA non accettata");
-  Assert(PM.Classification("Windows Server",true,true,false,true,true)!="Windows","Nessun prompt SYSTEM");
-  Assert(PM.Classification("Windows Server",false,true,false,true,false)!="Windows","Categoria non ammessa");
   var h=new HostInfo{Build=17763,Server=true};
   Assert(h.Write,"Server 2019 in profilo pilota");h.Hyper=true;Assert(!h.Write,"Hyper-V richiede consenso dedicato");h.Hyper=false;h.Cluster=true;Assert(!h.Write,"Blocco cluster");h.Cluster=false;h=LegacyHost(7601);Assert(h.Write,"L1 • Server 2008 R2 SP1 con desktop verificato");h.Build=20348;h.Server=false;Assert(!h.Write,"Blocco client");
   var a=new App{Name="7-Zip 24.09 (x64)",Vendor="Igor Pavlov",Version="24.09",Arch="x64"};PM.Identify(a);Assert(a.Id=="7zip.7zip","Inventario 7-Zip");
@@ -112,8 +104,7 @@ public static partial class Tests {
   Assert(!PM.Enough(s,s.End-9*m),"Fine senza riavvio controllata");
   var badApp=new App{Name="Google Chrome",Version="1.0",Vendor="Sconosciuto"};PM.Identify(badApp);Assert(badApp.Id=="","Nessun match per sola somiglianza");
   var p0=new Policy();PM.Mark(p0,"3.0",false);PM.Mark(p0,"3.0",true);Assert(p0.Good==""&&p0.Hold,"Revoca versione confermata");
-  Assert(PM.Classification("Visual C++ Windows Server",true,true,false,true,false)=="Escluso","Runtime separato");
-  V2();V3();V4();PortableTests();CatalogTests();V5();PlanTests();BackupTests();WindowsTests();
+  OfferTests();V2();V3();V4();PortableTests();CatalogTests();V5();PlanTests();BackupTests();WindowsTests();
   OutcomeTests();ClosureTests();InventoryTests();GuideTests();LayoutTests();
   Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("0 errori"),"Esempio sintetico • INFO con marcatore nel testo");
   Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("Ramdac Patch Manager (RPM)"),"R1 nome visibile nel report");

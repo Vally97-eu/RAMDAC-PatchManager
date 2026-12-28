@@ -170,51 +170,32 @@ public static partial class PM {
   if(m.Success&&a.Vendor=="Mozilla"&&!Regex.IsMatch(a.Name,@"(?i)nightly|beta")){a.Lang=m.Groups[3].Value;a.Id="Mozilla.Firefox"+(m.Groups[1].Success?".ESR":"");}
   if(a.Id!="")a.Status="Profilo riconosciuto";
  }
- public static string Classification(string name,bool classified,bool assigned,bool manual,bool accepted,bool ui){
-  if(!classified||!assigned||manual||ui)return "Non assegnato, non di sicurezza o interattivo";
-  if(!accepted)return "Licenza da accettare manualmente";
-  if(Regex.IsMatch(name,@"(?i)(preview|anteprima|firmware|drivers?|feature update|aggiornamento delle funzionalit|service pack|insider|beta|exchange|sharepoint|office|azure stack|visual studio)"))return "Escluso";
-  if(Regex.IsMatch(name,@"(?i)\bSQL Server\b"))return "SQL";
-  if(Regex.IsMatch(name,@"(?i)(Azure|Dynamics|Power BI|BizTalk|System Center|SharePoint|Skype|Lync|Reporting Services|Remote Desktop client|Visual C\+\+|ODBC|OLE DB|Access Database)"))return "Escluso";
-  if(Regex.IsMatch(name,@"(?i)(Windows Server|Microsoft Defender Antivirus|Windows Defender Antivirus)"))return "Windows";
-  return "Prodotto da verificare";
- }
  public static string Digest(string v){using(var h=System.Security.Cryptography.SHA256.Create())return BitConverter.ToString(h.ComputeHash(Utf.GetBytes(v))).Replace("-","");}
  public static List<Patch> Scan(Log log,Dictionary<string,object> objects){
   return Scan(log,objects,new WindowsAgent());
  }
- static List<Patch> Scan(Log log,Dictionary<string,object> objects,IWindowsAgent agent){
-  dynamic r=agent.Search(false);
-  CheckSearch((object)r);
+ internal static List<Patch> Scan(Log log,Dictionary<string,object> objects,IWindowsAgent agent,Dictionary<string,string> terms=null){
+  objects.Clear();
+  if(terms!=null)terms.Clear();
+  string phase="dati locali",source="non rilevata";
   var list=new List<Patch>();
-  foreach(dynamic u in r.Updates){
-   string name=u.Title;bool classified=false;
-   foreach(dynamic c in u.Categories){
-    string id=((string)c.CategoryID).ToLowerInvariant();
-    if(id=="0fa1201d-4330-4fa8-8ae9-b877473b6441"||id=="e6cf1350-c01b-414d-a61f-263d14d133b4"||id=="e0789628-ce08-4437-be74-2495b842f43b")classified=true;
+  try{
+   HostInfo host=agent.Context();
+   source=host.Source;
+   phase=null;
+   dynamic r=agent.Search(false);
+   phase="lettura risultati";
+   CheckSearch((object)r);
+   foreach(dynamic u in r.Updates){
+    var p=ReadOffer(host,(object)u,terms);
+    list.Add(p);
+    if(p.Key!="")objects.Add(p.Key,(object)u);
+    log.Info("Windows",p.Details);
    }
-   var kb=new List<string>();foreach(string n in u.KBArticleIDs)kb.Add("KB"+n);
-   string key=UpdateKey(u);
-   bool accepted=(bool)u.EulaAccepted;
-   string group=Classification(name,classified,(bool)u.AutoSelectOnWebSites|| (bool)u.IsMandatory,(bool)u.BrowseOnly,true,(bool)u.InstallationBehavior.CanRequestUserInput);
-   var p=new Patch{Name=name,Key=key,KB=String.Join(", ",kb),Group=group,Allowed=group=="SQL"||group=="Windows"};
-   foreach(string id in u.SupersededUpdateIDs)p.Supersedes.Add(id);
-   if(p.Allowed){
-    try{
-     p.Exclusive=(int)u.InstallationBehavior.Impact==2;
-     ReadBundle(p,u,new HashSet<string>{p.Key});
-    }catch(Exception e){p.DependencyIssue="Composizione o esclusività non verificabile • "+Err(e);}
-    string terms=(string)u.EulaText;
-    if(!String.IsNullOrWhiteSpace(terms))p.Terms=Digest(terms);
-    if(!accepted){
-     if(p.Terms==""){p.Group="EULA manuale";p.Allowed=false;}
-     else p.License=p.Terms;
-    }
-   }
-   p.Reason=p.Group+(p.License==""?"":" • EULA")+(p.Exclusive?" • da solo":"");
-   if(p.DependencyIssue!=""){p.Allowed=false;p.Reason=p.DependencyIssue;}
-   list.Add(p);objects.Add(key,(object)u);
-   log.Info("Windows",group+" • "+p.KB+" "+name);
+  }catch(Exception e){
+   objects.Clear();
+   if(terms!=null)terms.Clear();
+   throw new WuaSearchException(phase??agent.SearchPhase,source,agent.Services(),e);
   }
   log.Info("Windows","Offerte software visibili: "+list.Count+" • ammesse: "+list.Count(x=>x.Allowed));
   return list;

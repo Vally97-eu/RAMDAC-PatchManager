@@ -150,12 +150,20 @@ public partial class Dashboard {
    draft06.Updates.Clear();
    foreach(ListViewItem item in patches.CheckedItems)draft06.Updates.Add((Patch)item.Tag);
   }
+  int index=0;
   foreach(var p in updates){
-   if(!p.Allowed){Note06(p.Name+" · escluso · "+p.Reason);continue;}
-   Option06(p.Group+" · "+p.Name,draft06.Updates.Contains(p),value=>{
+   string decision=String.IsNullOrWhiteSpace(p.Reason)?p.Group:p.Reason;
+   if(!p.Allowed)Note06(p.Name+" · non selezionabile · "+decision);
+   else Option06(decision+" · "+p.Name,draft06.Updates.Contains(p),value=>{
     if(value)draft06.Updates.Add(p);else draft06.Updates.Remove(p);
     if(!demo06)patches.Items.Cast<ListViewItem>().Single(i=>i.Tag==p).Checked=value;
    });
+   var button=Action06("detail"+index,"Dettagli offerta "+(index+1)+" · "+p.KB,()=>{
+    using(var dialog=Layout06.Confirmation(Font,"Dettagli offerta Windows",
+     String.IsNullOrEmpty(p.Details)?p.Name+" · "+decision:p.Details,""))dialog.ShowDialog(this);
+   });
+   button.AccessibleDescription=p.Name+" · "+decision;
+   index++;
   }
   foreach(var a in inventory.Where(x=>offers.ContainsKey(x.Code))){
    Option06(a.Name+" · "+a.Version+" → "+offers[a.Code].Version+(localOnly?" · archivio":""),

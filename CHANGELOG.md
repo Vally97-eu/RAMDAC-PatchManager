@@ -25,3 +25,7 @@ Guida WinForms adattiva, inventario locale con fonti indipendenti e preferenza V
 ## 0.6.0-alpha.3 · Laboratorio locale
 
 Ramdac Patch Manager (RPM) mantiene il piano approvato quando cambia un’offerta Windows, attribuisce gli esiti per identità e verifica la ripresa senza rilancio. Controlli di scadenza Acronis anche dopo la conferma. Catalogo con provenienza e compatibilità, archivio con verifica dei file e attivazione recuperabile dell’indice. Guida unica con ritorno alla bozza, griglia Compatta e attività secondarie simulate. [Prove e limiti](docs/reports/ALPHA-03.md).
+
+## 0.6.0-alpha.4 · Laboratorio locale
+
+Offerte e criteri WUA condivisi, diagnosi per fase, dettagli da tastiera, campioni Defender e conteggi distinti. Consenso legato al piano e ai ruoli. Supporto sperimentale Server 7601, 9200 e 9600 con desktop x64. Controllo preliminare separato e tracciamento degli installer legacy. [Prove e limiti](docs/reports/ALPHA-04.md).

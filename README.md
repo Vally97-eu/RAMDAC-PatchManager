@@ -2,9 +2,11 @@
 
 Ramdac sviluppa RPM per gestire gli aggiornamenti di Windows Server e delle applicazioni. Le versioni già distribuite conservano i nomi originali dei file.
 
-**Windows Server x64 · 0.6.0-alpha.3 di laboratorio**
+**Windows Server x64 · 0.6.0-alpha.4 di laboratorio**
 
-Per provare la guida estrarre lo ZIP locale e avviare da PowerShell senza elevazione con `.\RAMDAC-PatchManager.exe /anteprima`. Verificare SIMULAZIONE. Il doppio clic apre il programma operativo. [Esiti e limiti](docs/reports/ALPHA-03.md) · [Confronti visivi](docs/reports/UI-04) · [Comandi e ritorno alla guida](docs/reports/COMANDI-03.md).
+La alpha.4 ricontrolla le offerte Windows, distingue la copertura Defender dalle installazioni attribuibili a RPM e lega il consenso al piano. Su Server 2008 R2 SP1, 2012 e 2012 R2 il supporto è sperimentale, con desktop x64 fuori cluster. Prima dell’EXE consultare [i prerequisiti](GUIDA.html) e la [matrice per build](docs/reports/ALPHA-04.md). Nessuna convalida su VM server.
+
+Per provare la guida estrarre lo ZIP locale e avviare da PowerShell senza elevazione con `.\RAMDAC-PatchManager.exe /anteprima`. Verificare SIMULAZIONE. Il doppio clic apre il programma operativo. [Esiti e limiti](docs/reports/ALPHA-04.md) · [Confronti visivi alpha.3](docs/reports/UI-04) · [Comandi e ritorno alla guida](docs/reports/COMANDI-04.md).
 
 [Verifica locale](TESTING.md) · [Esiti del motore](docs/reports/ALPHA-01.md). La versione pubblica e le istruzioni di download sotto si riferiscono alla 0.5. Per le alpha usare solo le prove isolate documentate.
 

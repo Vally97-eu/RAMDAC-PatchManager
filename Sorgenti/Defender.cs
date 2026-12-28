@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Management;
 using System.Threading;
 
@@ -74,13 +73,56 @@ namespace Ramdac {
    log.Info("Defender",row.Key+" • "+sample.Describe());
    return sample;
   }
+  static DefenderSample CheckSignatures(Plan j,Log log,WindowsItem row,IWindowsAgent agent,string phase,bool recovery,Version target){
+   long start=agent.Utc;
+   var sample=ReadDefender(j,log,row,agent,phase,recovery);
+   // Durante la chiusura manuale il piano è già annullato. Una sola lettura senza attese.
+   if(recovery||target==null)return sample;
+   foreach(int offset in new[]{5000,15000}){
+    if(sample.Error!=""||WindowsOutcome.Covered(target,sample))break;
+    long due=start+offset*TimeSpan.TicksPerMillisecond;
+    long limit=j.Reboot>0&&j.State!="Riavvio richiesto"?j.Reboot:j.End;
+    if(agent.Utc>due||limit-due<SignatureTimeout*TimeSpan.TicksPerMillisecond){
+     sample.Error="Margine insufficiente per rileggere le firme";
+     break;
+    }
+    for(int elapsed=0;elapsed<offset;elapsed+=250){
+     long remaining=due-agent.Utc;
+     if(remaining<=0||File.Exists(StateFile(j,"annullato")))break;
+     agent.WaitSignatures((int)Math.Min(250,1+(remaining-1)/TimeSpan.TicksPerMillisecond));
+    }
+    sample=ReadDefender(j,log,row,agent,phase,recovery);
+   }
+   return sample;
+  }
+  static bool VerifyDefender(Plan j,Log log,IWindowsAgent agent,bool recovery){
+   bool read=false;
+   foreach(var row in j.Windows06.Items){
+    if(!row.Attempted&&(row.BeforeSignatures==null||row.State==WindowsState.NotRun))continue;
+    var patch=j.Updates[row.Position];
+    if(!WindowsOutcome.IsSignature(patch))continue;
+    var target=WindowsOutcome.Target(patch);
+    var phase=recovery?"Al recupero":j.State=="Riavvio richiesto"?"Dopo il riavvio":"Al termine";
+    if(!recovery&&row.AfterSignatures!=null&&row.AfterSignatures.Phase==phase)continue;
+    read=true;
+    Step05(j,"Verifica firme Defender",patch.Name);
+    row.AfterSignatures=CheckSignatures(j,log,row,agent,phase,recovery,target);
+    var result=WindowsOutcome.Signature(row,target,recovery);
+    if(row.State!=result.State||row.Reason!=result.Reason)
+     MarkWindows(j,log,row,result.State,result.Reason);
+   }
+   return read;
+  }
   static void BeforeDefender(Plan j,Log log,IWindowsAgent agent,List<WindowsItem> batch){
    foreach(var row in batch){
     var patch=j.Updates[row.Position];
     if(!WindowsOutcome.IsSignature(patch))continue;
     row.BeforeSignatures=ReadDefender(j,log,row,agent,"Prima dell’installazione",false);
-    if(WindowsOutcome.Covered(WindowsOutcome.Target(patch),row.BeforeSignatures))
-     MarkWindows(j,log,row,WindowsState.Excluded,"Firme già presenti o superate • "+row.BeforeSignatures.Version);
+    if(WindowsOutcome.Covered(WindowsOutcome.Target(patch),row.BeforeSignatures)){
+     row.State=WindowsState.Excluded;
+     row.Reason="Firme già presenti o superate";
+     j.Windows06.Count(j.Live);
+    }
    }
   }
  }

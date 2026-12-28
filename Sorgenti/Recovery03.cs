@@ -16,7 +16,8 @@ public static partial class PM {
   foreach(var row in run.Items.Where(x=>!x.Attempted&&x.State==WindowsState.Pending))
    MarkWindows(j,log,row,WindowsState.NotRun,"Interruzione prima dell’installazione");
   run.Count(j.Live);
-  var attempted=run.Items.Where(x=>x.Attempted&&x.State!=WindowsState.Failed).ToList();
+  VerifyDefender(j,log,agent,recovery);
+  var attempted=run.Items.Where(x=>x.Attempted&&x.State!=WindowsState.Failed&&!WindowsOutcome.IsSignature(j.Updates[x.Position])).ToList();
   if(attempted.Count==0)return;
   HashSet<string> installed=null;
   var pending=new List<Patch>();
@@ -32,14 +33,8 @@ public static partial class PM {
   }
   foreach(var row in attempted){
    bool offered=pending.Any(x=>x.Key==row.Key);
-   bool verified=error==""&&!offered&&installed.Contains(row.Key);
-   string reason=error!=""?error:offered?"Ancora offerto dopo l’installazione":
-    !verified?"Identità e revisione non confermate localmente":"Identità e revisione confermate localmente";
-   bool attributed=!String.IsNullOrWhiteSpace(row.InstallerCode);
-   if(attributed)reason+=" • "+row.InstallerCode;
-   else if(verified)reason+=" • risultato WUA interrotto, autore dell’installazione non accertato";
-   WindowsState state=!verified?WindowsState.Uncertain:attributed?WindowsState.Installed:WindowsState.PresentAtRecovery;
-   if(row.State!=state||row.Reason!=reason)MarkWindows(j,log,row,state,reason);
+   var result=WindowsOutcome.Inventory(row,installed!=null&&installed.Contains(row.Key),offered,error);
+   if(row.State!=result.State||row.Reason!=result.Reason)MarkWindows(j,log,row,result.State,result.Reason);
   }
   run.Count(j.Live);
  }

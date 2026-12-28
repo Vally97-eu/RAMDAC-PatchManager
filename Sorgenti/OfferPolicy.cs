@@ -38,14 +38,16 @@ namespace Ramdac {
     default:return 0;
    }
   }
+  internal static bool IsSql(string title){return Regex.IsMatch(title,@"(?i)\bSQL Server\b");}
   void Product(HostInfo host){
    string name=Item.Name;
    if(String.IsNullOrWhiteSpace(name)){Unknown.Add("Titolo mancante");return;}
    var exclusion=Regex.Match(name,@"(?i)preview|anteprima|firmware|drivers?|feature update|aggiornamento delle funzionalit|service pack|insider|beta|exchange|sharepoint|office|azure|visual studio|dynamics|power bi|biztalk|system center|skype|lync|reporting services|remote desktop client|visual c\+\+|odbc|ole db|access database");
    if(exclusion.Success)blocked.Add("Escluso • "+exclusion.Value);
    if(!host.Server||!host.X64)blocked.Add("Richiesto Windows Server x64");
+   if(Regex.IsMatch(name,@"(?i)\b(arm64|ia64|x86|Windows (7|8|10|11))\b"))blocked.Add("Piattaforma discordante");
    if(products.Count==0){Unknown.Add("Prodotto WUA mancante");return;}
-   if(Regex.IsMatch(name,@"(?i)\bSQL Server\b")){
+   if(IsSql(name)){
     Item.Group="SQL";
     if(!products.All(x=>Regex.IsMatch(x,@"(?i)^(Microsoft )?SQL Server( \d{4}( R2)?)?$")))blocked.Add("Prodotto SQL discordante");
     consent.Add("Richiesto consenso SQL");return;
@@ -60,7 +62,6 @@ namespace Ramdac {
     blocked.Add("Prodotto non pertinente alla build "+host.Build);
    if(!Regex.IsMatch(name,@"(?i)\b(Windows Server|Microsoft server operating system|sistema operativo server Microsoft|sistema operativo Microsoft Server)\b"))
     Unknown.Add("Famiglia Windows Server non confermata nel titolo");
-   if(Regex.IsMatch(name,@"(?i)\b(arm64|ia64|x86|Windows (7|8|10|11))\b"))blocked.Add("Piattaforma discordante");
    foreach(Match m in Regex.Matches(name,@"(?i)Windows Server \d{4}( R2)?|\b\d\dH[12]\b")){
     string product=m.Value.Length==4?"Microsoft Server operating system-"+m.Value:m.Value;
     if(ServerBuild(product)!=host.Build)blocked.Add("Versione discordante • "+m.Value);

@@ -15,14 +15,14 @@ public class HostInfo {
  public bool X64=Environment.Is64BitOperatingSystem&&String.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE"),"AMD64",StringComparison.OrdinalIgnoreCase);
  public int Sku;
  public bool GuiShell,GuiManagement;
- public string WindowsIssue="",RoleDetails="",RoleIssue="";
+ public string WindowsIssue="",RestartIssue="",RoleDetails="",RoleIssue="";
  public bool? IsGuest;
  public List<Guest05> Guests;
  internal HyperEvidence Evidence;
  public string BlockReason {get{return HostPolicy.BlockReason(this);}}
  public bool Eligible {get{return BlockReason=="";}}
  public bool Write {get{return Eligible&&!Hyper;}}
- public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(IsGuest==true?" • VM":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":Eligible?"Verifica VM nel piano":"Solo analisi");}
+ public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(IsGuest==true?" • VM":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(RestartIssue!=""?RestartIssue:Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":Eligible?"Verifica VM nel piano":"Solo analisi");}
 }
 public static partial class PM {
  public static dynamic Com(string prog){return Activator.CreateInstance(Type.GetTypeFromProgID(prog,true));}
@@ -88,7 +88,7 @@ public static partial class PM {
   using(var q=new ManagementObjectSearcher("SELECT Name FROM Win32_Share WHERE Type=0"))
    using(var rows=q.Get())foreach(ManagementObject x in rows)h.Shares.Add((string)x["Name"]);
   try{h.Reboot=Pending();}
-  catch(Exception e){h.WindowsIssue="Stato del riavvio non verificato. Controllare WUA. "+Inventory06.Reason(e);}
+  catch(Exception e){h.WindowsIssue=h.RestartIssue="Stato del riavvio non verificato. Controllare WUA. "+Inventory06.Reason(e);}
   try{h.Source=Source();}
   catch(Exception e){h.Source="Sorgente WUA non verificata. "+Inventory06.Reason(e);h.WindowsIssue=(h.WindowsIssue+" "+h.Source).Trim();}
   return h;
@@ -121,6 +121,7 @@ public static partial class PM {
   if(h.Role>=4)foreach(var n in new[]{"NTDS","Netlogon","DFSR"})if(!h.Running.Contains(n,StringComparer.OrdinalIgnoreCase))log.Warn("Servizi","Controllare "+n+" sul DC.");
   var current=Inventory();
   foreach(App a in j.Changed)if(!current.Any(x=>x.Code==a.Code&&x.Version==a.Version))log.Warn("Software",a.Name+" non corrisponde alla versione rilevata dopo l’installazione.");
+  Check(h.RestartIssue=="",h.RestartIssue);
   j.Need=h.Reboot;log.Info("Controlli",h.Summary());
   if(j.Need){log.Warn("Riavvio","Windows segnala ancora un riavvio necessario.");ExplainReboot(log);}
  }

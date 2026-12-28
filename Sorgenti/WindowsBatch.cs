@@ -53,7 +53,7 @@ namespace Ramdac {
 
  public enum WindowsState { Pending, NotRun, Excluded, Uncertain, Failed, Installed, PresentAtRecovery, Covered }
  public sealed class WindowsItem {
-  public string Key,Reason,InstallerCode="";
+  public string Key,Reason,InstallerCode="",DownloadError="";
   public int Position;
   public WindowsState State;
   public bool Attempted;
@@ -128,7 +128,7 @@ namespace Ramdac {
     string key=UpdateKey(part);
     Check(path.Add(key),"Dipendenza circolare: "+key);
     Check(!(bool)part.InstallationBehavior.CanRequestUserInput,"Componente interattivo: "+key);
-    Check(parent.Group=="SQL"||!System.Text.RegularExpressions.Regex.IsMatch((string)part.Title,@"(?i)\bSQL Server\b"),
+    Check(parent.Group=="SQL"||!OfferPolicy.IsSql((string)part.Title),
      "Componente SQL fuori dal consenso: "+key);
     parent.Bundle.Add(key);
     ReadBundle(parent,part,path);
@@ -230,7 +230,7 @@ namespace Ramdac {
     if(String.IsNullOrWhiteSpace(text)||Digest(text)!=p.License){
      MarkWindows(j,log,row,WindowsState.Excluded,"Offerta modificata (licenza)");continue;
     }
-    CheckBackupAt(j,agent.Utc);
+    GuardWindows(j,agent);
     u.AcceptEula();log.Info("Windows","EULA autorizzata per "+row.Key);
    }
    return batch.Where(x=>x.State==WindowsState.Pending).ToList();
@@ -244,6 +244,10 @@ namespace Ramdac {
     selected.Add(j.Updates[row.Position]);
    }
    return collection;
+  }
+  static void DownloadFailed(Plan j,Log log,WindowsItem row,string message){
+   row.DownloadError=message;
+   MarkWindows(j,log,row,WindowsState.Failed,message);
   }
   static void ExecuteWindows(Plan j,Log log,IWindowsAgent agent){
    Step05(j,"Controllo offerte Windows","Verifica delle patch selezionate");
@@ -263,7 +267,7 @@ namespace Ramdac {
    for(int n=0;n<batch.Count;n++){
     dynamic z=downloads.GetUpdateResult(n);
     if((int)z.ResultCode!=2||!(bool)coll[n].IsDownloaded)
-     MarkWindows(j,log,batch[n],WindowsState.Failed,"Download fallito • "+WindowsCode(z));
+     DownloadFailed(j,log,batch[n],"Download fallito • "+WindowsCode(z));
    }
    int resultCode=(int)downloads.ResultCode;
    bool failures=batch.Any(x=>x.State==WindowsState.Failed);
@@ -274,7 +278,7 @@ namespace Ramdac {
    map.Clear();offers=Scan(log,map,agent);
    batch=SelectWindows(j,log,agent,batch,offers,true);
    foreach(var row in batch.Where(x=>!(bool)((dynamic)map[x.Key]).IsDownloaded))
-    MarkWindows(j,log,row,WindowsState.Failed,"Pacchetto non più disponibile dopo il download");
+    DownloadFailed(j,log,row,"Pacchetto non più disponibile dopo il download");
    BeforeDefender(j,log,agent,batch.Where(x=>x.State==WindowsState.Pending).ToList());
    batch=batch.Where(x=>x.State==WindowsState.Pending).ToList();
    if(batch.Count==0){

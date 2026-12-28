@@ -6,11 +6,11 @@ using System.Threading;
 
 namespace Ramdac {
  public sealed class DefenderSample {
-  public string Host,Phase,Observed,Source,Version="",Updated="",Error="";
+  public string Host,Phase,Observed,Source,Version="",Updated="",Error="",Warning="";
   public string Describe(){
    return Phase+" • "+Host+" • "+Observed+" • "+Source+
     (Version==""?"":" • firme "+Version)+(Updated==""?"":" • ultimo aggiornamento "+Updated)+
-    (Error==""?"":" • "+Error);
+    (Warning==""?"":" • "+Warning)+(Error==""?"":" • "+Error);
   }
  }
  internal interface IDefenderSource {
@@ -36,8 +36,10 @@ namespace Ramdac {
         PM.Check(!found,"Risposte multiple dal provider Defender");
         found=true;
         value.Version=Convert.ToString(row["AntivirusSignatureVersion"]);
-        string date=Convert.ToString(row["AntivirusSignatureLastUpdated"]);
-        if(date!="")value.Updated=ManagementDateTimeConverter.ToDateTime(date).ToUniversalTime().ToString("o");
+        try{
+         string date=Convert.ToString(row["AntivirusSignatureLastUpdated"]);
+         if(date!="")value.Updated=ManagementDateTimeConverter.ToDateTime(date).ToUniversalTime().ToString("o");
+        }catch(Exception e){value.Warning="Data di aggiornamento non leggibile • "+PM.Err(e);}
        }
        PM.Check(found,"Provider Defender senza dati");
       }
@@ -54,17 +56,18 @@ namespace Ramdac {
  }
  public static partial class PM {
   const int SignatureTimeout=3000;
+  static long SignatureDeadline(Plan j){return j.Reboot>0&&j.State!="Riavvio richiesto"?j.Reboot:j.End;}
   static DefenderSample ReadDefender(Plan j,Log log,WindowsItem row,IWindowsAgent agent,string phase,bool recovery){
    DefenderSample sample;
    try{
     if(!recovery&&File.Exists(StateFile(j,"annullato")))throw new OperationCanceledException("Verifica annullata");
-    long limit=j.Reboot>0&&j.State!="Riavvio richiesto"?j.Reboot:j.End;
+    long limit=SignatureDeadline(j);
     if(!recovery&&limit-agent.Utc<SignatureTimeout*TimeSpan.TicksPerMillisecond)
      throw new TimeoutException("Margine insufficiente per interrogare Defender");
     sample=agent.ReadSignatures(SignatureTimeout);
     if(sample.Error==""){
      if(WindowsOutcome.Numeric(sample.Version)==null)sample.Error="Versione delle firme assente o non valida";
-     else if(String.IsNullOrEmpty(sample.Updated))sample.Error="Data di aggiornamento delle firme assente";
+     else if(String.IsNullOrEmpty(sample.Updated)&&sample.Warning=="")sample.Warning="Data di aggiornamento delle firme assente";
     }
    }catch(Exception e){sample=new DefenderSample{Error=Err(e)};}
    sample.Host=j.Host;sample.Phase=phase;
@@ -81,7 +84,7 @@ namespace Ramdac {
    foreach(int offset in new[]{5000,15000}){
     if(sample.Error!=""||WindowsOutcome.Covered(target,sample))break;
     long due=start+offset*TimeSpan.TicksPerMillisecond;
-    long limit=j.Reboot>0&&j.State!="Riavvio richiesto"?j.Reboot:j.End;
+    long limit=SignatureDeadline(j);
     if(agent.Utc>due||limit-due<SignatureTimeout*TimeSpan.TicksPerMillisecond){
      sample.Error="Margine insufficiente per rileggere le firme";
      break;
@@ -98,7 +101,7 @@ namespace Ramdac {
   static bool VerifyDefender(Plan j,Log log,IWindowsAgent agent,bool recovery){
    bool read=false;
    foreach(var row in j.Windows06.Items){
-    if(!row.Attempted&&(row.BeforeSignatures==null||row.State==WindowsState.NotRun))continue;
+    if(!row.Attempted&&row.State!=WindowsState.Failed&&(row.BeforeSignatures==null||row.State==WindowsState.NotRun))continue;
     var patch=j.Updates[row.Position];
     if(!WindowsOutcome.IsSignature(patch))continue;
     var target=WindowsOutcome.Target(patch);

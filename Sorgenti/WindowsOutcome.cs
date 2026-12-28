@@ -24,7 +24,7 @@ namespace Ramdac {
     !Covered(target,after)?"Firme inferiori alla versione richiesta "+target:"";
    string current=after.Version==""?"":" • versione finale "+after.Version;
    string initial=before==null?" • Campione iniziale assente":"";
-   string code=row.InstallerCode;
+   string code=String.IsNullOrEmpty(row.DownloadError)?row.InstallerCode:row.DownloadError;
    bool missing=String.IsNullOrWhiteSpace(code);
    if(missing)code=row.Attempted?"Esito WUA assente":"Installazione non eseguita";
    string detail=code+initial+current;
@@ -34,7 +34,7 @@ namespace Ramdac {
    if(!row.Attempted&&Covered(target,before))return new WindowsOutcome(WindowsState.Excluded,"Firme già presenti o superate • "+detail);
    if(missing)return new WindowsOutcome(recovery?WindowsState.PresentAtRecovery:WindowsState.Uncertain,
     coverage+" • autore dell’installazione non accertato • "+detail);
-   if(before!=null&&before.Error==""&&Numeric(before.Version)!=null&&Numeric(before.Version)<target&&Numeric(after.Version)==target)
+   if(before!=null&&before.Error==""&&String.IsNullOrEmpty(before.Warning)&&String.IsNullOrEmpty(after.Warning)&&Numeric(before.Version)!=null&&Numeric(before.Version)<target&&Numeric(after.Version)==target)
     return new WindowsOutcome(WindowsState.Installed,"Operazione WUA riuscita e firme confermate • "+detail);
    return new WindowsOutcome(WindowsState.Covered,"Copertura confermata senza attribuzione a RPM • "+detail);
   }

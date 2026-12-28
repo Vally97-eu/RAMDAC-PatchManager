@@ -253,7 +253,7 @@ public partial class Dashboard:Form {
    Row(controls,null,"Ruoli e fonti",host.RoleDetails);
    Row(controls,null,"Interventi",host.Eligible?"Disponibili con i controlli del piano":host.BlockReason);
    Row(controls,null,"Riavvio automatico",!host.Eligible?"Bloccato per ruolo / sistema":host.Hyper?"Solo pianificato con consenso e VM spente":host.Role>=4?"Solo con consenso DC e controlli aggiuntivi":"Solo pianificato • sessioni bloccanti salvo deroga RDP");
-   Row(controls,null,"Riavvio pendente",host.WindowsIssue!=""?host.WindowsIssue:host.Reboot?"Sì • apri Verifica riavvio per i dettagli":"No");
+   Row(controls,null,"Riavvio pendente",host.RestartIssue!=""?host.RestartIssue:host.Reboot?"Sì • apri Verifica riavvio per i dettagli":"No");
    if(ready){Row(controls,null,"Cache protetta",PM.Repo);Row(controls,null,"Report portatili",Path.Combine(Path.GetDirectoryName(PM.Exe),"Report",Environment.MachineName));}
    dcAllow.Visible=host.Role>=4&&host.Eligible;hvAllow.Visible=host.Hyper&&host.Eligible;rdp.Visible=host.Role==3&&host.Write;
    restart.Enabled=host.Eligible;
@@ -312,7 +312,8 @@ public partial class Dashboard:Form {
       bool needsReview;
       var pkg=PM.ApplicationOffer(a,PM.Rule(r,a.Code),local||PM.LocalVendor(a.Id)?sources:null,catalog,out needsReview);
       if(needsReview)errors++;
-      if(pkg!=null){PM.RequirePlatform(host.Build,pkg);offers.Add(a.Code,pkg);}
+      if(pkg!=null&&host==null){errors++;a.Status="Compatibilità non verificata • aggiorna i dati del server. Archivio consultabile.";}
+      else if(pkg!=null){PM.RequirePlatform(host.Build,pkg);offers.Add(a.Code,pkg);}
      }
     }catch(Exception e){errors++;a.Status="Errore • "+PM.Err(e);}
     Write(a.Name+" • "+a.Status);

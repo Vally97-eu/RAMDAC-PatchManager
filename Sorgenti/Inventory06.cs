@@ -148,7 +148,8 @@ public sealed class Inventory06 {
  internal static string Reason(Exception e){
   var wmi=e as ManagementException;
   int code=wmi==null?e.HResult:(int)wmi.ErrorCode;
-  return e.Message+" (0x"+code.ToString("X8")+")";
+  string hex="0x"+code.ToString("X8");
+  return e.Message.IndexOf(hex,StringComparison.OrdinalIgnoreCase)>=0?e.Message:e.Message+" ("+hex+")";
  }
 
  static string Available(string value,string fallback){return value!=""?value:fallback;}

@@ -5,6 +5,7 @@ using System.Linq;
 namespace Ramdac {
  sealed partial class SimWindows {
   public Action DuringVerification;
+  public bool MissingDate;
   public List<long> ReadTimes=new List<long>();
   public DefenderSample ReadSignatures(int milliseconds){
    ReadTimes.Add(Utc);
@@ -12,7 +13,7 @@ namespace Ramdac {
    string text=Signatures.Dequeue();
    if(text=="negato")throw new UnauthorizedAccessException("Accesso negato");
    if(text=="lento"){WaitSignatures(milliseconds);throw new TimeoutException("Timeout del provider simulato");}
-   return new DefenderSample{Version=text,Updated="2026-12-27T08:13:33+01:00"};
+   return new DefenderSample{Version=text,Updated=MissingDate?"":"2026-12-27T08:13:33+01:00"};
   }
   public void WaitSignatures(int milliseconds){Utc+=milliseconds*TimeSpan.TicksPerMillisecond;}
   public Queue<string> Signatures=new Queue<string>();
@@ -24,6 +25,28 @@ namespace Ramdac {
   }
   static SimWindows SignatureMachine(SimOffer offer,params string[] versions){
    return new SimWindows{Offers={offer},Utc=PM.Now,Signatures=new Queue<string>(versions)};
+  }
+  static void ReviewTests(){
+   var offer=SignatureOffer(Goal);var j=WindowsPlan(offer);
+   var agent=SignatureMachine(offer,Goal,Goal);agent.MissingDate=true;
+   PM.InstallWindows(j,new Log(null),agent);
+   Assert(agent.Installs==0&&j.Live.Excluded==1&&PM.WindowsSummary(j).Contains("Data di aggiornamento"),"D1 • versioni coperte anche senza data");
+   j=WindowsPlan(offer);agent=SignatureMachine(offer,Goal,Goal);agent.BadDownload=offer.Id;
+   Reject(()=>PM.InstallWindows(j,new Log(null),agent),"D5 • errore di download");
+   PM.VerifyWindows(j,new Log(null),agent,true);
+   Assert(agent.Installs==0&&j.Live.Failed==1&&j.Live.Ok==0&&PM.WindowsSummary(j).Contains("Copertura confermata")&&
+    PM.WindowsSummary(j).Contains("0x80240017"),"D5 • download fallito e firme presenti al recupero");
+   var first=new SimOffer(710,"710","Windows Server A"){EulaAccepted=false,EulaText="A"};
+   var second=new SimOffer(711,"711","Windows Server B"){EulaAccepted=false,EulaText="B"};
+   j=WindowsPlan(first,second);
+   agent=new SimWindows{Offers={first,second},BeforeEffect=()=>PM.Check(!first.EulaAccepted,"Ruolo cambiato")};
+   Reject(()=>PM.InstallWindows(j,new Log(null),agent),"P1 • blocco tra due licenze");
+   Assert(first.EulaAccepted&&!second.EulaAccepted&&agent.Downloads==0,"P1 • nuova verifica per ogni licenza");
+   foreach(string title in new[]{"Security Update SQL Server 2019 arm64","Microsoft Defender Antivirus x86"})
+    Assert(!new SimOffer(712,"712",title).Selection().Allowed,"O3 • piattaforma discordante "+title);
+   var failure=new System.Runtime.InteropServices.COMException("File non trovato (0x80070002)",unchecked((int)0x80070002));
+   string message=new WuaSearchException("ricerca",Inventory06.Reason(failure),"servizi",failure).Message;
+   Assert(message.Split(new[]{"0x80070002"},StringSplitOptions.None).Length==2,"O7 • errore ripetuto dalla sorgente e dalla ricerca");
   }
   static void ConfirmedSignature(){
    var offer=SignatureOffer(Goal);

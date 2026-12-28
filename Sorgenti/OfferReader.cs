@@ -4,9 +4,14 @@ using System.Collections.Generic;
 namespace Ramdac {
  internal sealed class WuaSearchException : Exception {
   internal WuaSearchException(string phase,string source,string services,Exception failure)
-   :base("Ricerca Windows non riuscita • "+phase+" • "+Describe(failure)+
+   :base(UniqueCodes("Ricerca Windows non riuscita • "+phase+" • "+Describe(failure)+
     "\r\nOrigine • "+source+"\r\nServizi • "+services+
-    "\r\nRisultati inutilizzabili. Verifica gli eventi Windows Update e la disponibilità della sorgente, poi ripeti la ricerca.",failure){}
+    "\r\nRisultati inutilizzabili. Verifica gli eventi Windows Update e la disponibilità della sorgente, poi ripeti la ricerca."),failure){}
+  static string UniqueCodes(string message){
+   var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+   return System.Text.RegularExpressions.Regex.Replace(message,@"(?i)\b0x[0-9a-f]{8}\b",
+    m=>seen.Add(m.Value)?m.Value:"stesso codice");
+  }
   static string Describe(Exception e){
    string code="0x"+e.HResult.ToString("X8");
    string text=e.Message;
@@ -63,7 +68,7 @@ namespace Ramdac {
     int impact=(int)u.InstallationBehavior.Impact;
     Check(impact>=0&&impact<=2,"Impatto non riconosciuto");
     p.Exclusive=impact==2;policy.Observations.Add("Impact = "+impact);
-    if(System.Text.RegularExpressions.Regex.IsMatch(p.Name,@"(?i)\bSQL Server\b"))p.Group="SQL";
+    if(OfferPolicy.IsSql(p.Name))p.Group="SQL";
     ReadBundle(p,u,new HashSet<string>{p.Key});
    }catch(Exception e){p.DependencyIssue="Composizione o esclusività non verificabile • "+Err(e);}
    return policy.Decide(host);

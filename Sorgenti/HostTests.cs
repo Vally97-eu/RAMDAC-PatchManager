@@ -7,6 +7,10 @@ public static partial class Tests {
   return h;
  }
  static void HostTests(){
+  var check=LegacyHost(7601);check.WindowsIssue="Origine non verificata";check.Reboot=true;
+  Assert(check.Summary().Contains("Riavvio pendente"),"O7 • stato del riavvio indipendente dall’origine");
+  check.Reboot=false;check.RestartIssue="Stato del riavvio non verificato";
+  Assert(check.Summary().Contains(check.RestartIssue)&&!check.Summary().Contains("Nessun riavvio"),"O7 • riavvio ignoto");
   foreach(var build in new[]{7601,9200,9600}){
    var h=LegacyHost(build);
    Assert(h.Eligible,"L1 • desktop x64 "+build);

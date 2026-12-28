@@ -11,6 +11,11 @@ public static partial class Tests {
   PM.PlanWindow(j,t-PM.Minute);
   string key=PM.ConsentKey(j);
   PM.Approve(j,key);
+  Directory.CreateDirectory(PM.Folder(j.Id));PM.PinApproval(j);PM.CheckPin(j);
+  var replacement=PM.Parse<Plan>(PM.Json(j));replacement.Grace++;
+  PM.Approve(replacement,PM.ConsentKey(replacement));
+  Reject(()=>PM.CheckPin(replacement),"P1 sostituzione del piano e della sua impronta");
+  Reject(()=>PM.PinApproval(replacement),"P3 consenso non sovrascrivibile");
   int effects=0;
   Action<Plan> run=p=>{PM.CheckStart(p,t,false);effects++;};
   foreach(var change in new Action<Plan>[] {p=>p.Host="altro",p=>p.Build++,p=>p.HostEvidence="DC",

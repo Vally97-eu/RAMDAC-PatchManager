@@ -47,8 +47,8 @@ public static partial class PM {
   if(j==null||j.Start<=0||j.End<=j.Start||now<j.Start)return false;
   switch(j.State){
    case "Pianificata":return now>=j.Start+Math.Max(1,j.Grace)*Minute;
-   case "Riavvio richiesto":return j.Reboot>0&&now>j.Reboot+10*Minute;
-   case "Attesa riavvio":return j.Reboot>0&&now>=j.Reboot+Minute;
+   case "Riavvio richiesto":return j.Reboot>0&&now>RestartTime(j)+10*Minute;
+   case "Attesa riavvio":return j.Reboot>0&&now>=RestartTime(j)+Minute;
    case "In esecuzione":return true;
    default:return false;
   }

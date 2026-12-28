@@ -75,13 +75,13 @@ public static partial class PM {
  public static string StateFile(Plan j,string name){return Path.Combine(Folder(j.Id),name);}
  public static void Queue(Plan j,Log l){
   using(Lock()){
-   Free();Window(j,Now);CheckHost(j,Inspect());CheckAuthorization(j,true,Now,l);
+   Free();CheckPin(j);Check(j.Deferred,"Pianificazione non autorizzata.");PlanWindow(j,Now);CheckHost(j,Inspect());CheckAuthorization(j,true,Now,l);
    Check(j.Apps.Count+j.Updates.Count>0,"Piano vuoto.");
    Check(!File.Exists(Record(j.Id)),"Identificativo già utilizzato.");
    Check(Admin,"Richiesta elevazione");j.Hash=Hash(Exe);var binary=Binary(j);
    if(!File.Exists(binary))File.Copy(Exe,binary);
    Plain(binary);Check(Hash(binary)==j.Hash,"Copia del motore non valida.");
-   j.State="Pianificata";j.Deferred=true;Save(j);Put(Active,j.Id);
+   j.State="Pianificata";Save(j);Put(Active,j.Id);
    try{
     if(j.Reboot>0)Register(j,"boot",binary);
     Register(j,"show",binary);Register(j,"run",binary);
@@ -125,7 +125,7 @@ public static partial class PM {
    j=Read<Plan>(Record(id));
    Check(j.State!="Pianificata"||Now>=j.Start+Math.Max(1,j.Grace)*Minute,"Pianificazione ancora valida. Usare Annulla.");
    Check(!Busy(),"Installazione in corso.");
-   Check(j.State!="Riavvio richiesto"||Now>j.Reboot+10*Minute,"Attendere la verifica dopo il riavvio");
+   Check(j.State!="Riavvio richiesto"||Now>RestartTime(j)+10*Minute,"Attendere la verifica dopo il riavvio");
    Put(StateFile(j,"annullato"),"Chiusura manuale");
    var l=new Log(Folder(id));l.Warn("Sessione","Esito incerto. Chiusura manuale senza riesecuzione.");
    foreach(var a in new[]{"run","show","boot"})TryDrop(j,a,l);
@@ -139,18 +139,20 @@ public static partial class PM {
  }
  internal static void Ready05(Plan j,HostInfo h,Log l,long utc){
   CheckBackupAt(j,utc);
+  CheckPin(j);CheckSnapshot(j,h);
+  Check(j.Host==Environment.MachineName&&h.Source==j.Source&&h.Name==j.OS,"Server o sorgente cambiati.");
   Check(CanReboot(j,h),"Ruolo, consensi, servizi AD o condivisioni del DC non confermati.");
   Check(h.Boot==j.Boot&&j.Zone==TimeZoneInfo.Local.Id,"Avvio del server o fuso orario cambiato.");
   Check(h.Reboot||j.InstallerRestart05,"Windows e gli installer non confermano più la necessità del riavvio.");
   Check(!Busy(),"Installazione ancora in corso.");
   Check(!HasUsers(j,l),"Sessione utente bloccante. Occorre uscire dall’account. Chiudere la finestra RDP può lasciare aperta la sessione.");
   Check(!OpenShares(h),"File SMB aperti.");
-  if(h.Hyper)CheckGuests05(j,GuestsNow05(),true);
+  if(h.Hyper)CheckGuests05(j,h.Guests,true);
   var missing=j.Running.Except(h.Running,StringComparer.OrdinalIgnoreCase).Where(n=>System.Text.RegularExpressions.Regex.IsMatch(n,@"(?i)^(NTDS|Netlogon|DNS|DHCPServer|MSSQL.*|SQLAgent.*|W3SVC|Acronis.*|LanmanServer|DFSR|vmms)$")).ToList();
   Check(missing.Count==0,"Servizi non più attivi • "+String.Join(", ",missing));
   var shares=j.Shares.Except(h.Shares,StringComparer.OrdinalIgnoreCase).ToList();
   Check(shares.Count==0,"Condivisioni assenti • "+String.Join(", ",shares));
-  Check(OnTime(j.Reboot,Now)&&Now<j.End,"Minuto autorizzato scaduto.");
+  Check(OnTime(RestartTime(j),Now)&&Now<j.End,"Minuto autorizzato scaduto.");
  }
  internal static bool RestartRequested(Plan j,bool pending){
   return (j.Need||j.InstallerRestart05||pending)&&(j.Changed.Count>0||j.InstallerRestart05||
@@ -159,12 +161,12 @@ public static partial class PM {
  static bool Reboot(Plan j,Log l){
   if(!j.Need){Reason05(j,l,"Riavvio non necessario.",false);return false;}
   if(j.Reboot==0||!j.Deferred){Reason05(j,l,j.Deferred?"Riavvio manuale necessario. Nessun orario autorizzato.":"Riavvio manuale necessario. Hai scelto Installa ora senza riavvio.",true);return false;}
-  j.Reboot=Slot05(j,Now);
-  Check(Now<j.Reboot,"Orario di riavvio già superato al termine delle installazioni.");
+  j.EffectiveReboot=Slot05(j,Now);
+  Check(Now<RestartTime(j),"Orario di riavvio già superato al termine delle installazioni.");
   j.State="Attesa riavvio";j.Live.Waiting=true;
-  Reason05(j,l,"Riavvio previsto alle "+Local(j.Reboot).ToString("g")+" • esci dall’account per non bloccarlo.",false);
+  Reason05(j,l,"Riavvio previsto alle "+Local(RestartTime(j)).ToString("g")+" • esci dall’account per non bloccarlo.",false);
   Step05(j,j.State,"Aggiornamenti terminati. Rimangono i controlli prima e dopo il riavvio.");Save(j);TryReport(j,l);
-  while(Now<j.Reboot){
+  while(Now<RestartTime(j)){
    if(File.Exists(StateFile(j,"annullato"))){j.Live.Waiting=false;Reason05(j,l,"Riavvio annullato dall’operatore. Procedi manualmente.",true);return false;}
    Thread.Sleep(1000);
   }
@@ -214,18 +216,17 @@ public static partial class PM {
     if(!File.Exists(Active)||File.ReadAllText(Active)!=j.Id)return;
     j=WorkerPlan(j.Id);
     if(ClosingState(j)){FinishLocked(j,l,j.State);return;}
-    if(j.State!="Pianificata"||File.Exists(StateFile(j,"finita")))return;
+    if(!CanDispatch(j.State,File.Exists(StateFile(j,"finita"))))return;
    }else{
     Free();
     Check(!File.Exists(Record(j.Id))&&!File.Exists(StateFile(j,"finita")),"Identificativo già utilizzato.");
-    Check(j.Reboot==0,"Riavvio immediato vietato");
+    CheckPin(j);CheckStart(j,Now,false);
     j.State="In esecuzione";Save(j);Put(Active,j.Id);
    }
    try{
     if(j.Deferred){
      using(var guard=new FileStream(StateFile(j,"decision.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
-      if(File.Exists(StateFile(j,"annullato")))return;
-      Check(MayStart(j,Now),"Orario di avvio mancato. Nessuna installazione.");
+      CheckStart(j,Now,File.Exists(StateFile(j,"annullato")));CheckPin(j);
       j.State="In esecuzione";Save(j);
      }
     }
@@ -269,8 +270,9 @@ public static partial class PM {
   return j;
  }
  public static void Worker(string mode,string id){
-  Init(mode=="/run");var j=WorkerPlan(id);
-  var l=new Log(Folder(id));
+  Init(mode=="/run");var l=new Log(Folder(id));Plan j;
+  try{j=WorkerPlan(id);}
+  catch(Exception e){if(mode=="/run"&&Directory.Exists(l.Dir))l.Error("Controlli",e);throw;}
   if(mode=="/show"){
    Check(j.User==Sid,"Operatore diverso");
    if(File.Exists(StateFile(j,"letto")))return;
@@ -301,7 +303,8 @@ public static partial class PM {
     var h=Inspect();Check(j.Boot!=h.Boot,"Nuovo avvio non confermato.");
     Reason05(j,l,"Nuovo avvio confermato. Verifica senza installazioni.",false);Verify(j,l,h);
     if(j.Role>=4)DirectoryCheck05(j,h,false,l);
-    if(j.PermitHost)foreach(var g in GuestsNow05())l.Info("Controlli","Dopo il riavvio • "+g.Label);
+    if(j.PermitHost&&h.Guests==null)l.Warn("Controlli","Dopo il riavvio • inventario VM non verificato. "+h.RoleIssue);
+    else if(j.PermitHost)foreach(var g in h.Guests)l.Info("Controlli","Dopo il riavvio • "+g.Label);
     Step05(j,"Dopo il riavvio","Verifica delle installazioni Windows effettive");
     VerifyWindows(j,l,new WindowsAgent(),false);
     j.Need|=Pending();

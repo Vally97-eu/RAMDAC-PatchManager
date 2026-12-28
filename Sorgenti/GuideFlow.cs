@@ -11,6 +11,7 @@ public partial class Dashboard {
  Label inventoryText06,windowsText06,appsText06,sessionText06;
  string inventoryStatus06="Inventario in attesa";
  string session06="";
+ Plan reviewed06;
  string checkedSummary06="";
  bool simulatedFailure06,simulatedPending06;
  int submissions06;
@@ -205,7 +206,7 @@ public partial class Dashboard {
    CheckRoles06(host);
    var plan=Draft(d.Scheduled);
    PM.Check(host.Eligible&&!host.Reboot&&PM.InstallSpace(host.GB,plan.Reserve),"Controlla ruolo, spazio su sistema e riavvio pendente in Server.");
-   plan.State="Anteprima";
+   reviewed06=plan;plan.State="Anteprima";
    checkedSummary06="Controlli preliminari superati · "+Summary(plan);
   }else checkedSummary06=Machine06+" · controlli simulati superati\r\n"+
     String.Join("\r\n",d.Updates.Select(x=>x.Name).Concat(d.Applications.Select(x=>x.Name+" → "+offers[x.Code].Version)))+
@@ -220,7 +221,7 @@ public partial class Dashboard {
  }
  void Submit06(){
   PM.Check(!busy&&draft06.Take(Signature06()),"Ripeti la verifica del piano prima di confermare.");
-  if(!demo06){Navigate06(4);Preview(true,draft06.Scheduled);return;}
+  if(!demo06){Navigate06(4);Preview(true,draft06.Scheduled,reviewed06);return;}
   submissions06++;
   session06="Simulazione · installazione in corso. "+(draft06.Reboot?"Riavvio e disconnessione simulati.":"Nessun riavvio.");
   Navigate06(7);

@@ -33,7 +33,7 @@ public partial class Dashboard {
   }
  }
  bool Permissions(Plan j,bool scheduled){
-  PM.Check(host.Eligible,"Sistema in sola analisi.");
+  PM.Check(host.Eligible,host.BlockReason);
   PM.Check(PM.InstallSpace(host.GB,j.Reserve),"Spazio sul sistema insufficiente. Liberi "+host.GB+" GB interi, richiesti "+j.Reserve+" GB.");
   PM.Check(!host.Reboot,"Riavvio già richiesto. Apri Server → Verifica riavvio e verifica le KB.");
   PM.CheckBackupAt(j,PM.Now);

@@ -237,15 +237,17 @@ public partial class Dashboard:Form {
    Row(controls,null,"Sistema",host.Name);
    Row(controls,null,"Archivio portatile",PM.Portable);
    Row(controls,null,"Catalogo",PM.CatalogDir);
-   string warning=String.Join("   •   ",new[]{!ready?"Solo lettura • vedi Registro":"",host.Reboot?"Riavvio richiesto":"",host.GB<preferences.ReserveGB?"Spazio insufficiente per installare":"",!host.Eligible?"Installazione non disponibile su questo sistema":""}.Where(x=>x!=""));
+   string warning=String.Join("   •   ",new[]{!ready?"Solo lettura • vedi Registro":"",host.Reboot?"Riavvio richiesto":"",host.GB<preferences.ReserveGB?"Spazio insufficiente per installare":"",host.BlockReason}.Where(x=>x!=""));
    head.Height=36;head.BackColor=Color.FromArgb(141,57,25);head.Text=warning;head.Visible=warning!="";
    if(ready&&host.GB<preferences.ReserveGB)Row(controls,null,"Spazio insufficiente","Installazioni bloccate • "+host.GB+" GB interi liberi su "+Path.GetPathRoot(Environment.SystemDirectory)+" • richiesti "+preferences.ReserveGB+" GB").ForeColor=Color.Maroon;Row(controls,null,"Sorgente aggiornamenti",host.Source);
    Row(controls,null,"Avvio",System.Management.ManagementDateTimeConverter.ToDateTime(host.Boot).ToString());
    Row(controls,null,"Servizi in esecuzione",host.Running.Count.ToString());Row(controls,null,"Condivisioni dati",String.Join(", ",host.Shares));
    Row(controls,null,"Applicazioni macchina e utente",inventory.Count+" installazioni • "+inventory.Count(a=>a.Id!="")+" con profilo");
    Row(controls,null,"Fuso orario",TimeZoneInfo.Local.DisplayName);
+   Row(controls,null,"Ruoli e fonti",host.RoleDetails);
+   Row(controls,null,"Interventi",host.Eligible?"Disponibili con i controlli del piano":host.BlockReason);
    Row(controls,null,"Riavvio automatico",!host.Eligible?"Bloccato per ruolo / sistema":host.Hyper?"Solo pianificato con consenso e VM spente":host.Role>=4?"Solo con consenso DC e controlli aggiuntivi":"Solo pianificato • sessioni bloccanti salvo deroga RDP");
-   Row(controls,null,"Riavvio pendente",host.Reboot?"Sì • apri Verifica riavvio per i dettagli":"No");
+   Row(controls,null,"Riavvio pendente",host.WindowsIssue!=""?host.WindowsIssue:host.Reboot?"Sì • apri Verifica riavvio per i dettagli":"No");
    if(ready){Row(controls,null,"Cache protetta",PM.Repo);Row(controls,null,"Report portatili",Path.Combine(Path.GetDirectoryName(PM.Exe),"Report",Environment.MachineName));}
    dcAllow.Visible=host.Role>=4&&host.Eligible;hvAllow.Visible=host.Hyper&&host.Eligible;rdp.Visible=host.Role==3&&host.Write;
    restart.Enabled=host.Eligible;

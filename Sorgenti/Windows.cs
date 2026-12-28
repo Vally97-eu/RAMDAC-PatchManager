@@ -12,9 +12,17 @@ namespace Ramdac {
 public class HostInfo {
  public string Name,Boot,Source;public int Build,Role; public bool Server,Cluster,Hyper,Core,Reboot;public long GB;
  public List<string> Running=new List<string>(),Shares=new List<string>();
- public bool Eligible {get{return Server&&(Build==14393||Build==17763||Build==20348||Build==26100)&&!Cluster;}}
+ public bool X64=Environment.Is64BitOperatingSystem&&String.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE"),"AMD64",StringComparison.OrdinalIgnoreCase);
+ public int Sku;
+ public bool GuiShell,GuiManagement;
+ public string WindowsIssue="",RoleDetails="",RoleIssue="";
+ public bool? IsGuest;
+ public List<Guest05> Guests;
+ internal HyperEvidence Evidence;
+ public string BlockReason {get{return HostPolicy.BlockReason(this);}}
+ public bool Eligible {get{return BlockReason=="";}}
  public bool Write {get{return Eligible&&!Hyper;}}
- public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":Eligible?"Verifica VM nel piano":"Solo analisi");}
+ public string Summary(){return Name+"  |  "+(Role>=4?"Controller di dominio":Server?"Server":"Client")+(Core?" Core":"")+(Cluster?" • Cluster":"")+(IsGuest==true?" • VM":"")+(Hyper?" • Hyper-V":"")+"  |  "+GB+" GB liberi  |  "+(Reboot?"Riavvio pendente":"Nessun riavvio rilevato")+"  |  "+(Write?"Pilota":Eligible?"Verifica VM nel piano":"Solo analisi");}
 }
 public static partial class PM {
  public static dynamic Com(string prog){return Activator.CreateInstance(Type.GetTypeFromProgID(prog,true));}
@@ -42,25 +50,48 @@ public static partial class PM {
  }
  public static HostInfo Inspect(){
   var h=new HostInfo();
-  using(var q=new ManagementObjectSearcher("SELECT Caption,BuildNumber,LastBootUpTime,ProductType FROM Win32_OperatingSystem"))
+  using(var q=new ManagementObjectSearcher("SELECT Caption,BuildNumber,LastBootUpTime,ProductType,OperatingSystemSKU FROM Win32_OperatingSystem"))
    using(var rows=q.Get()){Check(rows.Count==1,"WMI non disponibile");foreach(ManagementObject x in rows){
-    h.Name=(string)x["Caption"]+" • build "+x["BuildNumber"];h.Build=Convert.ToInt32(x["BuildNumber"]);h.Server=Convert.ToInt32(x["ProductType"])!=1;h.Boot=(string)x["LastBootUpTime"];
+    h.Name=(string)x["Caption"]+" • build "+x["BuildNumber"];h.Build=Convert.ToInt32(x["BuildNumber"]);int product=Convert.ToInt32(x["ProductType"]);
+    h.Server=product==2||product==3;h.Sku=Convert.ToInt32(x["OperatingSystemSKU"]);h.Boot=(string)x["LastBootUpTime"];
    }}
-  using(var q=new ManagementObjectSearcher("SELECT DomainRole FROM Win32_ComputerSystem"))
-   using(var rows=q.Get()){Check(rows.Count==1,"Ruolo non rilevato");foreach(ManagementObject x in rows){Check(x["DomainRole"]!=null,"Ruolo non rilevato");h.Role=Convert.ToInt32(x["DomainRole"]);}}
+  using(var q=new ManagementObjectSearcher("SELECT DomainRole,Manufacturer,Model FROM Win32_ComputerSystem"))
+   using(var rows=q.Get()){Check(rows.Count==1,"Ruolo non rilevato");foreach(ManagementObject x in rows){Check(x["DomainRole"]!=null,"Ruolo non rilevato");h.Role=Convert.ToInt32(x["DomainRole"]);
+    h.IsGuest=Inventory06.IsGuest(new InventoryRow06{{"Manufacturer",Convert.ToString(x["Manufacturer"])},{"Model",Convert.ToString(x["Model"])}});}}
   Check(!h.Server||h.Role>=2&&h.Role<=5,"Ruolo Server incoerente.");
-  h.Core=Convert.ToString(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","InstallationType","")).Contains("Core");
+  const string version=@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+  h.Core=Convert.ToString(Registry.GetValue(version,"InstallationType","")).IndexOf("Core",StringComparison.OrdinalIgnoreCase)>=0;
+  if(h.Build==9200||h.Build==9600){
+   const string levels=version+@"\Server\ServerLevels";
+   h.GuiShell=Convert.ToString(Registry.GetValue(levels,"ServerGuiShell",null))=="1";
+   h.GuiManagement=Convert.ToString(Registry.GetValue(levels,"Server-GuiMgmt",null))=="1";
+   h.Core|=!h.GuiShell&&!h.GuiManagement&&Convert.ToString(Registry.GetValue(levels,"ServerCore",null))=="1";
+  }
   h.GB=new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)).AvailableFreeSpace/1073741824;
+  bool vmms=false;
   foreach(var s in ServiceController.GetServices())using(s){
    if(s.ServiceName.Equals("ClusSvc",StringComparison.OrdinalIgnoreCase))h.Cluster=true;
-   if(s.ServiceName.Equals("vmms",StringComparison.OrdinalIgnoreCase))h.Hyper=true;
+   if(s.ServiceName.Equals("vmms",StringComparison.OrdinalIgnoreCase))vmms=true;
    if(s.Status==ServiceControllerStatus.Running)h.Running.Add(s.ServiceName);
   }
-  h.Cluster|=Exists("Cluster")||Exists(@"SYSTEM\CurrentControlSet\Services\ClusSvc");h.Hyper|=Exists(@"SYSTEM\CurrentControlSet\Services\vmms");
+  h.Cluster|=Exists("Cluster")||Exists(@"SYSTEM\CurrentControlSet\Services\ClusSvc");
+  bool? installed=null;string issue="";
+  try{
+   var features=WindowsInventory06.Local("Win32_ServerFeature");
+   installed=Inventory06.Installed(features,"20");
+   h.Cluster|=Inventory06.Installed(features,"33")==true;
+  }catch(Exception e){issue=Inventory06.Reason(e);}
+  ReadHyper(h,installed,vmms,h.Running.Contains("vmms",StringComparer.OrdinalIgnoreCase),
+   Exists(@"SYSTEM\CurrentControlSet\Services\vmms"),GuestsNow05);
+  if(issue!="")h.RoleIssue+=" "+issue;
   Check(h.Running.Count>0,"Stato servizi non disponibile");
   using(var q=new ManagementObjectSearcher("SELECT Name FROM Win32_Share WHERE Type=0"))
    using(var rows=q.Get())foreach(ManagementObject x in rows)h.Shares.Add((string)x["Name"]);
-  h.Reboot=Pending();h.Source=Source();return h;
+  try{h.Reboot=Pending();}
+  catch(Exception e){h.WindowsIssue="Stato del riavvio non verificato. Controllare WUA. "+Inventory06.Reason(e);}
+  try{h.Source=Source();}
+  catch(Exception e){h.Source="Sorgente WUA non verificata. "+Inventory06.Reason(e);h.WindowsIssue=(h.WindowsIssue+" "+h.Source).Trim();}
+  return h;
  }
  public static bool Busy(){
   using(var key=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\InProgress"))
@@ -71,10 +102,8 @@ public static partial class PM {
  public static void CheckHost(Plan j,HostInfo h){
   NoPreviousJob();
   string gp=PolicyCheck();Check(!gp.Contains("AlwaysAutoRebootAtScheduledTime=1")&&!gp.Contains("SetComplianceDeadline=1")&&!gp.Contains("SetAutoRestartDeadline=1"),"Criteri di riavvio forzato rilevati. Verificare le GPO: "+gp);
-  Check(h.Eligible,"Solo analisi su client, sistemi legacy, cluster e build non convalidate.");
-  Check(h.Role==j.Role,"Ruolo variato. Ripetere l’analisi.");
-  Check(h.Hyper==j.PermitHost,"Controllare ruolo Hyper-V e autorizzazione.");
-  if(h.Hyper)CheckGuests05(j,GuestsNow05(),false);
+  CheckSnapshot(j,h);
+  if(h.Hyper)CheckGuests05(j,h.Guests,false);
   Check(j.Cache==Repo,"Disco dell’archivio cambiato, ricreare il piano.");
   Check(InstallSpace(h.GB,j.Reserve),"Disco sistema: "+h.GB+" GB interi liberi. Minimo richiesto "+j.Reserve+" GB. Cambiare disco della cache non elimina il requisito.");
   Check(!h.Reboot&&!Busy(),"Riavvio in sospeso o installazione in corso.");

@@ -28,7 +28,7 @@ namespace Ramdac {
   }
   public long Utc {get{return PM.Now;}}
   public void Guard(Plan j){
-   PM.CheckHost(j,PM.Inspect());PM.Margin(j);
+   PM.GuardEffect(j);
   }
  }
 

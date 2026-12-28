@@ -18,6 +18,24 @@ public static partial class PM {
  internal static void CheckApproval(Plan j){
   Check(!String.IsNullOrEmpty(j.Approval)&&j.Approval==ConsentKey(j),ChangedPlan);
  }
+ // Copia separata nella sessione protetta. Impedisce di riusare un piano salvato con una nuova impronta.
+ internal static void PinApproval(Plan j){
+  CheckApproval(j);
+  string pin=StateFile(j,"Consenso.sha256");
+  Check(!File.Exists(pin),ChangedPlan);
+  Put(pin,j.Approval);
+ }
+ internal static void CheckPin(Plan j){
+  CheckApproval(j);
+  string pin=StateFile(j,"Consenso.sha256");
+  Check(File.Exists(pin)&&File.ReadAllText(pin)==j.Approval,ChangedPlan);
+  Check(!File.Exists(StateFile(j,"annullato")),"Intervento annullato.");
+ }
+ internal static void GuardEffect(Plan j){
+  CheckPin(j);
+  CheckHost(j,Inspect());
+  Margin(j);CheckBackupAt(j,Now);
+ }
  internal static void PlanWindow(Plan j,long utc){
   Check(j.Apps.Count+j.Updates.Count>0,"Piano vuoto.");
   Check(j.Latest05==0||j.Latest05==j.Reboot,"Limite di riavvio incoerente.");

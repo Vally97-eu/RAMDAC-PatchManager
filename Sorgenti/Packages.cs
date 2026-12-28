@@ -222,7 +222,7 @@ public static partial class PM {
  public static void InstallApps(Plan j,Log log){
   foreach(var c in j.Apps){
    Step05(j,"Verifica applicazione",c.Before.Name);
-   var p=c.Target;var a=c.Before;Check(!Prefs().Exclude.Contains(p.Id),"Profilo escluso");Margin(j);CheckHost(j,Inspect());
+   var p=c.Target;var a=c.Before;Check(!Prefs().Exclude.Contains(p.Id),"Profilo escluso");GuardEffect(j);
    RequireApplication(c,j.Advanced,j.Deferred,j.Apps.Count+j.Updates.Count);
    Check(!Blocked(Rule(Rules(),a.Code),p.Version),"Aggiornamento sospeso o versione esclusa.");
    Check(Inventory().Any(x=>x.Key==a.Key&&x.Version==a.Version&&x.Kind==a.Kind&&Compatible(x,p)),"Inventario o variante cambiati: "+a.Name);
@@ -231,7 +231,7 @@ public static partial class PM {
    string path=Cached(p);log.Info("Software",p.Id+" • "+VerifyFile(p,path));
    string args=Switches(p),exe=path;
    if(p.Type=="msi"){exe=Path.Combine(Environment.SystemDirectory,"msiexec.exe");args="/i \""+path+"\" /qn /norestart REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable";}
-   Margin(j);CheckBackupAt(j,Now);j.Live.App=true;Step05(j,"Installazione applicazione",a.Name+" → "+p.Version);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
+   GuardEffect(j);j.Live.App=true;Step05(j,"Installazione applicazione",a.Name+" → "+p.Version);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
    using(var proc=Process.Start(new ProcessStartInfo(exe,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Repo})){
     Check(proc.WaitForExit(1800000),"Tempo installer superato. Processo non terminato forzatamente. Controllarlo manualmente.");
     if(proc.ExitCode!=0&&proc.ExitCode!=3010){j.Live.App=false;j.Live.Failed++;}

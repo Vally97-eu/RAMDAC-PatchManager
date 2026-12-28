@@ -52,7 +52,7 @@ public partial class Dashboard {
   apps.Items[0].Checked=true;
   findApp.Text="xyz";check(apps.Items.Count==0,"Filtro senza corrispondenze");
   check(picked.Contains(a)&&HiddenCount()==1,"Filtro conserva la selezione nascosta");
-  ready=true;host=new HostInfo{Build=17763,Server=true};
+  ready=true;host=Tests.LegacyHost(17763);
   var sample=Draft(false);ready=false;
   check(sample.Apps.Count==1&&sample.Apps[0].Before==a&&Summary(sample).Contains("1 app selezionata nascosta"),"Anteprima esplicita la selezione nascosta");
   findApp.Clear();onlyNew.Checked=false;new RowOrder(apps).Select(3);

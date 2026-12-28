@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Ramdac {
  // Solo gli accessi a WUA e ai controlli macchina variano fra simulatore e motore.
- internal interface IWindowsAgent {
+ internal interface IWindowsAgent : IDefenderSource {
   object Search(bool installed);
   object Collection();
   object Worker(bool install);
@@ -38,6 +38,7 @@ namespace Ramdac {
   public int Position;
   public WindowsState State;
   public bool Attempted;
+  public DefenderSample BeforeSignatures,AfterSignatures;
 
   public string Describe(Plan j){
    Patch p=j.Updates[Position];
@@ -247,6 +248,7 @@ namespace Ramdac {
    batch=SelectWindows(j,log,agent,batch,offers,true);
    foreach(var row in batch.Where(x=>!(bool)((dynamic)map[x.Key]).IsDownloaded))
     MarkWindows(j,log,row,WindowsState.Failed,"Pacchetto non più disponibile dopo il download");
+   BeforeDefender(j,log,agent,batch.Where(x=>x.State==WindowsState.Pending).ToList());
    batch=batch.Where(x=>x.State==WindowsState.Pending).ToList();
    if(batch.Count==0){
     Save(j);Check(j.Live.Failed==0,"Nessun pacchetto scaricato ancora disponibile.");

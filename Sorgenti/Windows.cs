@@ -102,9 +102,7 @@ public static partial class PM {
  public static void CheckHost(Plan j,HostInfo h){
   NoPreviousJob();
   string gp=PolicyCheck();Check(!gp.Contains("AlwaysAutoRebootAtScheduledTime=1")&&!gp.Contains("SetComplianceDeadline=1")&&!gp.Contains("SetAutoRestartDeadline=1"),"Criteri di riavvio forzato rilevati. Verificare le GPO: "+gp);
-  Check(h.Eligible,h.BlockReason);
-  Check(h.Role==j.Role,"Ruolo variato. Ripetere l’analisi.");
-  Check(h.Hyper==j.PermitHost,"Controllare ruolo Hyper-V e autorizzazione.");
+  CheckSnapshot(j,h);
   if(h.Hyper)CheckGuests05(j,h.Guests,false);
   Check(j.Cache==Repo,"Disco dell’archivio cambiato, ricreare il piano.");
   Check(InstallSpace(h.GB,j.Reserve),"Disco sistema: "+h.GB+" GB interi liberi. Minimo richiesto "+j.Reserve+" GB. Cambiare disco della cache non elimina il requisito.");

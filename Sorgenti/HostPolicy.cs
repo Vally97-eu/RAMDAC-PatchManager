@@ -26,6 +26,24 @@ internal sealed class HyperEvidence {
  }
 }
 
+public static partial class PM {
+ // Escludere etichette localizzate, ordine di enumerazione e dati volatili estranei ai ruoli.
+ public static string HostSnapshot(HostInfo h){
+  Check(h.Eligible,h.BlockReason);
+  var e=h.Evidence;
+  Check(e!=null&&h.Role>=2&&h.Role<=5&&e.Host==h.Hyper&&e.Issue==""&&
+   (!h.Hyper||h.Guests!=null&&h.Guests.Count==e.Count),"Ruoli o inventario VM incompleti. Ripetere l’analisi.");
+  var guests=h.Hyper?h.Guests.OrderBy(g=>g.Id,StringComparer.Ordinal).Select(g=>g.Key).ToArray():null;
+  return Digest(Json(new object[]{h.Build,h.Sku,h.X64,h.Role,h.IsGuest,h.Hyper,e.Installed,e.ServicePresent,e.ServiceRunning,guests}));
+ }
+ public static void CheckSnapshot(Plan j,HostInfo h){
+  Check(!String.IsNullOrEmpty(j.HostEvidence),"Piano privo di verifica dei ruoli. Preparare una nuova anteprima e confermare.");
+  Check(h.Eligible,h.BlockReason);
+  Check(j.Build==h.Build&&j.Role==h.Role&&j.PermitHost==h.Hyper&&j.HostEvidence==HostSnapshot(h),
+   "Sistema, ruoli o VM variati. Ripetere l’analisi del server e confermare un nuovo piano.");
+ }
+}
+
 internal static class HostPolicy {
  internal static bool Legacy(int build){return build==7601||build==9200||build==9600;}
 

@@ -28,6 +28,11 @@ internal sealed class HyperEvidence {
 
 public static partial class PM {
  // Escludere etichette localizzate, ordine di enumerazione e dati volatili estranei ai ruoli.
+ internal static void CheckDraftHost(HostInfo h,int reserve){
+  Check(h.Eligible,h.BlockReason);
+  Check(InstallSpace(h.GB,reserve),"Spazio sul sistema insufficiente. Liberi "+h.GB+" GB interi, richiesti "+reserve+" GB.");
+  Check(!h.Reboot,"Riavvio già richiesto. Apri Server → Verifica riavvio e verifica le KB.");
+ }
  public static string HostSnapshot(HostInfo h){
   Check(h.Eligible,h.BlockReason);
   var e=h.Evidence;

@@ -228,8 +228,8 @@ public static partial class PM {
    Check(!Blocked(Rule(Rules(),a.Code),p.Version),"Aggiornamento sospeso o versione esclusa.");
    Check(Inventory().Any(x=>x.Key==a.Key&&x.Version==a.Version&&x.Kind==a.Kind&&Compatible(x,p)),"Inventario o variante cambiati: "+a.Name);
    Check(!SpecialProcesses(p.Id).Any(x=>Process.GetProcessesByName(x).Length>0),"Chiudere l’applicazione "+a.Name);
-   var old=FindLocal(a,a.Version);if(old!=null)VerifyFile(old,Cached(old));else Check(c.AllowMissing,"Pacchetto precedente assente.");
-   string path=Cached(p);log.Info("Software",p.Id+" • "+VerifyFile(p,path));
+   var old=FindLocal(a,a.Version);if(old!=null)VerifyFile(old,Cached(old),j.LocalOnly);else Check(c.AllowMissing,"Pacchetto precedente assente.");
+   string path=Cached(p);log.Info("Software",p.Id+" • "+VerifyFile(p,path,j.LocalOnly));
    string args=Switches(p),exe=path;
    if(p.Type=="msi"){exe=Path.Combine(Environment.SystemDirectory,"msiexec.exe");args="/i \""+path+"\" /qn /norestart REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable";}
    GuardEffect(j);j.Live.App=true;Step05(j,"Installazione applicazione",a.Name+" → "+p.Version);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);

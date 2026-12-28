@@ -27,6 +27,9 @@ public static partial class Tests {
    Reject(()=>run(p),"P1 piano cambiato prima dell’effetto");
   }
   Assert(effects==0,"P1 nessun effetto");
+  PM.Put(PM.Active,j.Id);
+  try{Reject(PM.Free,"P3 • piano già attivo, nessuna sovrapposizione");}
+  finally{File.Delete(PM.Active);}
   j.Live.Ok++;j.State="Pianificata";j.Running.Add("vmms");j.Windows06=new WindowsRun();
   run(PM.Parse<Plan>(PM.Json(j)));Assert(effects==1,"P2 navigazione, esiti e log indipendenti");
   Reject(()=>PM.CheckStart(j,t,true),"P2 annullamento");

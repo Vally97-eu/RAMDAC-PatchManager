@@ -2,7 +2,7 @@ using System;
 namespace Ramdac {
 public static partial class Tests {
  internal static HostInfo LegacyHost(int build){
-  var h=new HostInfo{Build=build,Server=true,Role=3,Sku=7,X64=true,GuiShell=build!=7601};
+  var h=new HostInfo{Build=build,GB=40,Server=true,Role=3,Sku=7,X64=true,GuiShell=build!=7601};
   PM.ReadHyper(h,false,false,false,false,null);
   return h;
  }
@@ -13,6 +13,9 @@ public static partial class Tests {
   Assert(check.Summary().Contains(check.RestartIssue)&&!check.Summary().Contains("Nessun riavvio"),"O7 • riavvio ignoto");
   foreach(var build in new[]{7601,9200,9600}){
    var h=LegacyHost(build);
+   PM.CheckDraftHost(h,10);
+   Reject(()=>PM.CheckDraftHost(h,41),"P3 • spazio mancante in anteprima "+build);
+   h.Reboot=true;Reject(()=>PM.CheckDraftHost(h,10),"P3 • riavvio pendente "+build);h.Reboot=false;
    Assert(h.Eligible,"L1 • desktop x64 "+build);
    h.X64=false;Assert(!h.Eligible&&h.BlockReason.Contains("x64"),"L2 • x86 "+build);
    h.X64=true;h.Cluster=true;Assert(!h.Eligible&&h.BlockReason.Contains("Cluster"),"L2 • cluster "+build);

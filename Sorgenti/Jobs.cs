@@ -76,13 +76,12 @@ public static partial class PM {
  public static string StateFile(Plan j,string name){return Path.Combine(Folder(j.Id),name);}
  public static void Queue(Plan j,Log l){
   using(Lock()){
-   Free();CheckPin(j);Check(j.Deferred,"Pianificazione non autorizzata.");PlanWindow(j,Now);CheckHost(j,Inspect());CheckAuthorization(j,true,Now,l);
-   Check(j.Apps.Count+j.Updates.Count>0,"Piano vuoto.");
+   Free();CheckPin(j);Check(j.Deferred,"Pianificazione non autorizzata.");CheckHost(j,Inspect());PlanWindow(j,Now);CheckAuthorization(j,true,Now,l);
    Check(!File.Exists(Record(j.Id)),"Identificativo già utilizzato.");
    Check(Admin,"Richiesta elevazione");j.Hash=Hash(Exe);var binary=Binary(j);
    if(!File.Exists(binary))File.Copy(Exe,binary);
    Plain(binary);Check(Hash(binary)==j.Hash,"Copia del motore non valida.");
-   j.State="Pianificata";Save(j);Put(Active,j.Id);
+   PlanWindow(j,Now);j.State="Pianificata";Save(j);Put(Active,j.Id);
    try{
     if(j.Reboot>0)Register(j,"boot",binary);
     Register(j,"show",binary);Register(j,"run",binary);

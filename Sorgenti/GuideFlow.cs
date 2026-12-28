@@ -216,7 +216,9 @@ public partial class Dashboard {
   if(!demo06){
    CheckRoles06(host);
    var plan=Draft(d.Scheduled);
-   PM.Check(host.Eligible&&!host.Reboot&&PM.InstallSpace(host.GB,plan.Reserve),"Controlla ruolo, spazio su sistema e riavvio pendente in Server.");
+   if(d.Step==5&&!d.Scheduled&&reviewed06!=null&&!reviewed06.Deferred){
+    plan.Start=reviewed06.Start;plan.End=reviewed06.End;PM.PlanWindow(plan,PM.Now);
+   }
    reviewed06=plan;plan.State="Anteprima";
    checkedSummary06="Controlli preliminari superati · "+Summary(plan);
   }else checkedSummary06=Machine06+" · controlli simulati superati\r\n"+

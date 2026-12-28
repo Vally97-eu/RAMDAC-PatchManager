@@ -30,7 +30,7 @@ public partial class Dashboard {
  Plan Draft(bool scheduled){
   Require();PM.Check(!archiveGuide06||(patches.CheckedItems.Count==0&&localOnly),"Nel percorso archivio seleziona solo applicazioni locali.");PM.Check(host!=null,"Scegli Server → Aggiorna dati.");
   var j=new Plan{Id=PM.NewId(),User=PM.Sid,Host=Environment.MachineName,Boot=host.Boot,Source=host.Source,OS=host.Name,Zone=TimeZoneInfo.Local.Id};
-  PM.Check(host.Eligible,host.BlockReason);
+  PM.Free();PM.CheckDraftHost(host,preferences.ReserveGB);
   j.Build=host.Build;j.HostEvidence=PM.HostSnapshot(host);j.Deferred=scheduled;
   j.BackupConfirmed=backup.Checked;j.MarkGood=good.Checked;j.LocalOnly=localOnly;
   j.Reserve=preferences.ReserveGB;j.Grace=preferences.StartToleranceMinutes;j.Role=host.Role;j.Cache=PM.Repo;
@@ -49,7 +49,7 @@ public partial class Dashboard {
  }
  string Summary(Plan j){
   string notes=PM.WindowsPlanNote(j);
-  return (notes==""?"":notes+"\r\n")+(j.BackupCheckedUtc>0?"Lettura Acronis valida fino a "+PM.Local(j.BackupExpiresUtc)+" (limite escluso)\r\n":"")+j.Host+"   |   "+j.OS+"\r\n"+host.RoleDetails+"\r\n"+"App selezionate  "+j.Apps.Count+"   •   Patch Windows  "+j.Updates.Count+PickNote()+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.State=="Anteprima"&&(host.Hyper||host.Role>=4)?"Consensi speciali verificati alla preparazione.\r\n":PM.Permissions05(j))+(j.GuestText05==""?"":j.GuestText05+"\r\n")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min\r\nRiavvio: "+(j.Reboot>0?(j.Latest05>0?"dopo gli aggiornamenti, al più tardi nel minuto delle ":"nel minuto delle ")+PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name));
+  return (notes==""?"":notes+"\r\n")+(j.BackupCheckedUtc>0?"Lettura Acronis valida fino a "+PM.Local(j.BackupExpiresUtc)+" (limite escluso)\r\n":"")+j.Host+"   |   "+j.OS+"\r\n"+host.RoleDetails+"\r\n"+"App selezionate  "+j.Apps.Count+"   •   Patch Windows  "+j.Updates.Count+PickNote()+"\r\nArchivio: "+j.Cache+" • Riserva sistema: "+j.Reserve+" GB\r\n"+(j.IgnoreDisconnected?"RDP disconnesse autorizzate\r\n":"")+(j.State=="Anteprima"&&(host.Hyper||host.Role>=4)?"Consensi speciali verificati alla preparazione.\r\n":PM.Permissions05(j))+(j.GuestText05==""?"":j.GuestText05+"\r\n")+"\r\n"+j.Source+"\r\nInizio: "+PM.Local(j.Start)+"   •   Fine: "+PM.Local(j.End)+"\r\nTolleranza avvio pianificato: "+j.Grace+" min\r\nRiavvio: "+(j.Reboot>0?(j.Latest05>0?"dopo gli aggiornamenti, al più tardi nel minuto delle ":"nel minuto delle ")+PM.Local(j.Reboot).ToString():"escluso dal tool")+"\r\n\r\n"+String.Join("\r\n",j.Apps.Select(x=>x.Before.Name+"   "+x.Before.Version+" → "+x.Target.Version+"   "+x.Target.Arch+" "+x.Target.Type+"  "+(PM.LocalVendor(x.Target.Id)?"Pacchetto locale":new Uri(x.Target.Url).Host)+" • SHA-256 "+x.Target.Hash+(x.Before.Id=="7zip.7zip"?" • ammesso senza firma con SHA-256":"")))+"\r\n"+String.Join("\r\n",j.Updates.Select(x=>x.Group+"   "+x.Name+" • "+x.KB+" • "+x.Key+(x.License==""?"":" • EULA "+x.License)));
  }
  bool Confirm(string title,string text,string label){
   using(var f=Layout06.Confirmation(Font,title,text,label))return f.ShowDialog(this)==DialogResult.OK;
@@ -130,7 +130,7 @@ public partial class Dashboard {
   if(!scheduled)Link05(j);
   RunJob(()=>{
    PM.CheckAuthorization(j,scheduled,PM.Now,log);
-   PM.PlanWindow(j,PM.Now);PM.CheckHost(j,PM.Inspect());PM.PinApproval(j);
+   PM.CheckHost(j,PM.Inspect());PM.PlanWindow(j,PM.Now);PM.PinApproval(j);
    if(mark)using(PM.Lock()){PM.Free();PM.CheckPin(j);PM.PlanWindow(j,PM.Now);var r=PM.Rules();foreach(var c in j.Apps)PM.Mark(PM.Rule(r,c.Before.Code),c.Before.Version,false);PM.Put(PM.Policies,PM.Json(r));}
    if(scheduled)PM.Queue(j,log);else PM.Run(j,log);
   },()=>{

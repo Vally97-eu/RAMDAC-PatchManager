@@ -113,7 +113,7 @@ public static partial class Tests {
   var badApp=new App{Name="Google Chrome",Version="1.0",Vendor="Sconosciuto"};PM.Identify(badApp);Assert(badApp.Id=="","Nessun match per sola somiglianza");
   var p0=new Policy();PM.Mark(p0,"3.0",false);PM.Mark(p0,"3.0",true);Assert(p0.Good==""&&p0.Hold,"Revoca versione confermata");
   Assert(PM.Classification("Visual C++ Windows Server",true,true,false,true,false)=="Escluso","Runtime separato");
-  V2();V3();V4();PortableTests();CatalogTests();V5();BackupTests();WindowsTests();
+  V2();V3();V4();PortableTests();CatalogTests();V5();PlanTests();BackupTests();WindowsTests();
   OutcomeTests();ClosureTests();InventoryTests();GuideTests();LayoutTests();
   Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("0 errori"),"Esempio sintetico • INFO con marcatore nel testo");
   Assert(File.ReadAllText(PM.StateFile(Sample(),"Report.html")).Contains("Ramdac Patch Manager (RPM)"),"R1 nome visibile nel report");

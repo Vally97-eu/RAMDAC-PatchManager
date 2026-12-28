@@ -23,8 +23,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyInformationalVersion(Ramdac.Release.Name)]
 namespace Ramdac {
 public static class Release {
- public const string Numeric="0.6.0.3";
- public const string Name="0.6.0-alpha.3";
+ public const string Numeric="0.6.0.4";
+ public const string Name="0.6.0-alpha.4";
 }
 public class App {
  public string Evidence="",Name="", Version="", Vendor="", Arch="", Id="", Lang="", Status="", Key="", Kind="";
@@ -44,6 +44,10 @@ public class Patch {
 }
 public class Policy {public string Good="",Bad="";public bool Hold;}
 public class Plan {
+ public string HostEvidence="",Approval="";
+ public int Build;
+ public bool BackupConfirmed,MarkGood,LocalOnly;
+ public long EffectiveReboot;
  public Pulse05 Live=new Pulse05();
  public WindowsRun Windows06;
  public long BackupCheckedUtc,BackupExpiresUtc;
@@ -199,20 +203,4 @@ public static partial class PM {
  }
  public static long Now {get{return DateTime.UtcNow.Ticks;}}
  public static long Minute=TimeSpan.TicksPerMinute;
- public static long Stamp(DateTime dt){
-  dt=DateTime.SpecifyKind(dt,DateTimeKind.Unspecified);
-  Check(!TimeZoneInfo.Local.IsInvalidTime(dt)&&!TimeZoneInfo.Local.IsAmbiguousTime(dt),"Ora ambigua o inesistente per cambio ora legale.");
-  return dt.ToUniversalTime().Ticks;
- }
- public static DateTime Local(long v){return new DateTime(v,DateTimeKind.Utc).ToLocalTime();}
- public static void Window(Plan p,long now){
-  Check(p.Grace>=1&&p.Grace<=15,"Tolleranza fuori intervallo");
-  Check(p.Start>=now+Minute&&p.Start<=now+14*1440*Minute,"Imposta l’avvio tra un minuto e quattordici giorni.");
-  Check(p.End-p.Start>=30*Minute&&p.End-p.Start<=12*60*Minute,"Durata ammessa: da 30 minuti a 12 ore.");
-  Check(p.Reboot==0||(p.Reboot>=p.Start+20*Minute&&p.End>=p.Reboot+10*Minute),"Lascia 20 minuti prima del riavvio e 10 dopo.");
- }
- public static bool MayStart(Plan j,long now){return j.Grace>=1&&j.Grace<=15&&now>=j.Start&&now-j.Start<j.Grace*Minute&&Enough(j,now);}
- public static bool OnTime(long time,long now){return time>0&&now>=time&&now-time<Minute;}
- public static bool Enough(Plan j,long now){return (j.Reboot>0?j.Reboot:j.End)-now>=((j.Updates.Count>0?15:10)*Minute);}
- public static void Margin(Plan j){Check(Enough(j,Now),"Tempo residuo insufficiente (15 minuti per Windows, 10 per sole app). Nessuna nuova installazione.");}
 }}

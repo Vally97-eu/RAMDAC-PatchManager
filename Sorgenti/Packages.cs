@@ -106,9 +106,9 @@ public static partial class PM {
    if(!Uri.TryCreate(u,UriKind.Absolute,out uri)||!Trusted(id,uri,false)||!LinkOK(id,type,uri)){reasons.Add("origine o formato non ammessi");continue;}
    string locale=InstallerField(b,parts[0],"InstallerLocale");
    if(!InstallerLanguage(id,uri.AbsolutePath,locale,language)){reasons.Add("lingua diversa o non determinabile");continue;}
-   var pkg=new Package{Id=id,Version=ver,Arch=arch,Type=type,Url=u,Hash=hash};
+   var pkg=new Package{Id=id,Version=ver,Arch=arch,Type=type,Url=u,Hash=hash,MinimumOS=InstallerField(b,parts[0],"MinimumOSVersion")};
    Validate(pkg);
-   Check(selected==null||selected.Hash==pkg.Hash&&selected.Url==pkg.Url,
+   Check(selected==null||selected.Hash==pkg.Hash&&selected.Url==pkg.Url&&selected.MinimumOS==pkg.MinimumOS,
     "Manifest ambiguo: più installer per la stessa variante. Verifica manuale necessaria.");
    selected=pkg;
   }
@@ -223,6 +223,7 @@ public static partial class PM {
   foreach(var c in j.Apps){
    Step05(j,"Verifica applicazione",c.Before.Name);
    var p=c.Target;var a=c.Before;Check(!Prefs().Exclude.Contains(p.Id),"Profilo escluso");GuardEffect(j);
+   RequirePlatform(j.Build,p);
    RequireApplication(c,j.Advanced,j.Deferred,j.Apps.Count+j.Updates.Count);
    Check(!Blocked(Rule(Rules(),a.Code),p.Version),"Aggiornamento sospeso o versione esclusa.");
    Check(Inventory().Any(x=>x.Key==a.Key&&x.Version==a.Version&&x.Kind==a.Kind&&Compatible(x,p)),"Inventario o variante cambiati: "+a.Name);
@@ -232,14 +233,11 @@ public static partial class PM {
    string args=Switches(p),exe=path;
    if(p.Type=="msi"){exe=Path.Combine(Environment.SystemDirectory,"msiexec.exe");args="/i \""+path+"\" /qn /norestart REBOOT=ReallySuppress MSIRESTARTMANAGERCONTROL=Disable";}
    GuardEffect(j);j.Live.App=true;Step05(j,"Installazione applicazione",a.Name+" → "+p.Version);log.Info("Software","Installazione "+a.Name+" "+a.Version+" → "+p.Version);
-   using(var proc=Process.Start(new ProcessStartInfo(exe,args){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Repo})){
-    Check(proc.WaitForExit(1800000),"Tempo installer superato. Processo non terminato forzatamente. Controllarlo manualmente.");
-    if(proc.ExitCode!=0&&proc.ExitCode!=3010){j.Live.App=false;j.Live.Failed++;}
-    Check(proc.ExitCode==0||proc.ExitCode==3010,"Installer "+a.Name+" codice "+proc.ExitCode+" • "+InstallerHint(p.Type,proc.ExitCode));
-    j.InstallerRestart05|=proc.ExitCode==3010;j.Need|=proc.ExitCode==3010;if(proc.ExitCode==3010)log.Warn("Riavvio",p.Id+" "+p.Version+" ha richiesto il riavvio (3010).");
-   }
-   App after=Inventory().SingleOrDefault(x=>x.Code==a.Code&&Ver(x.Version)==Ver(p.Version));
-   Check(after!=null,"Nuova versione non confermata nel registro: "+p.Id);
+   int exitCode=InstallerProcess.Execute(j.Build,exe,args);
+   if(exitCode!=0&&exitCode!=3010){j.Live.App=false;j.Live.Failed++;}
+   Check(exitCode==0||exitCode==3010,"Installer "+a.Name+" codice "+exitCode+" • "+InstallerHint(p.Type,exitCode));
+   j.InstallerRestart05|=exitCode==3010;j.Need|=exitCode==3010;if(exitCode==3010)log.Warn("Riavvio",p.Id+" "+p.Version+" ha richiesto il riavvio (3010).");
+   App after=InstalledVersion(Inventory(),p);
    j.Live.App=false;j.Live.Ok++;Step05(j,"Versione verificata",after.Name);j.Changed.Add(after);j.Review=true;Save(j);log.Add("Software","OK",after.Name+" • versione rilevata "+after.Version);
    if(old!=null)Rotate(c,log);
    if(j.Need||Pending()){j.Need=true;log.Warn("Software","Riavvio richiesto. Verificare le operazioni rimanenti.");return;}

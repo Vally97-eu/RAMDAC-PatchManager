@@ -41,6 +41,7 @@ public static partial class PM {
   Check(j.Latest05==0||j.Latest05==j.Reboot,"Limite di riavvio incoerente.");
   if(j.Deferred)Window(j,utc);
   else Check(j.Reboot==0&&j.Start<=utc&&j.End==j.Start+180*Minute&&Enough(j,utc),"Finestra immediata scaduta o incoerente. Ripetere l’anteprima.");
+  foreach(var c in j.Apps)RequirePlatform(j.Build,c.Target);
   CheckPlannedBackup(j,j.Deferred,utc);
  }
  internal static bool CanDispatch(string state,bool finished){return state=="Pianificata"&&!finished;}

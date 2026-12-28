@@ -35,6 +35,8 @@ public static partial class PM{
    if(http!=null)reason=HttpHint((int)http.StatusCode);
    else if(web.Status==WebExceptionStatus.NameResolutionFailure)reason="Risoluzione del nome fallita. Controlla DNS e proxy.";
    else if(web.Status==WebExceptionStatus.Timeout)reason="Tempo di risposta superato. Controlla connettività e proxy.";
+   else if(web.Status==WebExceptionStatus.SecureChannelFailure)reason="Canale TLS non disponibile. Verifica TLS 1.2 e la sorgente. Puoi consultare l’archivio locale.";
+   else if(web.Status==WebExceptionStatus.TrustFailure)reason="Certificato della sorgente non attendibile. Verifica data, radici e revoca.";
    else reason="Verifica rete, certificati e proxy. Stato "+web.Status;
   }
   return e.Message+" (0x"+e.HResult.ToString("X8")+")"+(reason==""?"":" • "+reason);

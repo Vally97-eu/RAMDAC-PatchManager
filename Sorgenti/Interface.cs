@@ -312,7 +312,7 @@ public partial class Dashboard:Form {
       bool needsReview;
       var pkg=PM.ApplicationOffer(a,PM.Rule(r,a.Code),local||PM.LocalVendor(a.Id)?sources:null,catalog,out needsReview);
       if(needsReview)errors++;
-      if(pkg!=null)offers.Add(a.Code,pkg);
+      if(pkg!=null){PM.RequirePlatform(host.Build,pkg);offers.Add(a.Code,pkg);}
      }
     }catch(Exception e){errors++;a.Status="Errore • "+PM.Err(e);}
     Write(a.Name+" • "+a.Status);

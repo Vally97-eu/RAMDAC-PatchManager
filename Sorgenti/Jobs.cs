@@ -41,8 +41,9 @@ public static partial class PM {
  }
  static string TaskName(Plan j,string action){return "RAMDAC-PM-"+j.Id+"-"+action;}
  static dynamic Scheduler(){dynamic s=Com("Schedule.Service");s.Connect();return s;}
+ internal static string TaskUser(Plan j,string action){return action=="show"?j.User:"S-1-5-18";}
  static void Register(Plan j,string action,string binary){
-  bool show=action=="show",boot=action=="boot";string user=show?j.User:"S-1-5-18";
+  bool show=action=="show",boot=action=="boot";string user=TaskUser(j,action);
   dynamic service=Scheduler();dynamic def=service.NewTask(0);
   def.RegistrationInfo.Description="Ramdac Patch Manager | "+j.Id+" | "+action;
   def.Principal.UserId=user;def.Principal.LogonType=show?3:5;def.Principal.RunLevel=1;

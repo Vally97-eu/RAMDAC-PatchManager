@@ -31,6 +31,7 @@ public class App {
  public string Code {get{return Id+"_"+Arch+"_"+Lang;}}
 }
 public class Package {
+ public string MinimumOS="";
  public string Id="", Arch="", Lang="", Version="", Url="", Hash="", Type="";
  public string Code {get{return Id+"_"+Arch+"_"+Lang;}}
  public string FileName {get{return Code+"_"+Version+"_"+Hash.Substring(0,12)+"."+Type;}}

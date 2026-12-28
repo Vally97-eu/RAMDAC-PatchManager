@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('0.6.0-alpha.1', '0.6.0-alpha.2', '0.6.0-alpha.3')]
+    [ValidateSet('0.6.0-alpha.1', '0.6.0-alpha.2', '0.6.0-alpha.3', '0.6.0-alpha.4')]
     [string]$Version,
     [switch]$Package
 )
@@ -29,6 +29,7 @@ $fileVersion = $Version.Replace('-alpha.', '.')
 $profileName = 'Profilo-esempio.json'
 $documents = @('GUIDA.html', 'COLLAUDO.txt', 'LEGGIMI.txt')
 $extras = $documents + $profileName
+if ($Version -eq '0.6.0-alpha.4') { $extras += 'Prerequisiti.ps1' }
 $summary = Join-Path $tests 'esito.txt'
 
 function Write-Result([string]$Message) {
@@ -61,7 +62,7 @@ function Assert-Metadata([string]$Path) {
     $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
     $assembly = [Reflection.AssemblyName]::GetAssemblyName($Path)
     Write-Result "$($assembly.Name) - $($info.ProductVersion), file $($info.FileVersion), assembly $($assembly.Version), $($assembly.ProcessorArchitecture)"
-    if ($Version -eq '0.6.0-alpha.3' -and ($info.ProductName -cne 'Ramdac Patch Manager' -or
+    if ($Version -in '0.6.0-alpha.3','0.6.0-alpha.4' -and ($info.ProductName -cne 'Ramdac Patch Manager' -or
         $info.FileDescription -cne 'Ramdac Patch Manager' -or $info.CompanyName -cne 'Ramdac')) {
         throw "Nome prodotto o società non conforme in $Path."
     }
@@ -151,6 +152,9 @@ try {
         Write-Result 'Verifica della copia di lavoro, comprese eventuali modifiche locali.'
         Copy-Item -Path "$PSScriptRoot\Sorgenti\*.cs", "$PSScriptRoot\Sorgenti\Build.ps1" -Destination $build
         foreach ($name in $extras) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $run }
+    }
+    if ($Version -eq '0.6.0-alpha.4') {
+        & (Join-Path $run 'Prerequisiti.ps1') -Simulazione | ForEach-Object { Write-Result $_ }
     }
     foreach ($name in $documents) {
         if (!(Get-Content -LiteralPath (Join-Path $run $name) -Encoding UTF8 -Raw).Contains($Version)) {

@@ -91,7 +91,7 @@ namespace Ramdac {
     Assert(map.Count==0&&error.Contains("ricerca")&&error.Contains("wuauserv")&&error.Contains(agent.Host.Source)&&
      error.IndexOf("0x80070002")>=0&&error.IndexOf("0x80070002")==error.LastIndexOf("0x80070002"),"O7 • dati invalidati e diagnosi singola "+build+" • "+error);
    }
-   using(var window=new Dashboard())window.TestOfferDetails(Assert,new SimOffer(61,"61","Windows Server 2019 "+new string('x',220)).Selection(),sql.Selection(),denied);
+   using(var window=new Dashboard())window.TestOfferDetails(Assert,new SimOffer(61,"61","Windows Server 2019 "+String.Join(" ",Enumerable.Repeat("Aggiornamento cumulativo per Windows Server 2019 x64 con dettagli sulla revisione",3))).Selection(),sql.Selection(),denied);
   }
  }
  public partial class Dashboard {
@@ -114,6 +114,8 @@ namespace Ramdac {
    foreach(int w in new[]{800,1024}){
     ClientSize=new System.Drawing.Size(w,w==800?460:628);
     view06.SelectedIndex=w==800?1:2;Navigate06(3);Application.DoEvents();
+    var choice=content06.Controls.OfType<CheckBox>().First(c=>c.Text.Contains(good.Name));
+    check(choice.Height>2*choice.Font.Height,"R1 • titolo lungo su più righe "+w);
     var details=content06.Controls["detail2"] as Button;
     check(details!=null&&details.CanSelect&&details.TabStop&&!content06.HorizontalScroll.Visible,"R1 • dettagli da tastiera "+w);
     details.Focus();
@@ -121,7 +123,7 @@ namespace Ramdac {
     BeginInvoke(new Action(()=>{
      var dialog=OwnedForms.OfType<Layout06>().Single();
      var field=dialog.Controls.OfType<TextBox>().Single();
-     readable=field.Text.Contains("CanRequestUserInput = True")&&field.WordWrap&&field.ReadOnly&&field.Height>80;
+     readable=field.Text.Contains("CanRequestUserInput = True")&&field.WordWrap&&field.ReadOnly&&field.Height>80&&dialog.Width<=w&&dialog.Height<=ClientSize.Height;
      dialog.CancelButton.PerformClick();
     }));
     details.PerformClick();

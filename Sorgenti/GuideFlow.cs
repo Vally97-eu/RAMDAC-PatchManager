@@ -160,7 +160,10 @@ public partial class Dashboard {
    });
    var button=Action06("detail"+index,"Dettagli offerta "+(index+1)+" · "+p.KB,()=>{
     using(var dialog=Layout06.Confirmation(Font,"Dettagli offerta Windows",
-     String.IsNullOrEmpty(p.Details)?p.Name+" · "+decision:p.Details,""))dialog.ShowDialog(this);
+     String.IsNullOrEmpty(p.Details)?p.Name+" · "+decision:p.Details,"")){
+     dialog.Size=new System.Drawing.Size(Math.Min(dialog.Width,ClientSize.Width),Math.Min(dialog.Height,ClientSize.Height));
+     dialog.ShowDialog(this);
+    }
    });
    button.AccessibleDescription=p.Name+" · "+decision;
    index++;

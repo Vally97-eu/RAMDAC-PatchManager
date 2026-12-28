@@ -58,7 +58,7 @@ public partial class Dashboard {
   FormClosed+=(s,e)=>{reading06++;};
   Navigate06(0);
  }
- string Machine06 {get{return demo06?"SIMULAZIONE · DEMO-01":Environment.MachineName;}}
+ string Machine06 {get{return demo06||PM.Testing?"SIMULAZIONE · DEMO-01":Environment.MachineName;}}
  void Arrange06(){
   if(preference06==null||WindowState==FormWindowState.Minimized)return;
   float dpi;
@@ -89,7 +89,11 @@ public partial class Dashboard {
    int width=content06.ClientSize.Width-24-SystemInformation.VerticalScrollBarWidth;
    if(draft06.Step==0)FitHome06();
    else foreach(Control c in content06.Controls){
-    if(c is Label||c is CheckBox)c.MaximumSize=new Size(width,0);
+    if(c is CheckBox){
+     int textWidth=Math.Max(1,width-c.Padding.Horizontal-2*c.Font.Height);
+     c.Height=TextRenderer.MeasureText(c.Text,c.Font,new Size(textWidth,Int32.MaxValue),
+      TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl).Height+c.Padding.Vertical+4;
+    }else if(c is Label)c.MaximumSize=new Size(width,0);
     else if(c is Button)c.Width=width;
    }
    if(content06.ContainsFocus){
@@ -142,7 +146,7 @@ public partial class Dashboard {
   return button;
  }
  CheckBox Option06(string text,bool value,Action<bool> changed){
-  var box=new CheckBox{Text=text,Checked=value,AutoSize=true,Dock=DockStyle.Top,Padding=new Padding(5),UseMnemonic=false};
+  var box=new CheckBox{Text=text,Checked=value,AutoSize=false,Dock=DockStyle.Top,Padding=new Padding(5),UseMnemonic=false};
   box.CheckedChanged+=(s,e)=>{draft06.Invalidate();changed(box.Checked);};
   content06.Controls.Add(box);return box;
  }

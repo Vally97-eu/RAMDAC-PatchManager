@@ -51,7 +51,9 @@ public class Layout06:Form {
   if(label!="")Dashboard.ButtonFor(bar,label,()=>{f.DialogResult=DialogResult.OK;f.Close();});
   f.Controls.Add(new TextBox{Multiline=true,ReadOnly=true,Dock=DockStyle.Fill,Text=text,
    ScrollBars=ScrollBars.Vertical,BackColor=Color.White,AccessibleName=title});
-  f.Controls.Add(bar);return f;
+  f.Controls.Add(bar);
+  f.Shown+=(s,e)=>f.Controls.OfType<TextBox>().Single().Select(0,0);
+  return f;
  }
  protected override void WndProc(ref Message message){
   const int DisplayChange=0x007e,SettingsChange=0x001a;

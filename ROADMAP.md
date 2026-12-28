@@ -21,6 +21,8 @@ Preservare installazione offline, profili, backup Acronis, stato Hyper-V e domin
 
 ## Da fare · Windows Update e pianificazione
 
+- [ ] **CLIENT-01 · Compatibilità operativa dei PC Windows.** Attività futura separata dalla alpha.4. Coprire Windows 10 Home, Pro e Business e Windows 11 Home, Pro e Business. Verificare per ogni configurazione edizione effettiva, build, architettura e funzionalità disponibili, distinguendo l'eventuale denominazione Business associata alla licenza. Non dedurre il tipo di sistema dalla sola build. Provare inventario, Windows Update, Defender, applicazioni, archivio offline, pianificazione, riavvio e recupero. Distinguere le funzioni specifiche dei server e verificare la parità sui server esistenti. Documentare separatamente simulazioni, prove su VM e disponibilità degli aggiornamenti per ogni versione.
+
 - [ ] **WU-05 · Diagnosi della ricerca fallita con 0x80070002.** Distinguere il blocco della build 7601 nella alpha.3 dall'errore di ricerca. Individuare automaticamente la fase interessata, senza presumere quale file manchi. Vedi prove O7 e L1–L6 del piano alpha.4.
 
 - [ ] **WU-04 · Alpha.4 — Spiegare automaticamente ogni motivo di esclusione.** KB890830 v5.148 mostra «Non assegnato, non di sicurezza o interattivo». Il messaggio aggregato non identifica la causa effettiva. Durante la scansione valutare separatamente categoria ammessa, AutoSelectOnWebSites o IsMandatory, BrowseOnly e CanRequestUserInput. Mostrare una motivazione breve in tabella, tutte le condizioni rilevate e i valori WUA nei dettagli e nel registro. Distinguere dati non disponibili e condizioni negative. Verificare cause singole e simultanee senza allentare le regole o richiedere comandi manuali.

@@ -1,6 +1,6 @@
 # Ramdac Patch Manager (RPM) · Piano di lavoro 0.6
 
-**[Opzione C approvata](docs/adr/0004-integrazione-selettiva.md).** La sospensione del 26/12/2026 è stata revocata per la alpha.3. [Consegna e prove di R2](docs/reports/ALPHA-03.md). Il 27/12/2026 R3 ha ammesso il primo candidato `6eee68c` al laboratorio con riserve. Per pubblicare la pre-release occorre la verifica indipendente delle correzioni R3-01 e R3-02 sul nuovo candidato. Restano da collaudare su VM le operazioni reali e l’uso remoto. Nessuna autorizzazione alla produzione o alla alpha.4.
+**[Opzione C approvata](docs/adr/0004-integrazione-selettiva.md).** Alpha.3 pubblicata come pre-release sul commit cc64fe6 dopo la chiusura di R3-01 e R3-02. [Consegna e prove di R2](docs/reports/ALPHA-03.md). Restano i collaudi reali su VM. [Piano alpha.4](docs/specs/0.6/alpha.4.md) e [incarico R2](docs/handoff/ALPHA-04.md) predisposti. Sviluppo non autorizzato.
 
 1. **UI-01 completato** — Andrea ha provato la [seconda iterazione](docs/reports/UI-01.md) e ha espresso un giudizio positivo. Scelta la [vista adattiva](docs/specs/0.6/interfaccia.md).
 2. **Integrazione** — guida nativa e inventario nella seconda alpha locale. Vedi [rapporto](docs/reports/ALPHA-02.md). Restano da verificare DPI Windows, RDP e Supremo in laboratorio.
@@ -20,6 +20,8 @@
 Preservare installazione offline, profili, backup Acronis, stato Hyper-V e dominio, monitoraggio CBS, report e storico. Mantenere l'indipendenza da Chocolatey.
 
 ## Da fare · Windows Update e pianificazione
+
+- [ ] **WU-05 · Diagnosi della ricerca fallita con 0x80070002.** Su Server 2008 R2 build 7601 distinguere il blocco di installazione previsto dall'errore di ricerca. Individuare automaticamente la fase interessata, senza presumere quale file manchi. Vedi prova O7 del piano alpha.4.
 
 - [ ] **WU-04 · Alpha.4 — Spiegare automaticamente ogni motivo di esclusione.** KB890830 v5.148 mostra «Non assegnato, non di sicurezza o interattivo». Il messaggio aggregato non identifica la causa effettiva. Durante la scansione valutare separatamente categoria ammessa, AutoSelectOnWebSites o IsMandatory, BrowseOnly e CanRequestUserInput. Mostrare una motivazione breve in tabella, tutte le condizioni rilevate e i valori WUA nei dettagli e nel registro. Distinguere dati non disponibili e condizioni negative. Verificare cause singole e simultanee senza allentare le regole o richiedere comandi manuali.
 

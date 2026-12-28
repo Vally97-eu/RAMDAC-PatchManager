@@ -11,6 +11,7 @@ public static partial class Tests {
  }
 
  public static void InventoryTests(){
+  HostTests();
   var data=new Dictionary<string,InventoryRow06[]>();
   foreach(int role in new[]{4,5}){
    data["Win32_ComputerSystem"]=new[]{new InventoryRow06{

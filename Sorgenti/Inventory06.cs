@@ -26,7 +26,7 @@ public sealed class Inventory06 {
   if(domainRole.HasValue&&domainRole.Value!=host.Role)
    issues.Add("DomainRole "+domainRole+" nell’inventario, "+host.Role+" nel piano");
   if(hyper.HasValue&&hyper.Value!=host.Hyper)
-   issues.Add("Hyper-V "+Yes(hyper)+" nell’inventario, "+Yes(host.Hyper)+" dal controllo operativo di servizio e chiave vmms");
+   issues.Add("Hyper-V "+Yes(hyper)+" nell’inventario, "+Yes(host.Hyper)+" dal controllo operativo di ruolo, servizio e provider");
   return issues.Count==0?"":"Dati discordanti. "+String.Join(". ",issues)+
    ". Restano validi i vincoli operativi. Aggiorna i dati e ripeti la verifica del piano.";
  }
@@ -85,14 +85,16 @@ public sealed class Inventory06 {
   bool? installed=Installed(features,"20");
   int guests;
   bool managed=Int32.TryParse(provider.Value("Guests"),out guests)&&guests>=0;
-  result.hyper=managed?true:installed;
+  var services=sources["Win32_Service"].Rows;
+  var vmService=services.FirstOrDefault(x=>String.Equals(x.Value("Name"),"vmms",StringComparison.OrdinalIgnoreCase));
+  var evidence=new HyperEvidence(installed,vmService!=null,vmService==null?(bool?)null:vmService.Value("State")=="Running",managed?(int?)guests:null);
+  result.hyper=evidence.Host;
   var os=sources["Win32_OperatingSystem"].One;
   string caption=os.Value("Caption"),build=os.Value("BuildNumber");
   string edition=caption!=""?caption:registry.Value("ProductName")!=""?
    registry.Value("ProductName")+" (Registro)":build!=""?"Windows build "+build+" (WMI)":"Edizione non determinata";
   result.Summary=machine+" • "+edition+"\r\nDominio "+domain+" • DC "+Yes(result.domainRole.HasValue?(bool?)(role>=4):null)
    +" • VM "+Yes(guest)+" • Host Hyper-V "+Yes(result.hyper);
-  var services=sources["Win32_Service"].Rows;
   var details=new List<string>{
    result.Summary,
    "Win32_OperatingSystem • Caption "+Available(caption,"assente")+" • build "+Available(build,"assente")+
@@ -106,7 +108,8 @@ public sealed class Inventory06 {
    "Hyper-V • installato "+Yes(installed)+" • gestione vmms "+Service(services,"vmms"),
    "Registro • chiave vmms "+(vmms=="True"?"presente":vmms=="False"?"assente":Unknown)+
     " (da sola non conferma il ruolo)",
-   "Provider Msvm_ComputerSystem • VM enumerate "+(managed?guests.ToString():Unknown),
+   "Provider Msvm_ComputerSystem "+provider.Value("Namespace")+" • VM enumerate "+(managed?guests.ToString():Unknown),
+   evidence.Issue==""?"":"Piano sospeso • "+evidence.Issue,
    RoleLine("DNS",features,"13",services,"DNS"),
    RoleLine("DHCP",features,"12",services,"DHCPServer"),
    RoleLine("File Server",features,"255",services,"LanmanServer")
@@ -151,7 +154,7 @@ public sealed class Inventory06 {
  static string Available(string value,string fallback){return value!=""?value:fallback;}
 
  // ID indipendenti dalla lingua di Windows. La classe Win32_ServerFeature elenca solo le voci installate.
- static bool? Installed(InventoryRow06[] features,string id){
+ internal static bool? Installed(InventoryRow06[] features,string id){
   if(features.Any(x=>x.Value("ID")==id))return true;
   return features.Length==0||features.Any(x=>x.Value("ID")=="")?(bool?)null:false;
  }
@@ -168,7 +171,7 @@ public sealed class Inventory06 {
  }
 
  static string Yes(bool? value){return value.HasValue?(value.Value?"sì":"no"):Unknown;}
- static bool? IsGuest(InventoryRow06 computer){
+ internal static bool? IsGuest(InventoryRow06 computer){
   string model=computer.Value("Model").ToLowerInvariant();
   string maker=computer.Value("Manufacturer").ToLowerInvariant();
   if(maker=="vmware, inc."||maker=="qemu"||maker=="xen")return true;
@@ -189,7 +192,7 @@ internal static class WindowsInventory06 {
    finally{lock(pending)pending.Remove(name);}
   },System.Threading.CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default);
  }
- static InventoryRow06[] Local(string name){
+ internal static InventoryRow06[] Local(string name){
   switch(name){
    case "Registro":
     string product=Convert.ToString(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","ProductName",""));
@@ -199,7 +202,9 @@ internal static class WindowsInventory06 {
      return new[]{new InventoryRow06{{"vmms",(key!=null).ToString()}}};
    case "Msvm_ComputerSystem":
     // La lettura esistente convalida anche il record dell'host locale prima di restituire zero VM.
-    return new[]{new InventoryRow06{{"Guests",PM.GuestsNow05().Count.ToString()}}};
+    var os=Local("Win32_OperatingSystem").Single();
+    string ns=PM.HyperNamespace(Int32.Parse(os.Value("BuildNumber")));
+    return new[]{new InventoryRow06{{"Guests",PM.GuestsNow05(ns).Count.ToString()},{"Namespace",ns}}};
    case "Win32_ComputerSystem":return Query(name,"DomainRole,PartOfDomain,Domain,Manufacturer,Model","");
    case "Win32_OperatingSystem":return Query(name,"Caption,BuildNumber,OSArchitecture","");
    case "Win32_ServerFeature":return Query(name,"ID","");

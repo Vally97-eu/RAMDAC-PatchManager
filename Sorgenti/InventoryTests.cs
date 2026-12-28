@@ -38,6 +38,12 @@ public static partial class Tests {
   Assert(residual.Summary.Contains("Host Hyper-V Non determinato")&&residual.Details.Contains("chiave vmms presente")
    &&residual.Conflict(control)=="","U01 • la sola chiave vmms non conferma il ruolo");
 
+  data["Win32_ServerFeature"]=new[]{new InventoryRow06{{"ID","20"}}};
+  data["Win32_Service"]=new[]{new InventoryRow06{{"Name","vmms"},{"State","Stopped"}}};
+  var stopped=ReadFixture(data);
+  Assert(stopped.Details.Contains("vmms fermo")&&stopped.Details.Contains("Piano sospeso"),"H2 • servizio fermo segnalato per il piano");
+  data.Remove("Win32_Service");
+  data.Remove("Win32_ServerFeature");
   var blocked=new TaskCompletionSource<InventoryRow06[]>();
   var partial=Inventory06.ReadAsync("SIMULAZIONE","C:",@"C:\Pacchetti",name=>{
    if(name=="Win32_ComputerSystem")throw new UnauthorizedAccessException("accesso negato");

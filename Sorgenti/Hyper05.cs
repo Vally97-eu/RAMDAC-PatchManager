@@ -17,9 +17,30 @@ namespace Ramdac {
   }
  }
  public static partial class PM {
-  public static List<Guest05> GuestsNow05(){
+  internal static string HyperNamespace(int build){
+   return build==7601?@"root\virtualization":@"root\virtualization\v2";
+  }
+  internal static void ReadHyper(HostInfo h,bool? installed,bool present,bool running,bool key,
+   Func<string,List<Guest05>> provider){
+   string ns=HyperNamespace(h.Build);
+   string error="";
+   h.Guests=null;
+   if(present&&running){
+    try{h.Guests=provider(ns);}
+    catch(Exception e){error=" "+ns+" • "+Inventory06.Reason(e);}
+   }
+   h.Evidence=new HyperEvidence(installed,present,running,h.Guests==null?(int?)null:h.Guests.Count);
+   h.Hyper=h.Evidence.Host==true;
+   h.RoleIssue=h.Evidence.Issue+error;
+   h.RoleDetails="DomainRole "+h.Role+(h.Role>=4?" (DC)":"")+" • VM "+(h.IsGuest==true?"sì":"non determinato")+
+    " • ruolo Hyper-V (Win32_ServerFeature) "+(installed==true?"sì":installed==false?"no":"non determinato")+
+    " • vmms "+(!present?"assente":running?"attivo":"non attivo")+" • chiave vmms "+(key?"presente":"assente")+
+    " • "+ns+" • VM "+(h.Guests==null?"non enumerate":h.Guests.Count.ToString());
+  }
+  internal static List<Guest05> GuestsNow05(string ns){
+   Check(!Testing,"Lettura Hyper-V reale esclusa dalla simulazione.");
    var list=new List<Guest05>();bool host=false;
-   using(var q=new ManagementObjectSearcher(@"root\virtualization\v2","SELECT Name,ElementName,EnabledState,HealthState,OperationalStatus,StatusDescriptions FROM Msvm_ComputerSystem"))
+   using(var q=new ManagementObjectSearcher(ns,"SELECT Name,ElementName,EnabledState,HealthState,OperationalStatus,StatusDescriptions FROM Msvm_ComputerSystem",new EnumerationOptions{Timeout=TimeSpan.FromMilliseconds(WindowsInventory06.TimeoutMs)}))
    using(var rows=q.Get()){
     foreach(ManagementObject x in rows)using(x){
      string name=Convert.ToString(x["Name"]);Guid id;
@@ -33,6 +54,8 @@ namespace Ramdac {
       Status=status==null?0:status.FirstOrDefault(),Reason=why==null?"":String.Join(" • ",why)});
     }
    }
+   Check(list.All(g=>g.State>0&&g.Health>0&&g.Status>0&&g.Id!=Guid.Empty.ToString("D"))&&list.Select(g=>g.Id).Distinct().Count()==list.Count,
+    "Dati VM incompleti o duplicati. Verificare identità, stato e salute in Hyper-V.");
    Check(host,"Impossibile verificare l’host Hyper-V. Nessuna autorizzazione implicita.");return list;
   }
   public static void CheckGuests05(Plan j,IEnumerable<Guest05> list,bool restart){
@@ -53,7 +76,8 @@ namespace Ramdac {
   bool HostConsent05(Plan j){
    if(!host.Hyper)return true;
    PM.Check(j.PermitHost,"Seleziona l’autorizzazione per questo host Hyper-V nel piano.");
-   var all=PM.GuestsNow05();var blocked=all.Where(g=>!g.Safe).ToList();
+   PM.Check(host.Eligible,host.BlockReason);
+   var all=host.Guests;var blocked=all.Where(g=>!g.Safe).ToList();
    string info="Host "+j.Host+" • "+all.Count+" VM rilevate.\r\n";
    if(blocked.Count!=0){
     info+="\r\n"+String.Join("\r\n",blocked.Select(g=>g.Label))+"\r\n\r\nLe VM elencate non risultano spente e regolari. Verifica le cause in Hyper-V. La manutenzione può interrompere rete, storage e servizi delle VM. Il programma non cambia lo stato delle VM.";

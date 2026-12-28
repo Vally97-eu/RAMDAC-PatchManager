@@ -1,3 +1,4 @@
+using System;
 namespace Ramdac {
 public static partial class Tests {
  internal static HostInfo LegacyHost(int build){
@@ -19,6 +20,22 @@ public static partial class Tests {
     h.GuiManagement=false;
     Assert(!h.Eligible&&h.BlockReason.Contains("ServerLevels"),"L2 • desktop non confermato "+build);
    }
+  }
+  foreach(var build in new[]{7601,9200,9600,20348}){
+   var h=LegacyHost(build);
+   h.Role=5;h.IsGuest=true;
+   string provider="";
+   PM.ReadHyper(h,true,true,true,true,ns=>{provider=ns;return new System.Collections.Generic.List<Guest05>();});
+   Assert(provider==(build==7601?@"root\virtualization":@"root\virtualization\v2"),"L3 • provider "+build);
+   Assert(h.Eligible&&h.Hyper&&h.IsGuest==true&&h.Role==5&&h.Guests.Count==0,"H1 • DC virtualizzato e host con zero VM "+build);
+   PM.ReadHyper(h,true,true,true,true,ns=>{throw new UnauthorizedAccessException("accesso negato");});
+   Assert(!h.Eligible&&h.BlockReason.Contains("accesso negato")&&h.Guests==null,"L3 H2 • provider negato "+build);
+   PM.ReadHyper(h,true,true,false,true,null);
+   Assert(!h.Eligible&&h.BlockReason.Contains("vmms fermo"),"H2 • servizio fermo "+build);
+   PM.ReadHyper(h,false,false,false,true,null);
+   Assert(!h.Hyper&&h.Eligible&&h.RoleDetails.Contains("chiave vmms presente"),"H2 • chiave residua con ruolo escluso "+build);
+   PM.ReadHyper(h,null,false,false,true,null);
+   Assert(!h.Hyper&&!h.Eligible,"H2 • chiave sola e ruolo ignoto "+build);
   }
   Assert(LegacyHost(7600).BlockReason.Contains("SP1"),"L2 • RTM non ammessa");
  }

@@ -2,6 +2,30 @@ using System;
 using System.Linq;
 
 namespace Ramdac {
+// Misure indipendenti. Il numero di VM è disponibile solo dopo la verifica del record host.
+internal sealed class HyperEvidence {
+ internal readonly bool? Installed,ServiceRunning;
+ internal readonly int? Count;
+ internal readonly bool ServicePresent;
+ internal HyperEvidence(bool? installed,bool present,bool? running,int? count){
+  Installed=installed;ServicePresent=present;ServiceRunning=running;Count=count;
+ }
+ internal bool? Host {get{return Count.HasValue?(bool?)true:Installed;}}
+ internal string Issue {
+  get{
+   if(!Installed.HasValue)return "Verificare il ruolo Hyper-V in Win32_ServerFeature (ID 20).";
+   if(!Installed.Value){
+    if(ServicePresent||Count.HasValue)return "Ruolo Hyper-V assente ma vmms o provider presente. Verificare Win32_ServerFeature e servizi.";
+    return "";
+   }
+   if(!ServicePresent)return "Servizio vmms assente o non rilevato. Verificare Gestione servizi.";
+   if(ServiceRunning!=true)return "Servizio vmms fermo o stato non confermato. Verificare Gestione servizi.";
+   if(!Count.HasValue)return "Inventario VM non verificato. Controllare accesso al provider Msvm_ComputerSystem.";
+   return "";
+  }
+ }
+}
+
 internal static class HostPolicy {
  internal static bool Legacy(int build){return build==7601||build==9200||build==9600;}
 
@@ -28,6 +52,7 @@ internal static class HostPolicy {
    }
   }
   if(h.Core)return "Server Core. È richiesto il desktop.";
+  if(h.RoleIssue!="")return h.RoleIssue;
   return h.WindowsIssue;
  }
 }

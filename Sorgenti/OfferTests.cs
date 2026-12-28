@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Forms;
 
 namespace Ramdac {
  public static partial class Tests {
@@ -67,6 +68,65 @@ namespace Ramdac {
    Assert(!scan(server).Allowed,"O5 • EULA mancante");
    server.EulaText="Testo da confermare";
    Assert(scan(server).Allowed&&scan(server).License==PM.Digest(server.EulaText)&&!server.EulaAccepted,"O5 • consenso da raccogliere");
+   var changed=new SimOffer(50,"500","Windows Server 2019"){EulaAccepted=false,EulaText="Test"};
+   var good=new SimOffer(51,"501","Windows Server 2019");
+   var extra=new SimOffer(52,"502","Windows Server 2019");
+   var plan=WindowsPlan(changed,good);
+   agent=new SimWindows{Offers={changed,extra,good}};
+   changed.Revision="2";
+   PM.InstallWindows(plan,new Log(null),agent);
+   Assert(agent.Executed.SequenceEqual(new[]{good.Id})&&plan.Windows06.Items[0].Reason.Contains("revisione")&&!changed.EulaAccepted,"O6 • revisione esclusa, niente aggiunte e indice conservato");
+   plan=WindowsPlan(good);
+   agent.AfterDownload=()=>good.Product="Windows 10";
+   PM.InstallWindows(plan,new Log(null),agent);
+   Assert(agent.Installs==1&&plan.Live.Excluded==1,"O6 • controllo ripetuto dopo scaricamento");
+   foreach(int build in new[]{7601,20348}){
+    agent=new SimWindows{Offers={new SimOffer(60,"601","Windows Server"){Product=build==7601?"Windows Server 2008 R2":"Microsoft Server operating system-21H2"}}};
+    agent.Host.Build=build;
+    var map=new Dictionary<string,object>();
+    Assert(PM.Scan(new Log(null),map,agent).Single().Allowed,"O7 • prima ricerca riuscita "+build);
+    agent.SearchFailure=new System.Runtime.InteropServices.COMException("File non trovato (0x80070002)",unchecked((int)0x80070002));
+    string error="";
+    try{PM.Scan(new Log(null),map,agent);}catch(Exception e){error=PM.Err(e);}
+    Assert(map.Count==0&&error.Contains("ricerca")&&error.Contains("wuauserv")&&error.Contains(agent.Host.Source)&&
+     error.IndexOf("0x80070002")>=0&&error.IndexOf("0x80070002")==error.LastIndexOf("0x80070002"),"O7 • dati invalidati e diagnosi singola "+build+" • "+error);
+   }
+   using(var window=new Dashboard())window.TestOfferDetails(Assert,new SimOffer(61,"61","Windows Server 2019 "+new string('x',220)).Selection(),sql.Selection(),denied);
+  }
+ }
+ public partial class Dashboard {
+  internal void TestOfferDetails(Action<bool,string> check,Patch good,Patch sql,Patch denied){
+   PM.Check(PM.Testing&&!demo06,"Solo prova isolata");
+   testWindow06=true;Opacity=0;ShowInTaskbar=false;Show();
+   foreach(Patch p in new[]{good,sql,denied})Row(patches,p,p.Name,p.KB,p.Reason);
+   var select=Inside(this).OfType<Button>().Single(b=>b.Text=="Seleziona patch Windows");
+   OpenSection06("windows");
+   select.Enabled=false;
+   check(select.BackColor==System.Drawing.SystemColors.Control,"R1 • colore di sistema per pulsante disabilitato");
+   select.Enabled=true;
+   check(select.BackColor==KindColor(select.Text)&&select.ForeColor==System.Drawing.Color.White&&head.ForeColor==System.Drawing.Color.White,
+    "R1 • contrasto testo attivo su sfondo scuro");
+   select.PerformClick();
+   check(patches.CheckedItems.Count==1&&patches.CheckedItems[0].Tag==good,"O6 • selezione massiva esclude SQL e offerte incerte");
+   check(Layout06.RowDetails(patches.Items[0]).Contains(good.Name),"R1 • titolo completo nei dettagli");
+   check(Layout06.RowDetails(patches.Items[2]).Contains("CanRequestUserInput = True"),"R1 • Ctrl+D espone ogni causa");
+   ReturnGuide06();
+   foreach(int w in new[]{800,1024}){
+    ClientSize=new System.Drawing.Size(w,w==800?460:628);
+    view06.SelectedIndex=w==800?1:2;Navigate06(3);Application.DoEvents();
+    var details=content06.Controls["detail2"] as Button;
+    check(details!=null&&details.CanSelect&&details.TabStop&&!content06.HorizontalScroll.Visible,"R1 • dettagli da tastiera "+w);
+    details.Focus();
+    bool readable=false;
+    BeginInvoke(new Action(()=>{
+     var dialog=OwnedForms.OfType<Layout06>().Single();
+     var field=dialog.Controls.OfType<TextBox>().Single();
+     readable=field.Text.Contains("CanRequestUserInput = True")&&field.WordWrap&&field.ReadOnly&&field.Height>80;
+     dialog.CancelButton.PerformClick();
+    }));
+    details.PerformClick();
+    check(readable&&draft06.Updates.Single()==good&&details.Focused,"R1 • chiudi e conserva focus e bozza "+w);
+   }
   }
  }
 }

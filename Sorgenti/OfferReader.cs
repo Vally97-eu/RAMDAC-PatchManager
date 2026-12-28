@@ -2,6 +2,20 @@ using System;
 using System.Collections.Generic;
 
 namespace Ramdac {
+ internal sealed class WuaSearchException : Exception {
+  internal WuaSearchException(string phase,string source,string services,Exception failure)
+   :base("Ricerca Windows non riuscita • "+phase+" • "+Describe(failure)+
+    "\r\nOrigine • "+source+"\r\nServizi • "+services+
+    "\r\nRisultati inutilizzabili. Verifica gli eventi Windows Update e la disponibilità della sorgente, poi ripeti la ricerca.",failure){}
+  static string Describe(Exception e){
+   string code="0x"+e.HResult.ToString("X8");
+   string text=e.Message;
+   if(text.IndexOf(code,StringComparison.OrdinalIgnoreCase)<0&&!(e is InvalidOperationException))text+=" ("+code+")";
+   var file=e as System.IO.FileNotFoundException;
+   if(file!=null&&!String.IsNullOrEmpty(file.FileName)&&!text.Contains(file.FileName))text+=" • "+file.FileName;
+   return text;
+  }
+ }
  public static partial class PM {
   static void ReadField(OfferPolicy policy,string name,Action read){
    try{read();}

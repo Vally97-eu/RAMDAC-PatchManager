@@ -38,14 +38,18 @@ namespace Ramdac {
  sealed partial class SimWindows : IWindowsAgent {
   public HostInfo Host=new HostInfo{Build=17763,Server=true,X64=true,Source="WUA simulato"};
   public HostInfo Context(){return Host;}
+  public string SearchPhase {get{return "ricerca WUA";}}
+  public string Services(){return "wuauserv=Running, BITS=Stopped, CryptSvc=Running (simulati)";}
   public int Downloads,Installs;
   public List<SimOffer> Offers=new List<SimOffer>();
   public List<SimOffer> Updates {get;set;}
   public List<string> Executed=new List<string>();
   public List<SimOffer> Installed=new List<SimOffer>();
   public int ScanCode=2,LocalCode=2;
+  public Exception SearchFailure=null;
   public List<object> Warnings=new List<object>();
   public object Search(bool installed){
+   if(SearchFailure!=null)throw SearchFailure;
    return new {ResultCode=installed?LocalCode:ScanCode,Updates=installed?Installed:Offers,Warnings=Warnings};
   }
   public object Collection(){return new List<SimOffer>();}

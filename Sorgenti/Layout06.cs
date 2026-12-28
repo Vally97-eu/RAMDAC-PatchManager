@@ -62,6 +62,8 @@ public class Layout06:Form {
   }
  }
  internal static string RowDetails(ListViewItem row){
+  var patch=row.Tag as Patch;
+  if(patch!=null&&!String.IsNullOrEmpty(patch.Details))return patch.Details;
   return String.Join("\r\n\r\n",row.ListView.Columns.Cast<ColumnHeader>().Select(c=>
    RowOrder.Clean(c.Text)+": "+(c.Index<row.SubItems.Count?row.SubItems[c.Index].Text:"")));
  }

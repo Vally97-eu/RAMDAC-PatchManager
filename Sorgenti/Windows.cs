@@ -145,16 +145,28 @@ public static partial class PM {
  public static List<Patch> Scan(Log log,Dictionary<string,object> objects){
   return Scan(log,objects,new WindowsAgent());
  }
- internal static List<Patch> Scan(Log log,Dictionary<string,object> objects,IWindowsAgent agent){
-  HostInfo host=agent.Context();
-  dynamic r=agent.Search(false);
-  CheckSearch((object)r);
+ internal static List<Patch> Scan(Log log,Dictionary<string,object> objects,IWindowsAgent agent,Dictionary<string,string> terms=null){
+  objects.Clear();
+  if(terms!=null)terms.Clear();
+  string phase="dati locali",source="non rilevata";
   var list=new List<Patch>();
-  foreach(dynamic u in r.Updates){
-   var p=ReadOffer(host,(object)u,null);
-   list.Add(p);
-   if(p.Key!="")objects.Add(p.Key,(object)u);
-   log.Info("Windows",p.Details);
+  try{
+   HostInfo host=agent.Context();
+   source=host.Source;
+   phase=null;
+   dynamic r=agent.Search(false);
+   phase="lettura risultati";
+   CheckSearch((object)r);
+   foreach(dynamic u in r.Updates){
+    var p=ReadOffer(host,(object)u,terms);
+    list.Add(p);
+    if(p.Key!="")objects.Add(p.Key,(object)u);
+    log.Info("Windows",p.Details);
+   }
+  }catch(Exception e){
+   objects.Clear();
+   if(terms!=null)terms.Clear();
+   throw new WuaSearchException(phase??agent.SearchPhase,source,agent.Services(),e);
   }
   log.Info("Windows","Offerte software visibili: "+list.Count+" • ammesse: "+list.Count(x=>x.Allowed));
   return list;

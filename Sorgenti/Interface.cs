@@ -90,7 +90,13 @@ public partial class Dashboard:Form {
  static Color Navy=Color.FromArgb(21,46,66),Teal=Color.FromArgb(0,104,99);
  public static FlowLayoutPanel Bar(){return new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Dock=DockStyle.Top,Padding=new Padding(6),BackColor=Color.FromArgb(231,239,243),WrapContents=true};}
  public static Button ButtonFor(Control c,string label,Action action){
-  var b=new Button{Text=label,AutoSize=true,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Teal,Height=34,Padding=new Padding(6,1,6,1),Cursor=Cursors.Hand};
+  var b=new Button{Text=label,UseVisualStyleBackColor=false,AutoSize=true,FlatStyle=FlatStyle.Flat,ForeColor=Color.White,BackColor=Teal,Height=34,Padding=new Padding(6,1,6,1),Cursor=Cursors.Hand};
+  // In tema classico il testo disabilitato usa un colore di sistema su fondo chiaro.
+  Color enabledColor=b.BackColor;
+  b.EnabledChanged+=(s,e)=>{
+   if(!b.Enabled){enabledColor=b.BackColor;b.BackColor=SystemColors.Control;}
+   else b.BackColor=enabledColor;
+  };
   b.FlatAppearance.BorderSize=0;b.Click+=(s,e)=>{try{action();}catch(Exception x){if(PM.Testing&&b.FindForm() is Dashboard&&((Dashboard)b.FindForm()).testWindow06)throw;Error(x);}};c.Controls.Add(b);return b;
  }
  public static void Error(Exception e){MessageBox.Show(PM.Err(e),"Ramdac Patch Manager • Verifica richiesta",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
@@ -276,11 +282,15 @@ public partial class Dashboard:Form {
  }
  void SearchWU(){
   Require();if(!AllowReset06(true,false))return;PM.Check(!archiveGuide06,"Esci da Solo archivio locale per cercare patch Windows.");draft06.Updates.Clear();SourceStatus06(true,"ricerca in corso…");patches.Items.Clear();List<Patch> list=null;
-  terms.Clear();RunJob(()=>{var map=new Dictionary<string,object>();list=PM.Scan(Live(null),map);foreach(var p in list.Where(x=>x.License!="")){dynamic u=map[p.Key];terms[p.License]=(string)u.EulaText;}},()=>{
+  draft06.Invalidate();terms.Clear();
+  RunJob(()=>list=PM.Scan(Live(null),new Dictionary<string,object>(),new WindowsAgent(),terms),()=>{
    foreach(var p in list.OrderByDescending(x=>x.Allowed)){var it=Row(patches,p,p.Name,p.KB,p.Reason);it.ForeColor=p.Allowed?Teal:Color.DimGray;}
    SourceStatus06(true,list.Count==0?"nessun aggiornamento":list.Count+" offerte, "+list.Count(x=>x.Allowed)+" ammesse");
    Write("Windows • "+list.Count+" offerte, "+list.Count(x=>x.Allowed)+" ammesse.");
-  },e=>SourceStatus06(true,"ricerca fallita · "+PM.Err(e)));
+  },e=>{
+   patches.Items.Clear();terms.Clear();draft06.Updates.Clear();
+   SourceStatus06(true,"ricerca fallita · "+PM.Err(e));
+  });
  }
  bool localOnly;
  void SearchApps(bool local){

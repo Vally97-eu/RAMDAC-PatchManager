@@ -25,6 +25,7 @@ public static partial class PM{
   }
  }
  public static string DetailError(Exception e){
+  if(e is WuaSearchException)return e.Message;
   string reason=Meaning(e.HResult);
   var match=Regex.Match(e.Message,@"0x([A-Fa-f0-9]{8})");
   if(match.Success)reason=Meaning(unchecked((int)Convert.ToUInt32(match.Groups[1].Value,16)));

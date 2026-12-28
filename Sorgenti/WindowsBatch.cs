@@ -6,6 +6,8 @@ namespace Ramdac {
  // Solo gli accessi a WUA e ai controlli macchina variano fra simulatore e motore.
  internal interface IWindowsAgent {
   HostInfo Context();
+  string SearchPhase {get;}
+  string Services();
   object Search(bool installed);
   object Collection();
   object Worker(bool install);
@@ -14,14 +16,29 @@ namespace Ramdac {
  }
  sealed partial class WindowsAgent : IWindowsAgent {
   public HostInfo Context(){return PM.Inspect();}
+  public string SearchPhase {get;private set;}
+  public string Services(){
+   var status=new List<string>();
+   foreach(string id in new[]{"wuauserv","BITS","CryptSvc"}){
+    try{
+     using(var service=new System.ServiceProcess.ServiceController(id))
+      status.Add(id+"="+service.Status);
+    }catch(Exception e){status.Add(id+" non rilevabile • "+e.GetBaseException().Message);}
+   }
+   return String.Join(", ",status);
+  }
   static dynamic Session(){
    dynamic session=PM.Com("Microsoft.Update.Session");
    session.ClientApplicationID="Ramdac Patch Manager";
    return session;
   }
   public object Search(bool installed){
-   dynamic search=Session().CreateUpdateSearcher();
+   SearchPhase="inizializzazione sessione WUA";
+   dynamic session=Session();
+   SearchPhase="selezione sorgente configurata";
+   dynamic search=session.CreateUpdateSearcher();
    search.Online=!installed;
+   SearchPhase=installed?"ricerca installati":"ricerca WUA";
    return search.Search(installed?"IsInstalled=1 and Type='Software'":"IsInstalled=0 and IsHidden=0 and Type='Software'");
   }
   public object Collection(){return PM.Com("Microsoft.Update.UpdateColl");}
@@ -69,11 +86,12 @@ namespace Ramdac {
  }
  public static partial class PM {
   static void CheckSearch(dynamic result){
+   Check(result!=null,"Risultato WUA mancante");
    int code=(int)result.ResultCode;
    var warnings=new List<string>();
    foreach(dynamic item in result.Warnings)warnings.Add("0x"+((int)item.HResult).ToString("X8"));
    Check(code==2&&warnings.Count==0,"Ricerca Windows "+(code==3||warnings.Count!=0?"incompleta":"fallita")+
-    " (WUA "+code+(warnings.Count>0?" • "+String.Join(", ",warnings):"")+"). Controllare WUA/WSUS.");
+    " (WUA "+code+(warnings.Count>0?" • "+String.Join(", ",warnings.Distinct()):"")+"). Controllare WUA/WSUS.");
   }
   public static string WindowsSummary(Plan j){
    return j.Windows06==null?"":String.Join("\r\n",j.Windows06.Items.Select(x=>x.Describe(j)));

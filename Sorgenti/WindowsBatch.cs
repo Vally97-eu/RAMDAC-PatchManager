@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Ramdac {
  // Solo gli accessi a WUA e ai controlli macchina variano fra simulatore e motore.
- internal interface IWindowsAgent {
+ internal interface IWindowsAgent : IDefenderSource {
   HostInfo Context();
   string SearchPhase {get;}
   string Services();
@@ -51,18 +51,20 @@ namespace Ramdac {
   }
  }
 
- public enum WindowsState { Pending, NotRun, Excluded, Uncertain, Failed, Installed, PresentAtRecovery }
+ public enum WindowsState { Pending, NotRun, Excluded, Uncertain, Failed, Installed, PresentAtRecovery, Covered }
  public sealed class WindowsItem {
   public string Key,Reason,InstallerCode="";
   public int Position;
   public WindowsState State;
   public bool Attempted;
+  public DefenderSample BeforeSignatures,AfterSignatures;
 
   public string Describe(Plan j){
    Patch p=j.Updates[Position];
-   string status=State==WindowsState.PresentAtRecovery?"Presente al recupero":State==WindowsState.Installed?"Installato ora":State==WindowsState.Failed?"Fallito":
+   string status=State==WindowsState.Covered?"Firme coperte":State==WindowsState.PresentAtRecovery?"Presente al recupero":State==WindowsState.Installed?"Installato ora":State==WindowsState.Failed?"Fallito":
     State==WindowsState.Excluded?"Escluso":State==WindowsState.Uncertain?"Da verificare":State==WindowsState.Pending?"In attesa":"Non eseguito";
-   return status+" • "+p.KB+" "+p.Name+" ["+Key+"] • "+Reason;
+   return status+" • "+p.KB+" "+p.Name+" ["+Key+"] • "+Reason+
+    (BeforeSignatures==null?"":" • "+BeforeSignatures.Describe())+(AfterSignatures==null?"":" • "+AfterSignatures.Describe());
   }
  }
  public sealed class WindowsRun {
@@ -73,9 +75,10 @@ namespace Ramdac {
   public string Counts(){
    return "Windows "+Total(WindowsState.Installed)+" installati ora, "+Pulse05.Presence(Total(WindowsState.PresentAtRecovery))+", "+Total(WindowsState.Failed)+" falliti, "+
     Total(WindowsState.Excluded)+" esclusi, "+Total(WindowsState.NotRun)+" non eseguiti, "+
-    Total(WindowsState.Uncertain)+" da verificare";
+    Total(WindowsState.Uncertain)+" da verificare"+Pulse05.Coverage(Total(WindowsState.Covered));
   }
   public void Count(Pulse05 pulse){
+   pulse.Covered=Total(WindowsState.Covered);
    pulse.PresentAtRecovery=Total(WindowsState.PresentAtRecovery);
    pulse.Ok=AppOk+Total(WindowsState.Installed);
    pulse.Failed=AppFailed+Total(WindowsState.Failed);
@@ -204,6 +207,8 @@ namespace Ramdac {
    catch(Exception failure){
     StopWindows(j,log,Err(failure));
     throw;
+   }finally{
+    if(VerifyDefender(j,log,agent,false))Save(j);
    }
   }
   static void StopWindows(Plan j,Log log,string reason){
@@ -270,6 +275,7 @@ namespace Ramdac {
    batch=SelectWindows(j,log,agent,batch,offers,true);
    foreach(var row in batch.Where(x=>!(bool)((dynamic)map[x.Key]).IsDownloaded))
     MarkWindows(j,log,row,WindowsState.Failed,"Pacchetto non più disponibile dopo il download");
+   BeforeDefender(j,log,agent,batch.Where(x=>x.State==WindowsState.Pending).ToList());
    batch=batch.Where(x=>x.State==WindowsState.Pending).ToList();
    if(batch.Count==0){
     Save(j);Check(j.Live.Failed==0,"Nessun pacchetto scaricato ancora disponibile.");
@@ -291,7 +297,13 @@ namespace Ramdac {
    for(int n=0;n<batch.Count;n++){
     dynamic z=results.GetUpdateResult(n);bool pass=(int)z.ResultCode==2;
     batch[n].InstallerCode=WindowsCode(z);
-    MarkWindows(j,log,batch[n],pass?WindowsState.Installed:WindowsState.Failed,batch[n].InstallerCode);ok&=pass;
+    if(batch[n].BeforeSignatures!=null){
+     // Persistiamo prima il codice WUA. Il contatore di successo richiede anche il riscontro locale.
+     pass&=(int)z.HResult==0;
+     if(!pass)batch[n].State=WindowsState.Failed;
+     log.Info("Defender",batch[n].Key+" • "+batch[n].InstallerCode);
+    }else MarkWindows(j,log,batch[n],pass?WindowsState.Installed:WindowsState.Failed,batch[n].InstallerCode);
+    ok&=pass;
     Step05(j,"Verifica risultati Windows",selected[n].Name);
     if((bool)z.RebootRequired){
      j.InstallerRestart05=true;

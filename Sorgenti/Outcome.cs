@@ -25,7 +25,7 @@ public sealed class Outcome {
   result.Errors=events.Count(e=>e.Level=="ERRORE");
   result.Warnings=events.Count(e=>e.Level=="AVVISO");
   if(state=="Completata"||state=="Con avvisi"||state=="Con errori"){
-   bool pending=plan.Live.PresentAtRecovery>0||plan.Live.Uncertain>0||plan.Live.NotRun>0||plan.Live.Waiting||plan.Live.Start!=0&&(!plan.Live.Checked||!closing&&plan.Live.End==0);
+   bool pending=plan.Live.Covered>0||plan.Live.PresentAtRecovery>0||plan.Live.Uncertain>0||plan.Live.NotRun>0||plan.Live.Waiting||plan.Live.Start!=0&&(!plan.Live.Checked||!closing&&plan.Live.End==0);
    if(pending)notes.Add("Verifiche finali o riavvio ancora da confermare.");
    if(!confirmed||!reliable)result.State=Incomplete;
    else if(result.Errors>0||plan.Live.Failed>0)result.State="Con errori";

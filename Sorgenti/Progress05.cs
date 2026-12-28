@@ -10,14 +10,15 @@ namespace Ramdac {
   public long Start,At,End;
   public int Total,Ok,Failed,Percent=-1;
   public bool Checked,Waiting,App;
-  public int Excluded,NotRun,Uncertain,PresentAtRecovery;
+  public int Excluded,NotRun,Uncertain,PresentAtRecovery,Covered;
+  internal static string Coverage(int n){return n==0?"":" • "+n+" con firme coperte senza attribuzione";}
   internal static string Presence(int n){return n+(n==1?" presente al recupero":" presenti al recupero");}
-  int Accounted {get{return Ok+Failed+Excluded+NotRun+Uncertain+PresentAtRecovery;}}
+  int Accounted {get{return Ok+Failed+Excluded+NotRun+Uncertain+PresentAtRecovery+Covered;}}
   public int Remaining {get{return Math.Max(0,Total-Accounted);}}
-  public int Overall {get{return Total==0?0:Math.Min(Checked&&Failed+Uncertain+NotRun+PresentAtRecovery==0?100:99,(int)(100L*(Accounted+(Checked?1:0))/(Total+1)));}}
+  public int Overall {get{return Total==0?0:Math.Min(Checked&&Failed+Uncertain+NotRun+PresentAtRecovery+Covered==0?100:99,(int)(100L*(Accounted+(Checked?1:0))/(Total+1)));}}
   public string Counts(){
    return Ok+" riusciti   •   "+Failed+" falliti"+
-    (PresentAtRecovery>0?"   •   "+Presence(PresentAtRecovery):"")+(Excluded>0?"   •   "+Excluded+" esclusi":"")+(NotRun>0?"   •   "+NotRun+" non eseguiti":"")+
+    Coverage(Covered)+(PresentAtRecovery>0?"   •   "+Presence(PresentAtRecovery):"")+(Excluded>0?"   •   "+Excluded+" esclusi":"")+(NotRun>0?"   •   "+NotRun+" non eseguiti":"")+
     (Uncertain>0?"   •   "+Uncertain+" da verificare":"")+(Remaining>0?"   •   "+Remaining+" senza esito":"")+
     "   •   verifiche "+(Checked?"concluse":"da completare");
   }

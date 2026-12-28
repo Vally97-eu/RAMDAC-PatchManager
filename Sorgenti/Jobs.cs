@@ -208,7 +208,7 @@ public static partial class PM {
   else StopWindows(j,log,"Installazioni Windows rinviate per riavvio.");
  }
  internal static void CompleteChecks(Plan j){
-  j.Live.Checked=!j.Need&&!j.Live.Waiting&&j.Live.PresentAtRecovery==0&&j.Live.Uncertain==0&&j.Live.NotRun==0&&j.Live.Remaining==0;
+  j.Live.Checked=!j.Need&&!j.Live.Waiting&&j.Live.Covered==0&&j.Live.PresentAtRecovery==0&&j.Live.Uncertain==0&&j.Live.NotRun==0&&j.Live.Remaining==0;
  }
  public static void Run(Plan j,Log l){
   using(Lock()){

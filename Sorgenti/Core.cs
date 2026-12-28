@@ -38,7 +38,8 @@ public class Package {
 public class Choice {public App Before; public Package Target; public bool AllowMissing;}
 public class Patch {
  public string Name,Key,KB,Group,Reason;
- public bool Allowed,Exclusive;
+ public bool Allowed,Exclusive,Defender;
+ public string OfferEvidence="",Details="";
  public string License="",Terms="",DependencyIssue="";
  public List<string> Bundle=new List<string>(),Supersedes=new List<string>();
 }

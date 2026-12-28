@@ -5,13 +5,15 @@ using System.Linq;
 namespace Ramdac {
  // Solo gli accessi a WUA e ai controlli macchina variano fra simulatore e motore.
  internal interface IWindowsAgent {
+  HostInfo Context();
   object Search(bool installed);
   object Collection();
   object Worker(bool install);
   long Utc {get;}
   void Guard(Plan j);
  }
- sealed class WindowsAgent : IWindowsAgent {
+ sealed partial class WindowsAgent : IWindowsAgent {
+  public HostInfo Context(){return PM.Inspect();}
   static dynamic Session(){
    dynamic session=PM.Com("Microsoft.Update.Session");
    session.ClientApplicationID="Ramdac Patch Manager";
@@ -134,6 +136,9 @@ namespace Ramdac {
    if(current.Name!=approved.Name)return "Offerta modificata (titolo)";
    if(current.Terms!=approved.Terms||(afterDownload?current.License!="":current.License!=approved.License))
     return "Offerta modificata (licenza)";
+   if(!current.Allowed)return current.Reason;
+   if(current.KB!=approved.KB||current.Defender!=approved.Defender||current.OfferEvidence!=approved.OfferEvidence)
+    return "Offerta modificata (prodotto, origine o criteri WUA). Ripetere l’analisi.";
    if(current.Group!=approved.Group||current.Exclusive!=approved.Exclusive)return "Offerta modificata (categoria o esclusività)";
    string problem=Restriction(j,approved);
    return problem!=""?problem:Restriction(j,current);

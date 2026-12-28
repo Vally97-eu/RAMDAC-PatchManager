@@ -8,24 +8,36 @@ namespace Ramdac {
  sealed class SimOffer {
   public string Id,Title,Revision="1",EulaText="";
   public object Identity {get{return new {UpdateID=Id,RevisionNumber=Int32.Parse(Revision)};}}
-  public object[] Categories={new {CategoryID="0fa1201d-4330-4fa8-8ae9-b877473b6441"}};
+  // I GUID di prova non sono una tabella di identificativi prodotto Microsoft.
+  public string Product="Windows Server 2019";
+  public string ProductId=Guid.NewGuid().ToString();
+  public string ClassificationId="0fa1201d-4330-4fa8-8ae9-b877473b6441";
+  public object[] Categories {get{return new object[]{
+   new {Type="Product",Name=Product,CategoryID=ProductId},
+   new {Type="UpdateClassification",Name="Security Updates",CategoryID=ClassificationId}};}}
+  public bool? Manual=false;
+  public bool Input=false,Denied=false;
+  public bool? BrowseOnly {get{if(Denied)throw new UnauthorizedAccessException("Accesso negato");return Manual;}}
   public string[] KBArticleIDs;
-  public bool AutoSelectOnWebSites=true,IsMandatory=false,BrowseOnly=false,IsDownloaded=true,EulaAccepted=true;
+  public bool AutoSelectOnWebSites=true,IsMandatory=false,IsDownloaded=true,EulaAccepted=true;
   public int Impact=0;
   public bool IsInstalled=false;
-  public object InstallationBehavior {get{return new {CanRequestUserInput=false,Impact=Impact};}}
+  public object InstallationBehavior {get{return new {CanRequestUserInput=Input,Impact=Impact};}}
   public string[] SupersededUpdateIDs=new string[0];
   public List<SimOffer> BundledUpdates=new List<SimOffer>();
   public void AcceptEula(){EulaAccepted=true;}
   public SimOffer(int id,string kb,string title){
    Id="00000000-0000-0000-0000-"+id.ToString("D12");Title=title;KBArticleIDs=new[]{kb};
+   if(title.Contains("Defender"))Product="Microsoft Defender Antivirus";
+   if(title.Contains("SQL Server"))Product="SQL Server 2019";
   }
   public Patch Selection(){
-   return new Patch{Key=Id+"/"+Revision,Name=Title,KB="KB"+KBArticleIDs[0],Allowed=true,Group="Windows",Exclusive=Impact==2,
-    Terms=EulaText==""?"":PM.Digest(EulaText),License=EulaAccepted?"":PM.Digest(EulaText)};
+   return PM.Scan(new Log(null),new Dictionary<string,object>(),new SimWindows{Offers={this}}).Single();
   }
  }
- sealed class SimWindows : IWindowsAgent {
+ sealed partial class SimWindows : IWindowsAgent {
+  public HostInfo Host=new HostInfo{Build=17763,Server=true,X64=true,Source="WUA simulato"};
+  public HostInfo Context(){return Host;}
   public int Downloads,Installs;
   public List<SimOffer> Offers=new List<SimOffer>();
   public List<SimOffer> Updates {get;set;}

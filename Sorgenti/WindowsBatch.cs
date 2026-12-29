@@ -58,6 +58,7 @@ namespace Ramdac {
   public WindowsState State;
   public bool Attempted;
   public DefenderSample BeforeSignatures,AfterSignatures;
+  public string SignatureConflict="";
 
   public string Describe(Plan j){
    Patch p=j.Updates[Position];
@@ -75,7 +76,8 @@ namespace Ramdac {
   public string Counts(){
    return "Windows "+Total(WindowsState.Installed)+" installati ora, "+Pulse05.Presence(Total(WindowsState.PresentAtRecovery))+", "+Total(WindowsState.Failed)+" falliti, "+
     Total(WindowsState.Excluded)+" esclusi, "+Total(WindowsState.NotRun)+" non eseguiti, "+
-    Total(WindowsState.Uncertain)+" da verificare"+Pulse05.Coverage(Total(WindowsState.Covered));
+    Total(WindowsState.Uncertain)+" da verificare"+Pulse05.Coverage(Total(WindowsState.Covered))+
+    (Items.Any(x=>!String.IsNullOrEmpty(x.SignatureConflict))?" • "+WindowsOutcome.DateConflict:"");
   }
   public void Count(Pulse05 pulse){
    pulse.Covered=Total(WindowsState.Covered);

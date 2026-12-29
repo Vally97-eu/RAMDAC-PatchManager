@@ -13,7 +13,7 @@ namespace Ramdac {
    string text=Signatures.Dequeue();
    if(text=="negato")throw new UnauthorizedAccessException("Accesso negato");
    if(text=="lento"){WaitSignatures(milliseconds);throw new TimeoutException("Timeout del provider simulato");}
-   return new DefenderSample{Version=text,Updated=MissingDate?"":"2026-12-27T08:13:33+01:00"};
+   return new DefenderSample{Version=text,Updated=MissingDate?"":Dates.Count>0?Dates.Dequeue():"2026-12-27T08:13:33+01:00"};
   }
   public void WaitSignatures(int milliseconds){Utc+=milliseconds*TimeSpan.TicksPerMillisecond;}
   public Queue<string> Signatures=new Queue<string>();

@@ -53,9 +53,9 @@ internal static class HostPolicy {
  internal static bool Legacy(int build){return build==7601||build==9200||build==9600;}
 
  // PRODUCT_* documentati per GetProductInfo. Dal 2012 la SKU da sola non distingue Core.
- static readonly int[] Desktop2008={7,8,10,17,20,21,22,23,33,36,37,38};
+ static readonly int[] Desktop2008={7,8,10};
  static readonly int[] Core2008={12,13,14,29,39,40,41,42,43,44,45,46,63};
- static readonly int[] Server2012={7,8,21,22,33,50,79,80,95,96};
+ static readonly int[] Server2012={7,8};
 
  internal static string BlockReason(HostInfo h){
   if(!h.Server)return "Richiesto Windows Server. Client o tipo di prodotto non verificato.";

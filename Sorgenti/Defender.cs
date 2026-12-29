@@ -109,7 +109,10 @@ namespace Ramdac {
     if(!recovery&&row.AfterSignatures!=null&&row.AfterSignatures.Phase==phase)continue;
     read=true;
     Step05(j,"Verifica firme Defender",patch.Name);
+    // Conservare anche i conflitti di sessioni precedenti prima di sostituire la lettura finale.
+    WindowsOutcome.RememberConflict(row);
     row.AfterSignatures=CheckSignatures(j,log,row,agent,phase,recovery,target);
+    WindowsOutcome.RememberConflict(row);
     var result=WindowsOutcome.Signature(row,target,recovery);
     if(row.State!=result.State||row.Reason!=result.Reason)
      MarkWindows(j,log,row,result.State,result.Reason);

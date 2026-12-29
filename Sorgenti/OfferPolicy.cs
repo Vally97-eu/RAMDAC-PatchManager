@@ -42,8 +42,9 @@ namespace Ramdac {
   void Product(HostInfo host){
    string name=Item.Name;
    if(String.IsNullOrWhiteSpace(name)){Unknown.Add("Titolo mancante");return;}
-   var exclusion=Regex.Match(name,@"(?i)preview|anteprima|firmware|drivers?|feature update|aggiornamento delle funzionalit|service pack|insider|beta|exchange|sharepoint|office|azure|visual studio|dynamics|power bi|biztalk|system center|skype|lync|reporting services|remote desktop client|visual c\+\+|odbc|ole db|access database");
-   if(exclusion.Success)blocked.Add("Escluso • "+exclusion.Value);
+   var exclusions=Regex.Matches(name,@"(?i)preview|anteprima|firmware|drivers?|feature update|aggiornamento delle funzionalit|service pack|insider|beta|exchange|sharepoint|office|azure|visual studio|dynamics|power bi|biztalk|system center|skype|lync|reporting services|remote desktop client|visual c\+\+|odbc|ole db|access database");
+   foreach(string cause in exclusions.Cast<Match>().Select(m=>m.Value).Distinct(StringComparer.OrdinalIgnoreCase))
+    blocked.Add("Escluso • "+cause);
    if(!host.Server||!host.X64)blocked.Add("Richiesto Windows Server x64");
    if(Regex.IsMatch(name,@"(?i)\b(arm64|ia64|x86|Windows (7|8|10|11))\b"))blocked.Add("Piattaforma discordante");
    if(products.Count==0){Unknown.Add("Prodotto WUA mancante");return;}
@@ -60,12 +61,20 @@ namespace Ramdac {
    if(Regex.IsMatch(name,@"(?i)\.NET\b(?!\s+Framework\b)"))blocked.Add("Prodotto .NET diverso da Framework");
    if(products.Any(x=>ServerBuild(x)==0||ServerBuild(x)!=host.Build))
     blocked.Add("Prodotto non pertinente alla build "+host.Build);
-   if(!Regex.IsMatch(name,@"(?i)\b(Windows Server|Microsoft server operating system|sistema operativo server Microsoft|sistema operativo Microsoft Server)\b"))
-    Unknown.Add("Famiglia Windows Server non confermata nel titolo");
-   foreach(Match m in Regex.Matches(name,@"(?i)Windows Server \d{4}( R2)?|\b\d\dH[12]\b")){
-    string product=m.Value.Length==4?"Microsoft Server operating system-"+m.Value:m.Value;
-    if(ServerBuild(product)!=host.Build)blocked.Add("Versione discordante • "+m.Value);
+   const string family=@"\b(?:windows server|microsoft server operating system|sistema operativo server microsoft|sistema operativo microsoft server)\b";
+   string title=Regex.Replace(name,@"\s+"," ").ToLowerInvariant();
+   if(!Regex.IsMatch(title,family))Unknown.Add("Famiglia Windows Server non confermata nel titolo");
+   // Considerare anche le versioni esplicite dopo un altro identificatore di famiglia.
+   const string value=@"(?:\d{4}(?: r2)?|\d{2}h[12])\b";
+   foreach(Match m in Regex.Matches(title,@"(?:"+family+@"[\s,:-]+|\bversione?[\s,:-]+)(?<release>"+value+@")|\b(?<release>\d{2}h[12])\b")){
+    string token=m.Groups["release"].Value;
+    string product=token.Contains("h")?"Microsoft Server operating system-"+token:"Windows Server "+token;
+    int build=ServerBuild(product);
+    if(build==0)Unknown.Add("Versione non riconosciuta • "+token.ToUpperInvariant());
+    else if(build!=host.Build)blocked.Add("Versione discordante • "+token.ToUpperInvariant());
    }
+   if(Regex.IsMatch(title,@"\bversione?\b(?![\s,:-]+"+value+@")"))
+    Unknown.Add("Versione del server non determinabile");
   }
   internal Patch Decide(HostInfo host){
    Product(host);

@@ -49,6 +49,7 @@ public static partial class PM {
   return result;
  }
  public static HostInfo Inspect(){
+  Check(!Testing,"Ispezione reale esclusa dalla simulazione.");
   var h=new HostInfo();
   using(var q=new ManagementObjectSearcher("SELECT Caption,BuildNumber,LastBootUpTime,ProductType,OperatingSystemSKU FROM Win32_OperatingSystem"))
    using(var rows=q.Get()){Check(rows.Count==1,"WMI non disponibile");foreach(ManagementObject x in rows){

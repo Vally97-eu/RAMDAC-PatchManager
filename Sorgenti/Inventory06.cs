@@ -194,6 +194,7 @@ internal static class WindowsInventory06 {
   },System.Threading.CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default);
  }
  internal static InventoryRow06[] Local(string name){
+  PM.Check(!PM.Testing,"Inventario reale escluso dalla simulazione.");
   switch(name){
    case "Registro":
     string product=Convert.ToString(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion","ProductName",""));

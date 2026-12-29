@@ -29,3 +29,5 @@ Ramdac Patch Manager (RPM) mantiene il piano approvato quando cambia un’offert
 ## 0.6.0-alpha.4 · Laboratorio locale
 
 Offerte e criteri WUA condivisi, diagnosi per fase, dettagli da tastiera, campioni Defender e conteggi distinti. Consenso legato al piano e ai ruoli. Supporto sperimentale Server 7601, 9200 e 9600 con desktop x64. Controllo preliminare separato e tracciamento degli installer legacy. [Prove e limiti](docs/reports/ALPHA-04.md).
+
+Secondo candidato locale 8bb14a1 dopo la revisione R3. Date Defender regressive segnalate anche al recupero, versioni discordanti IT/EN escluse, cause testuali multiple e profili SKU legacy limitati alle combinazioni documentate. Aggiunti test permanenti e blocchi di accesso all’inventario durante la simulazione.

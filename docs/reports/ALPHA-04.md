@@ -1,6 +1,45 @@
 # RPM 0.6.0-alpha.4 · rapporto R2
 
-## Consegna a RAMDAC 01 e candidato per R3
+## Secondo candidato alpha.4 per revisione indipendente
+
+**Candidato corretto** `8bb14a1a34a603bf9dce104ddcbcf323f8f556e2` su develop/0.6. Il precedente `a3dcfd7` è stato respinto da RAMDAC 03 e si conserva solo come evidenza. La versione resta 0.6.0-alpha.4 per mandato. Identificare i file con commit e impronta. Nessuna autorizzazione al laboratorio operativo.
+
+- Nuovo pacchetto locale `Releases/0.6.0-alpha.4-8bb14a1/RAMDAC-PatchManager-0.6.0-alpha.4.zip`. Nella stessa cartella MANIFEST.txt e SHA256.txt. Il precedente ZIP conserva il proprio hash originale.
+- SHA-256 ZIP `9C6F16CA059A677C5430CABC3FA9F2E270FAA2C2B2FB5A80ABD91B441CB68114`.
+- SHA-256 EXE `8B13CA6F854C9127F262A1E7FEB03096919EF0315B735182CA857DA036F60C3F`.
+- Verify.ps1 -Package su copia di lavoro Git pulita e separata al commit indicato. Build, Grafico ed Estratto hanno superato ciascuno 1.309 asserzioni, exit code 0 e stderr vuoto. Metadati AMD64 0.6.0.4, sei file verificati, profilo valido. Prove in `Releases/revisione-04/Releases/test-ba0740db7508/prove/`.
+- Sul contenuto estratto ripetuti Prerequisiti.ps1 -Simulazione e Smoke04.ps1 che invoca Main con /anteprima in STA. Verificati SIMULAZIONE · DEMO-01, ritorno, focus, scorrimento e archivio sintetico senza area operativa. Per la verifica manuale usare solo `.\RAMDAC-PatchManager.exe /anteprima` da console ordinaria. Non avviare con doppio clic.
+
+### Controprove e regressioni permanenti
+
+Ripresa dal rapporto locale `F:\GPT\QA\RAMDAC-03-alpha.4-a3dcfd77.md`. Ripetuti Dates.cs con Fixture.cs e Probe.cs da `QA/audit-a3dcfd7` sui sorgenti corretti, senza modificare gli originali. Tracce in `Releases/fix4/Dates.log` e `Releases/fix4/Probe.log`. Il nuovo test di regressione ha riprodotto il falso successo prima della modifica. Gli scenari seguenti integrano e correggono la matrice storica sottostante.
+
+| ID | Difetto osservato sul primo candidato | Correzione e prova isolata |
+|---|---|---|
+| 04-01 · D2, D6 | WUA 2/0 e firme 1.467.198.0 → 1.467.199.0, data dal 27 al 26 dicembre. Installato ora e 100% | DateTimeOffset confronta istanti UTC con zona esplicita. La controprova R3 restituisce zero installati, Checked falso, 50% per una voce e Verifica incompleta. Versione e codice WUA conservati. Una data regressiva resta da verificare anche con versione superiore. Due recuperi senza rilancio, incluso campione successivo coerente. Motivo verificato in stato, cronologia, log, HTML e finestra. |
+| 04-02 · O3, O6 | Titolo con Windows Server version 2019 ammesso su 20348 | Titoli IT ed EN, anno interposto, versione ignota, doppia indicazione discordante. Spunte individuali e massive respinte, esclusione prima e dopo il download. Confermati i casi 2022 e 21H2 pertinenti. |
+| 04-03 · O4 | La prima causa testuale nascondeva le altre | Preview, driver e firmware producono tre motivi, con riepilogo Preview (+2). Ripetizioni con maiuscole diverse non aumentano il conteggio. Dettagli e registro verificati. |
+| 04-04 · L2 | SKU 50 ammessa su 9200 e 9600 | 21 SKU incrociate con tre build. Solo le combinazioni nella tabella seguente possono proseguire. SKU 50 respinta su tutte. Collaudo VM ancora necessario per la chiusura operativa. |
+
+Le date uguali, anche a precisioni diverse o con fusi differenti, non dimostrano l’autore. Restano compatibili con l’attribuzione solo insieme al passaggio da una versione inferiore all’obiettivo esatto e all’esito positivo WUA. Dati assenti, non interpretabili o privi di fuso non bastano per attribuire il successo. Una regressione rilevata è conservata separatamente prima di aggiornare il campione finale.
+
+### Profilo SKU ammesso nel simulatore
+
+| Build x64 con desktop | OperatingSystemSKU ammessi in decimale | Motivo |
+|---|---|---|
+| 7601 SP1 | 7 Standard, 8 Datacenter, 10 Enterprise | Edizioni complete di Server 2008 R2. RTM e Core esclusi. |
+| 9200 | 7 Standard, 8 Datacenter | Server 2012, richiesta anche ServerGuiShell. |
+| 9600 | 7 Standard, 8 Datacenter | Server 2012 R2, verifica esplicita della shell anche su questa build. |
+
+Riferimenti Microsoft per [OperatingSystemSKU](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-operatingsystem), [codici PRODUCT e 0x32 Small Business Server 2011 Essentials](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getproductinfo), [edizioni distinte per versione](https://learn.microsoft.com/en-us/windows/win32/memory/memory-limits-for-windows-releases) e [livelli grafici](https://learn.microsoft.com/en-us/windows/win32/w8cookbook/server-apps-must-be-able-to-run-without-the-server-graphical-shell). È una lista prudenziale. Le altre edizioni restano in consultazione anche se potenzialmente compatibili. Restano tutti i controlli su architettura, ruolo, cluster, VM e provider.
+
+### Isolamento e limiti
+
+`ReviewAlpha4Tests.cs` aggiunge 38 asserzioni sulle date, 30 sui titoli, una sulle cause multiple, 63 sulle SKU e due sull’isolamento. PM.Inspect e WindowsInventory06.Local rifiutano le letture reali in simulazione prima dell’accesso a Windows. Prove negative eseguite, nessun tracciamento globale delle chiamate del sistema operativo. Compilazione aggiuntiva contro le sole reference assemblies .NET Framework 4.5 riuscita. Non equivale all’avvio sul runtime minimo.
+
+Restano da autorizzare VM distinte per SKU e shell reali, provider Hyper-V, metadati WUA/WSUS e Defender, verifica SYSTEM, installer, riavvio e recupero, DPI e accesso remoto. La causa del caso reale 0x80070002 resta aperta. Nessuna prova operativa, pubblicazione, tag, push o alpha.5.
+
+## Storico del primo candidato respinto da RAMDAC 03
 
 **Commit immutabile** `a3dcfd77d841f26298a9928a31a908f1708b1214` su develop/0.6. Versione 0.6.0-alpha.4, file e assembly 0.6.0.4, AMD64. Il commit successivo contiene solo documentazione ed evidenze.
 

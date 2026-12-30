@@ -1,6 +1,26 @@
 # RPM 0.6.0-alpha.4 · rapporto R2
 
-## Secondo candidato alpha.4 per revisione indipendente
+## Terzo candidato alpha.4 per revisione indipendente
+
+Sorgenti `0a4e68f89ff308a024b25ef9f898911ff6934d60` su develop/0.6. I primi due candidati sono stati respinti e rimangono disponibili come evidenze storiche. Rapporto di partenza `F:\GPT\QA\RAMDAC-03-alpha.4-8bb14a1.md`.
+
+### Correzioni e controprove
+
+- **04-01b**. Ogni data delle firme viene confrontata con il proprio istante di osservazione. Il confronto avviene in UTC con fuso esplicito, da zero a sette decimali di secondo e nessuna tolleranza oltre la precisione dichiarata. L’uguaglianza è ammessa, un solo tick futuro (100 ns) è già incoerente. L’attribuzione richiede anche dati temporali leggibili, risultato WUA positivo e passaggio dalla versione inferiore a quella esatta. Il primo conflitto resta memorizzato prima della sostituzione dei campioni, anche fra letture finali o al recupero.
+- Il test iniziale ha riprodotto il falso successo. Con la correzione, la data 2099 osservata nel 2026 produce «Verifica incompleta» al 50% anche dopo due riaperture. Un solo evento, nessun rilancio. Verificati anche data futura iniziale, rilettura intermedia, fusi equivalenti, regressione tra campioni finali, WUA fallito o interrotto, codice originario quando disponibile, HTML, cronologia e finestra.
+- **04-02**. Il criterio comune esamina tutte le indicazioni di anno e semestre nel titolo Windows Server, incluse parentesi, barre, ordine inverso e separatori Unicode. Una versione sconosciuta o discordante sospende l’ammissione. Le prove positive comprendono 2022 con 21H2, date mensili numeriche e testuali IT/EN, KB e numeri di .NET Framework. Verificate spunta singola, selezione massiva, anteprima, titolo invariato e sostituzione prima e dopo il download. Su build simulata 20348 i casi «Windows Server (2019)» e «Windows Server 2022 / 2019» danno zero installazioni. Il controllo positivo 2022 rimane selezionabile.
+- Ricompilati separatamente Probe.cs, UI.cs e Drift.cs originali da `QA/audit-8bb14a1`. I log sono in `Releases/fix4b/`. Probe cerca letteralmente «Data firme regressiva» anche nel caso futuro. In ProbeFuture.cs è cambiata solo l’etichetta cercata per il 2099. ProbeFuture.log conferma un evento e tre viste positive in tutte e tre le letture. Gli originali R3 sono invariati.
+
+### Pacchetto e regressioni
+
+- ZIP locale `Releases/0.6.0-alpha.4-0a4e68f/RAMDAC-PatchManager-0.6.0-alpha.4.zip` con MANIFEST.txt e SHA256.txt nella stessa cartella. Verificati tutti e sei i file estratti e l’impronta della copia finale.
+- SHA-256 ZIP `0EE36357CAAF6BE58011A0CE13B170EC8D4B61D1B421DF8881AFCE63C4618666`.
+- SHA-256 EXE `0A178B8DC6A8E36A47047B395ABF5588A398E7E38CEC7B253CB62F620957AED1`.
+- Verify.ps1 -Package da revisione pulita e separata. Build, Grafico ed Estratto hanno superato ciascuno 1.482 asserzioni, codice 0 e stderr vuoto. AMD64, file 0.6.0.4. Profilo di esempio valido. Compilazione aggiuntiva contro i riferimenti .NET 4.5 riuscita. Evidenze in `Releases/revisione-04b/Releases/test-9467db63b0a6/prove/`.
+- Sull’estratto superati Prerequisiti.ps1 -Simulazione per 7601, 9200 e 9600 e anteprima STA con SIMULAZIONE · DEMO-01, ritorno e focus, scorrimento a 510×360 e archivio sintetico senza area operativa. Per una verifica locale usare solo `.\RAMDAC-PatchManager.exe /anteprima` da console ordinaria.
+- Restano la revisione indipendente R3 e, previa autorizzazione, le prove su VM e cataloghi reali. Il riconoscimento dei titoli è euristico. Le simulazioni non convalidano provider, orologi, WUA/WSUS, ruoli, SYSTEM, installazioni, riavvio, DPI o sessioni remote reali. Nessuna pubblicazione.
+
+## Secondo candidato alpha.4 respinto da R3 · storico
 
 **Candidato corretto** `8bb14a1a34a603bf9dce104ddcbcf323f8f556e2` su develop/0.6. Il precedente `a3dcfd7` è stato respinto da RAMDAC 03 e si conserva solo come evidenza. La versione resta 0.6.0-alpha.4 per mandato. Identificare i file con commit e impronta. Nessuna autorizzazione al laboratorio operativo.
 

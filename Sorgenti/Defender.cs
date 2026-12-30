@@ -79,6 +79,7 @@ namespace Ramdac {
   static DefenderSample CheckSignatures(Plan j,Log log,WindowsItem row,IWindowsAgent agent,string phase,bool recovery,Version target){
    long start=agent.Utc;
    var sample=ReadDefender(j,log,row,agent,phase,recovery);
+   WindowsOutcome.RememberConflict(row,row.AfterSignatures??row.BeforeSignatures,sample);
    // Durante la chiusura manuale il piano è già annullato. Una sola lettura senza attese.
    if(recovery||target==null)return sample;
    foreach(int offset in new[]{5000,15000}){
@@ -94,7 +95,9 @@ namespace Ramdac {
      if(remaining<=0||File.Exists(StateFile(j,"annullato")))break;
      agent.WaitSignatures((int)Math.Min(250,1+(remaining-1)/TimeSpan.TicksPerMillisecond));
     }
+    var previous=sample;
     sample=ReadDefender(j,log,row,agent,phase,recovery);
+    WindowsOutcome.RememberConflict(row,previous,sample);
    }
    return sample;
   }
@@ -110,9 +113,9 @@ namespace Ramdac {
     read=true;
     Step05(j,"Verifica firme Defender",patch.Name);
     // Conservare anche i conflitti di sessioni precedenti prima di sostituire la lettura finale.
-    WindowsOutcome.RememberConflict(row);
+    WindowsOutcome.RememberConflict(row,row.BeforeSignatures,row.AfterSignatures);
     row.AfterSignatures=CheckSignatures(j,log,row,agent,phase,recovery,target);
-    WindowsOutcome.RememberConflict(row);
+    WindowsOutcome.RememberConflict(row,row.BeforeSignatures,row.AfterSignatures);
     var result=WindowsOutcome.Signature(row,target,recovery);
     if(row.State!=result.State||row.Reason!=result.Reason)
      MarkWindows(j,log,row,result.State,result.Reason);

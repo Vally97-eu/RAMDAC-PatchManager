@@ -73,11 +73,15 @@ namespace Ramdac {
   public int AppOk,AppFailed;
 
   int Total(WindowsState state){return Items.Count(x=>x.State==state);}
+  internal string DateIssues(){
+   return String.Join(" • ",Items.Where(x=>!String.IsNullOrEmpty(x.SignatureConflict)).Select(x=>x.SignatureConflict).Distinct());
+  }
   public string Counts(){
+   string dates=DateIssues();
    return "Windows "+Total(WindowsState.Installed)+" installati ora, "+Pulse05.Presence(Total(WindowsState.PresentAtRecovery))+", "+Total(WindowsState.Failed)+" falliti, "+
     Total(WindowsState.Excluded)+" esclusi, "+Total(WindowsState.NotRun)+" non eseguiti, "+
     Total(WindowsState.Uncertain)+" da verificare"+Pulse05.Coverage(Total(WindowsState.Covered))+
-    (Items.Any(x=>!String.IsNullOrEmpty(x.SignatureConflict))?" • "+WindowsOutcome.DateConflict:"");
+    (dates==""?"":" • "+dates);
   }
   public void Count(Pulse05 pulse){
    pulse.Covered=Total(WindowsState.Covered);

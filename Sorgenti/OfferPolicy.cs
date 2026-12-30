@@ -62,18 +62,26 @@ namespace Ramdac {
    if(products.Any(x=>ServerBuild(x)==0||ServerBuild(x)!=host.Build))
     blocked.Add("Prodotto non pertinente alla build "+host.Build);
    const string family=@"\b(?:windows server|microsoft server operating system|sistema operativo server microsoft|sistema operativo microsoft server)\b";
-   string title=Regex.Replace(name,@"\s+"," ").ToLowerInvariant();
+   string title=Regex.Replace(name.Normalize(System.Text.NormalizationForm.FormKC),@"\s+"," ").ToLowerInvariant();
    if(!Regex.IsMatch(title,family))Unknown.Add("Famiglia Windows Server non confermata nel titolo");
-   // Considerare anche le versioni esplicite dopo un altro identificatore di famiglia.
-   const string value=@"(?:\d{4}(?: r2)?|\d{2}h[12])\b";
-   foreach(Match m in Regex.Matches(title,@"(?:"+family+@"[\s,:-]+|\bversione?[\s,:-]+)(?<release>"+value+@")|\b(?<release>\d{2}h[12])\b")){
-    string token=m.Groups["release"].Value;
+   CheckReleases(title,host.Build);
+  }
+  void CheckReleases(string title,int hostBuild){
+   // Isolare i numeri estranei alla release prima di eliminare i separatori.
+   const string month=@"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)";
+   const string numericMonth=@"(?:0[1-9]|1[0-2])";
+   title=Regex.Replace(title,@"\bkb\s*[-:]?\s*\d+\b|\.net framework\s+(?:versione?\s+)?\d+(?:\.\d+)+\b"," ");
+   title=Regex.Replace(title,@"\b(?:\d{4}[-/]"+numericMonth+"|"+numericMonth+@"[-/]\d{4}|"+month+@"\.? \d{4})\b"," ");
+   title=Regex.Replace(title,@"[^\p{L}\p{Nd}]+"," ");
+   const string value=@"(?:\d{4}(?: ?r\d+)?|\d{2} ?h ?\d+)(?=\b|x64\b)";
+   foreach(Match m in Regex.Matches(title,@"\bv?(?<release>"+value+")")){
+    string token=m.Groups["release"].Value.Replace(" ","").Replace("r"," r");
     string product=token.Contains("h")?"Microsoft Server operating system-"+token:"Windows Server "+token;
     int build=ServerBuild(product);
     if(build==0)Unknown.Add("Versione non riconosciuta • "+token.ToUpperInvariant());
-    else if(build!=host.Build)blocked.Add("Versione discordante • "+token.ToUpperInvariant());
+    else if(build!=hostBuild)blocked.Add("Versione discordante • "+token.ToUpperInvariant());
    }
-   if(Regex.IsMatch(title,@"\bversione?\b(?![\s,:-]+"+value+@")"))
+   if(Regex.IsMatch(title,@"\bversione?\b(?! +"+value+@")"))
     Unknown.Add("Versione del server non determinabile");
   }
   internal Patch Decide(HostInfo host){

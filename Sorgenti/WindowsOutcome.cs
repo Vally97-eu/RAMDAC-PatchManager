@@ -32,9 +32,23 @@ namespace Ramdac {
    if(!TryInstant(before.Updated,out first)||!TryInstant(after.Updated,out last))return DateStatus.Invalid;
    return last<first?DateStatus.Regressive:DateStatus.Ordered;
   }
-  internal static void RememberConflict(WindowsItem row){
-   if(String.IsNullOrEmpty(row.SignatureConflict)&&CheckDates(row.BeforeSignatures,row.AfterSignatures)==DateStatus.Regressive)
-    row.SignatureConflict=DateConflict+" • "+row.BeforeSignatures.Updated+" → "+row.AfterSignatures.Updated;
+  const string Future="Data firme futura";
+  internal static string Conflict(DefenderSample before,DefenderSample after){
+   DateTimeOffset updated,observed;
+   foreach(var sample in new[]{before,after}){
+    if(sample!=null&&TryInstant(sample.Updated,out updated)&&TryInstant(sample.Observed,out observed)&&updated>observed)
+     return Future+" • "+sample.Updated+" oltre l’osservazione "+sample.Observed;
+   }
+   if(CheckDates(before,after)==DateStatus.Regressive)
+    return DateConflict+" • "+before.Updated+" → "+after.Updated;
+   return "";
+  }
+  internal static void RememberConflict(WindowsItem row,DefenderSample previous,DefenderSample sample){
+   if(String.IsNullOrEmpty(row.SignatureConflict))row.SignatureConflict=Conflict(previous,sample);
+  }
+  static bool ObservationKnown(DefenderSample sample){
+   DateTimeOffset observed;
+   return sample!=null&&TryInstant(sample.Observed,out observed);
   }
   internal static WindowsOutcome Signature(WindowsItem row,Version target,bool recovery){
    var before=row.BeforeSignatures;
@@ -48,9 +62,10 @@ namespace Ramdac {
    if(missing)code=row.Attempted?"Esito WUA assente":"Installazione non eseguita";
    var dates=CheckDates(before,after);
    string detail=code+initial+current;
-   if(dates==DateStatus.Regressive||!String.IsNullOrEmpty(row.SignatureConflict))
+   string conflict=String.IsNullOrEmpty(row.SignatureConflict)?Conflict(before,after):row.SignatureConflict;
+   if(conflict!="")
     return new WindowsOutcome(row.State==WindowsState.Failed?WindowsState.Failed:WindowsState.Uncertain,
-     "Copertura da verificare • "+detail+" • "+(String.IsNullOrEmpty(row.SignatureConflict)?DateConflict:row.SignatureConflict));
+     "Copertura da verificare • "+detail+" • "+conflict);
    if(before!=null&&dates==DateStatus.Missing)detail+=" • Data delle firme assente";
    if(dates==DateStatus.Invalid)detail+=" • Data delle firme o fuso non verificabili";
    string coverage=status==""?"Copertura confermata":"Copertura non confermata • "+status;
@@ -59,7 +74,8 @@ namespace Ramdac {
    if(!row.Attempted&&Covered(target,before))return new WindowsOutcome(WindowsState.Excluded,"Firme già presenti o superate • "+detail);
    if(missing)return new WindowsOutcome(recovery?WindowsState.PresentAtRecovery:WindowsState.Uncertain,
     coverage+" • autore dell’installazione non accertato • "+detail);
-   if(dates==DateStatus.Ordered&&before!=null&&before.Error==""&&String.IsNullOrEmpty(before.Warning)&&String.IsNullOrEmpty(after.Warning)&&Numeric(before.Version)!=null&&Numeric(before.Version)<target&&Numeric(after.Version)==target)
+   if(!ObservationKnown(before)||!ObservationKnown(after))detail+=" • Istante di osservazione non verificabile";
+   else if(dates==DateStatus.Ordered&&before!=null&&before.Error==""&&String.IsNullOrEmpty(before.Warning)&&String.IsNullOrEmpty(after.Warning)&&Numeric(before.Version)!=null&&Numeric(before.Version)<target&&Numeric(after.Version)==target)
     return new WindowsOutcome(WindowsState.Installed,"Operazione WUA riuscita e firme confermate • "+detail);
    return new WindowsOutcome(WindowsState.Covered,"Copertura confermata senza attribuzione a RPM • "+detail);
   }

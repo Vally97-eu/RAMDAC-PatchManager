@@ -8,7 +8,7 @@ sealed partial class SimWindows { public Queue<string> Dates=new Queue<string>()
 public static partial class Tests {
  static void R3Alpha4(){
   DefenderObservation();DefenderDates();
-  TitleChecks();
+  TitleChecks();CompatibilityTests();
   foreach(int build in new[]{7601,9200,9600}){
    var host=LegacyHost(build);
    foreach(int sku in new[]{0,7,8,10,13,17,20,21,22,23,29,33,36,37,38,50,79,80,95,96,999}){

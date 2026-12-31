@@ -26,63 +26,29 @@ namespace Ramdac {
    if(type=="Product")products.Add(name.Trim());
    if(type=="UpdateClassification")classifications.Add(guid.ToString());
   }
-  static int ServerBuild(string name){
-   switch(name.ToLowerInvariant()){
-    case "windows server 2008 r2":return 7601;
-    case "windows server 2012":return 9200;
-    case "windows server 2012 r2":return 9600;
-    case "windows server 2016":return 14393;
-    case "windows server 2019":return 17763;
-    case "windows server 2022":case "microsoft server operating system-21h2":return 20348;
-    case "windows server 2025":case "microsoft server operating system-24h2":return 26100;
-    default:return 0;
-   }
-  }
   internal static bool IsSql(string title){return Regex.IsMatch(title,@"(?i)\bSQL Server\b");}
   void Product(HostInfo host){
    string name=Item.Name;
    if(String.IsNullOrWhiteSpace(name)){Unknown.Add("Titolo mancante");return;}
+   name=ServerPlatform.Normalize(name);
    var exclusions=Regex.Matches(name,@"(?i)preview|anteprima|firmware|drivers?|feature update|aggiornamento delle funzionalit|service pack|insider|beta|exchange|sharepoint|office|azure|visual studio|dynamics|power bi|biztalk|system center|skype|lync|reporting services|remote desktop client|visual c\+\+|odbc|ole db|access database");
    foreach(string cause in exclusions.Cast<Match>().Select(m=>m.Value).Distinct(StringComparer.OrdinalIgnoreCase))
     blocked.Add("Escluso • "+cause);
    if(!host.Server||!host.X64)blocked.Add("Richiesto Windows Server x64");
-   if(Regex.IsMatch(name,@"(?i)\b(arm64|ia64|x86|Windows (7|8|10|11))\b"))blocked.Add("Piattaforma discordante");
-   if(products.Count==0){Unknown.Add("Prodotto WUA mancante");return;}
+   ServerPlatform.CheckArchitecture(name,blocked);
+   if(products.Count==0)Unknown.Add("Prodotto WUA mancante");
    if(IsSql(name)){
     Item.Group="SQL";
     if(!products.All(x=>Regex.IsMatch(x,@"(?i)^(Microsoft )?SQL Server( \d{4}( R2)?)?$")))blocked.Add("Prodotto SQL discordante");
     consent.Add("Richiesto consenso SQL");return;
    }
    if(Regex.IsMatch(name,@"(?i)\b(Microsoft|Windows) Defender Antivirus\b")){
-    Item.Defender=products.All(x=>Regex.IsMatch(x,@"(?i)^(Microsoft Defender Antivirus|Windows Defender( Antivirus)?)$"));
+    Item.Defender=products.Count>0&&products.All(x=>Regex.IsMatch(x,@"(?i)^(Microsoft Defender Antivirus|Windows Defender( Antivirus)?)$"));
     if(!Item.Defender)blocked.Add("Prodotto Defender discordante");
     return;
    }
    if(Regex.IsMatch(name,@"(?i)\.NET\b(?!\s+Framework\b)"))blocked.Add("Prodotto .NET diverso da Framework");
-   if(products.Any(x=>ServerBuild(x)==0||ServerBuild(x)!=host.Build))
-    blocked.Add("Prodotto non pertinente alla build "+host.Build);
-   const string family=@"\b(?:windows server|microsoft server operating system|sistema operativo server microsoft|sistema operativo microsoft server)\b";
-   string title=Regex.Replace(name.Normalize(System.Text.NormalizationForm.FormKC),@"\s+"," ").ToLowerInvariant();
-   if(!Regex.IsMatch(title,family))Unknown.Add("Famiglia Windows Server non confermata nel titolo");
-   CheckReleases(title,host.Build);
-  }
-  void CheckReleases(string title,int hostBuild){
-   // Isolare i numeri estranei alla release prima di eliminare i separatori.
-   const string month=@"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)";
-   const string numericMonth=@"(?:0[1-9]|1[0-2])";
-   title=Regex.Replace(title,@"\bkb\s*[-:]?\s*\d+\b|\.net framework\s+(?:versione?\s+)?\d+(?:\.\d+)+\b"," ");
-   title=Regex.Replace(title,@"\b(?:\d{4}[-/]"+numericMonth+"|"+numericMonth+@"[-/]\d{4}|"+month+@"\.? \d{4})\b"," ");
-   title=Regex.Replace(title,@"[^\p{L}\p{Nd}]+"," ");
-   const string value=@"(?:\d{4}(?: ?r\d+)?|\d{2} ?h ?\d+)(?=\b|x64\b)";
-   foreach(Match m in Regex.Matches(title,@"\bv?(?<release>"+value+")")){
-    string token=m.Groups["release"].Value.Replace(" ","").Replace("r"," r");
-    string product=token.Contains("h")?"Microsoft Server operating system-"+token:"Windows Server "+token;
-    int build=ServerBuild(product);
-    if(build==0)Unknown.Add("Versione non riconosciuta • "+token.ToUpperInvariant());
-    else if(build!=hostBuild)blocked.Add("Versione discordante • "+token.ToUpperInvariant());
-   }
-   if(Regex.IsMatch(title,@"\bversione?\b(?! +"+value+@")"))
-    Unknown.Add("Versione del server non determinabile");
+   ServerPlatform.Check(host.Build,products,name,blocked,Unknown,Observations);
   }
   internal Patch Decide(HostInfo host){
    Product(host);
